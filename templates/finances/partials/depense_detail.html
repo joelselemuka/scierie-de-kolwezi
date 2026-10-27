@@ -1,0 +1,162 @@
+{% if selected_depense %}
+<div class="card">
+  <div class="card-header flex items-center justify-between">
+    <div>
+      <div class="card-title font-700">Demande {{ selected_depense.reference }}</div>
+      <div class="text-xs text-muted">
+        {{ selected_depense.auteur.get_full_name|default:selected_depense.auteur.username }} &middot; {{ selected_depense.date|date:"d F Y à H:i" }}
+      </div>
+    </div>
+    <div>
+      {% if selected_depense.statut == 'en_attente' %}
+      <span class="badge badge--yellow font-600">En attente</span>
+      {% elif selected_depense.statut == 'approuvee' %}
+      <span class="badge badge--green font-600">Approuv&eacute;e</span>
+      {% else %}
+      <span class="badge badge--red font-600">Refus&eacute;e</span>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="card-body">
+    <!-- Lignes de la dépense -->
+    <div class="table-wrap mb-4">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>MOTIF</th>
+            <th class="th-right">MONTANT</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for l in selected_depense.lignes.all %}
+          <tr>
+            <td class="font-500">{{ l.motif }}</td>
+            <td class="th-right font-700">{{ l.montant|floatformat:0 }} FC</td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td class="font-500">{{ selected_depense.note|default:"Dépense générale" }}</td>
+            <td class="th-right font-700">{{ selected_depense.montant_total|floatformat:0 }} FC</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Total de la dépense -->
+    <div class="card p-3 mb-4 flex items-center justify-between" style="background:var(--surface-subtle);border-radius:10px;">
+      <div>
+        <div class="font-600 text-sm">Total de la d&eacute;pense</div>
+        <div class="text-xs text-muted">
+          {% if selected_depense.statut == 'approuvee' %}
+          D&eacute;duit du solde de caisse
+          {% else %}
+          En attente de validation
+          {% endif %}
+        </div>
+      </div>
+      <div class="kpi-value text-green font-700">
+        {{ selected_depense.montant_total|floatformat:0 }} FC
+      </div>
+    </div>
+
+    {% if selected_depense.note %}
+    <div class="p-3 mb-4 rounded text-xs" style="background:var(--surface-subtle);border:1px solid var(--border);">
+      <strong class="font-600">Note :</strong> {{ selected_depense.note }}
+    </div>
+    {% endif %}
+
+    <!-- ACTIONS : VISIBLES UNIQUEMENT SI ENCORE EN ATTENTE -->
+    {% if selected_depense.statut == 'en_attente' %}
+    <div class="flex flex-col gap-2.5 pt-2 border-t" style="border-top:1px solid var(--border);">
+      <div class="text-xs font-600 text-muted uppercase tracking-wider mb-1">Actions sur la demande</div>
+
+      <!-- Actions réservées au vendeur auteur : Modifier et Supprimer (l'admin ne peut pas modifier ni supprimer) -->
+      {% if not request.user.est_admin and request.user == selected_depense.auteur %}
+      <div class="grid grid-2 gap-2">
+        <!-- Bouton MODIFIER -->
+        <button type="button"
+                class="btn btn--secondary flex items-center justify-center gap-1.5"
+                hx-get="{% url 'depense_modifier' selected_depense.pk %}"
+                hx-target="#modal-modifier-content"
+                onclick="window.openModal('modal-modifier-depense')">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+          Modifier
+        </button>
+
+        <!-- Bouton SUPPRIMER -->
+        <form method="POST" action="{% url 'depense_supprimer' selected_depense.pk %}" style="display:inline;"
+              onsubmit="event.preventDefault(); var form=this; scConfirm({ title: 'Supprimer la dépense', message: 'Voulez-vous vraiment supprimer la dépense {{ selected_depense.reference }} ?', confirmText: 'Supprimer', danger: true, onConfirm: function(){ form.submit(); } });">
+          {% csrf_token %}
+          <button type="submit" class="btn btn--danger flex items-center justify-center gap-1.5 w-full" style="color:#ffffff;">
+            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+            Supprimer
+          </button>
+        </form>
+      </div>
+      {% endif %}
+
+      <!-- Actions réservées admin : Approuver / Refuser -->
+      {% if request.user.est_admin %}
+      <div class="flex flex-col gap-2 mt-3 pt-3" style="border-top:1px dashed var(--border);">
+        <form method="POST" action="{% url 'depense_approuver' selected_depense.pk %}">
+          {% csrf_token %}
+          <button type="submit" class="btn btn--primary w-full flex items-center justify-center gap-2">
+            <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>
+            Approuver la d&eacute;pense
+          </button>
+        </form>
+
+        <form method="POST" action="{% url 'depense_refuser' selected_depense.pk %}">
+          {% csrf_token %}
+          <div class="form-group mb-2">
+            <textarea name="motif_refus" class="form-control text-xs" rows="2" placeholder="Motif du refus si rejet..." required></textarea>
+          </div>
+          <button type="submit" class="btn btn--danger w-full text-xs">
+            Refuser cette d&eacute;pense
+          </button>
+        </form>
+      </div>
+      {% endif %}
+    </div>
+
+    {% else %}
+    <!-- Dépense déjà traitée : PAS de boutons modifier ou supprimer -->
+    <div class="p-3.5 rounded text-xs" style="background:var(--surface-subtle);border:1px solid var(--border);border-radius:10px;">
+      {% if selected_depense.statut == 'approuvee' %}
+      <div class="flex items-start gap-2 text-green">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="flex-shrink:0;margin-top:1px;"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+        <div>
+          <div class="font-600">D&eacute;pense approuv&eacute;e</div>
+          <div class="text-muted mt-0.5">
+            D&eacute;cid&eacute; par {% if selected_depense.approuvee_par %}{{ selected_depense.approuvee_par.get_full_name|default:selected_depense.approuvee_par.username }}{% else %}l'administrateur{% endif %}
+            {% if selected_depense.approuvee_at %} le {{ selected_depense.approuvee_at|date:"d F Y à H:i" }}{% endif %}.
+          </div>
+        </div>
+      </div>
+      {% else %}
+      <div class="flex items-start gap-2" style="color:var(--red-600);">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="flex-shrink:0;margin-top:1px;"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+        <div>
+          <div class="font-600">D&eacute;pense refus&eacute;e</div>
+          {% if selected_depense.motif_refus %}
+          <div class="text-muted mt-0.5">Motif : {{ selected_depense.motif_refus }}</div>
+          {% endif %}
+          {% if selected_depense.approuvee_at %}
+          <div class="text-muted text-xs mt-0.5">D&eacute;cision le {{ selected_depense.approuvee_at|date:"d F Y à H:i" }}</div>
+          {% endif %}
+        </div>
+      </div>
+      {% endif %}
+    </div>
+    {% endif %}
+
+  </div>
+</div>
+{% else %}
+<div class="card p-6 text-center text-muted">
+  <svg width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" class="mx-auto mb-2 text-muted" style="opacity:0.5;"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+  <p class="text-sm font-500">S&eacute;lectionnez une d&eacute;pense dans la liste pour afficher son d&eacute;tail.</p>
+</div>
+{% endif %}

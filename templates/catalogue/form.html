@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+{% block title %}{{ titre }}{% endblock %}
+{% block content %}
+<div class="page-header"><h1 class="page-title">{{ titre }}</h1></div>
+<div style="max-width:640px">
+  <form method="post">
+    {% csrf_token %}
+    <div class="card mb-3">
+      <div class="card-header"><span class="card-title">Produit</span></div>
+      <div class="card-body">
+        {% for field in form %}
+        <div class="form-group">
+          <label class="form-label">{{ field.label }}</label>
+          {{ field }}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% if formset %}
+    <div class="card mb-3">
+      <div class="card-header"><span class="card-title">Tarifs</span></div>
+      <div class="card-body">
+        {{ formset.management_form }}
+        <table style="width:100%;font-size:.875rem">
+          <thead><tr><th>Profil</th><th>Prix</th><th>Actif</th><th></th></tr></thead>
+          <tbody>
+            {% for f in formset %}
+            <tr>
+              <td>{{ f.profil_tarifaire }}</td>
+              <td>{{ f.prix_unitaire }}</td>
+              <td>{{ f.actif }}</td>
+              <td>{{ f.DELETE }}</td>
+              {{ f.id }}
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% endif %}
+    <div style="display:flex;gap:.75rem">
+      <button type="submit" class="btn btn-primary">Enregistrer</button>
+      <a href="{% url 'catalogue_liste' %}" class="btn btn-outline">Annuler</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

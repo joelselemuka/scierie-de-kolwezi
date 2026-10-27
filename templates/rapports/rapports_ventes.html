@@ -1,0 +1,214 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Rapports des ventes{% endblock %}
+
+{% block subbar %}
+<div class="topbar-sub">
+  <div class="topbar-sub-inner">
+    <div class="topbar-sub-left">
+      <span class="text-xs text-muted font-500">Ventes :</span>
+      <a href="{% url 'ventes_tableau_de_bord' %}" class="topbar-sub-link">Tableau de bord ventes</a>
+      <a href="{% url 'historique_ventes' %}" class="topbar-sub-link">Historique</a>
+    </div>
+    <div class="topbar-sub-right">
+      <span>Dépenses : 3 demandes à valider · <a href="{% url 'entrees_liste' %}">Entrées</a> · <a href="{% url 'echeances_liste' %}">Échéances récurrentes</a></span>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="page-content">
+  <div class="breadcrumb mb-2">
+    <span>Administration</span><span class="breadcrumb-sep">&rsaquo;</span><span>Rapports</span><span class="breadcrumb-sep">&rsaquo;</span><span>Rapports des ventes</span>
+  </div>
+
+  <div class="page-header flex items-center justify-between mb-4">
+    <div class="page-header-main">
+      <h1 class="page-title">Rapports des ventes</h1>
+      <p class="page-subtitle">Analyse des ventes validées · Vue globale de la scierie · Jeu de données fictif partagé</p>
+    </div>
+    <div class="page-header-actions">
+      <button class="btn btn-primary" onclick="window.print()" style="background:#1e3a2b;color:#fff;border-radius:8px;padding:9px 16px;display:flex;align-items:center;gap:6px;font-weight:600;">
+        Exporter le rapport
+      </button>
+    </div>
+  </div>
+
+  
+
+  <!-- Filter Bar -->
+  <div class="grid grid-cols-12 gap-3 mb-6">
+    <div class="col-span-12 md:col-span-5">
+      <div class="search-wrap">
+        <svg class="search-icon" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" class="form-control pl-9" readonly value="Période : du {{ periode_debut|date:'d' }} au {{ periode_fin|date:'d F Y' }}" style="background:#fff;">
+      </div>
+    </div>
+    <div class="col-span-12 md:col-span-3">
+      <select class="form-control">
+        <option selected>Catégorie : toutes</option>
+        <option>Dimensions fixes</option>
+        <option>Voluges</option>
+        <option>Déchets</option>
+        <option>Deuxième</option>
+        <option>Relaves</option>
+        <option>Commandes spéciales</option>
+      </select>
+    </div>
+    <div class="col-span-12 md:col-span-2">
+      <select class="form-control">
+        <option selected>Vendeur : tous</option>
+        {% for v in all_vendeurs %}
+        <option>{{ v.get_full_name|default:v.username }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-span-12 md:col-span-2">
+      <select class="form-control">
+        <option selected>Statut : validées</option>
+        <option>Toutes</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- 4 KPIs Grid -->
+  <div class="kpi-grid kpi-grid-4 mb-6">
+    <div class="kpi-card">
+      <div class="kpi-label">Montant total validé</div>
+      <div class="kpi-value">{{ ca_total|floatformat:2 }}</div>
+      <div class="kpi-sub">{{ nb_ventes }} vente{{ nb_ventes|pluralize }} sur la période</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Ventes validées</div>
+      <div class="kpi-value">{{ nb_ventes }}</div>
+      <div class="kpi-sub">{{ nb_lignes_total }} ligne{{ nb_lignes_total|pluralize }} d'articles au total</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Clients servis</div>
+      <div class="kpi-value">{{ nb_clients }}</div>
+      <div class="kpi-sub">Clients du répertoire sur la période</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Montant moyen par vente</div>
+      <div class="kpi-value">{{ montant_moyen|floatformat:2 }}</div>
+      <div class="kpi-sub">Arrondi à deux décimales</div>
+    </div>
+  </div>
+
+  <!-- Middle Row: Évolution quotidienne & Synthèse par catégorie -->
+  <div class="grid grid-cols-12 gap-6 mb-6">
+    <!-- Left Column: Évolution quotidienne (Pure CSS vertical bar chart) -->
+    <div class="col-span-12 md:col-span-6 card p-5 flex flex-col justify-between">
+      <div>
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="card-title text-base font-600">Évolution quotidienne</h2>
+          <span class="text-xs text-muted">Montants sans devise</span>
+        </div>
+
+        <div class="flex items-end justify-between pt-10 pb-4 px-4" style="height:220px;border-bottom:1px solid #ebeee9;">
+          {% for b in daily_bars %}
+          <div class="flex flex-col items-center gap-2" style="width:16%;">
+            <span class="text-xs font-600 text-dark">{{ b.montant|floatformat:0 }}</span>
+            <div style="width:100%;max-width:44px;background:#1e3a2b;border-radius:4px 4px 0 0;height:{{ b.height_pct }}px;transition:height 0.3s ease;"></div>
+          </div>
+          {% endfor %}
+        </div>
+        <div class="flex items-center justify-between px-4 pt-2">
+          {% for b in daily_bars %}
+          <div class="text-center text-xs text-muted" style="width:16%;">
+            {{ b.date_label }}
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="text-xs text-muted pt-4" style="border-top:1px solid #ebeee9;margin-top:16px;">
+        Période du {{ periode_debut|date:"d M" }} au {{ periode_fin|date:"d M Y" }}. Seules les ventes validées sont prises en compte.
+      </div>
+    </div>
+
+    <!-- Right Column: Synthèse par catégorie -->
+    <div class="col-span-12 md:col-span-6 card p-5 flex flex-col justify-between">
+      <div>
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="card-title text-base font-600">Synthèse par catégorie</h2>
+          <span class="text-xs font-600 text-dark">Total : {{ ca_total|floatformat:2 }}</span>
+        </div>
+
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>CATÉGORIE</th>
+                <th>LIGNES</th>
+                <th class="text-right">MONTANT</th>
+                <th class="text-right">PART</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for c in stats_categories %}
+              <tr>
+                <td class="font-600 text-xs">{{ c.nom }}</td>
+                <td class="text-xs text-muted">{{ c.nb_lignes }}</td>
+                <td class="text-right font-700 text-xs">{{ c.total|floatformat:2 }}</td>
+                <td class="text-right text-xs text-muted">{{ c.pct|floatformat:1 }} %</td>
+              </tr>
+              {% empty %}
+              <tr><td colspan="4" class="text-center text-muted py-6">Aucune vente par catégorie.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="text-xs text-muted pt-3" style="border-top:1px solid #ebeee9;">
+        Une vente peut contenir plusieurs catégories. Le nombre de lignes n'est pas le nombre de ventes.
+      </div>
+    </div>
+  </div>
+
+  <!-- Full-Width Card: Synthèse par vendeur -->
+  <div class="card p-5 mb-6">
+    <div class="flex items-center justify-between mb-4">
+      <h2 class="card-title text-base font-600">Synthèse par vendeur</h2>
+      <span class="text-xs text-muted">{{ stats_vendeurs|length }} vendeur{{ stats_vendeurs|length|pluralize }}</span>
+    </div>
+
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>VENDEUR</th>
+            <th>VENTES VALIDÉES</th>
+            <th>MONTANT VALIDÉ</th>
+            <th>MOYENNE / VENTE</th>
+            <th class="text-right">PART DU TOTAL</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for v in stats_vendeurs %}
+          <tr>
+            <td class="font-600 text-xs">{{ v.nom }}</td>
+            <td class="text-xs">{{ v.nb_validees }}</td>
+            <td class="font-600 text-xs">{{ v.montant|floatformat:2 }}</td>
+            <td class="text-xs text-muted">{{ v.montant_moyen|floatformat:2 }}</td>
+            <td class="text-right text-xs font-600">{{ v.pct_total|floatformat:1 }} %</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="5" class="text-center text-muted py-6">Aucune donnée vendeur.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="flex items-center justify-between pt-4 mt-2" style="border-top:2px solid #1e3a2b;">
+      <span class="font-600 text-sm">Total : {{ nb_ventes }} vente{{ nb_ventes|pluralize }} validée{{ nb_ventes|pluralize }}</span>
+      <span class="font-700 text-2xl" style="color:#1e3a2b;">{{ ca_total|floatformat:2 }}</span>
+    </div>
+  </div>
+
+  <!-- Bottom Notice Banner -->
+  
+</div>
+{% endblock %}

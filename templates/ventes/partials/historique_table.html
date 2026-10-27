@@ -1,0 +1,125 @@
+<div class="table-wrap">
+  <table class="table">
+    <thead>
+      <tr>
+        <th>R&Eacute;F&Eacute;RENCE</th>
+        <th>DATE</th>
+        <th>CLIENT</th>
+        <th>VENDEUR</th>
+        <th class="th-right">MONTANT</th>
+        <th>STATUT</th>
+        <th class="th-right">ACTIONS</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for v in ventes %}
+      <tr>
+        <td>
+          <a href="{% url 'detail_vente' v.pk %}" class="font-600 text-xs hover:underline">
+            {{ v.reference }}
+          </a>
+        </td>
+        <td class="text-xs text-muted">{{ v.created_at|date:"d M Y · H:i" }}</td>
+        <td class="text-xs font-500">{{ v.client.nom|default:"Client comptoir" }}</td>
+        <td class="text-xs text-muted">{{ v.vendeur.get_full_name|default:v.vendeur.username }}</td>
+        <td class="th-right font-700 text-xs">{{ v.montant_total|floatformat:0 }} FC</td>
+        <td>
+          {% if v.statut == 'validee' %}
+          <span class="badge badge--green">Valid&eacute;e</span>
+          {% elif v.statut == 'brouillon' %}
+          <span class="badge badge--yellow">Brouillon</span>
+          {% else %}
+          <span class="badge badge--red">Annul&eacute;e</span>
+          {% endif %}
+        </td>
+        <td class="td-right">
+          <div class="flex items-center justify-end gap-1">
+            <a href="{% url 'detail_vente' v.pk %}" class="btn btn--ghost btn--icon tooltip" data-tip="Voir le d&eacute;tail">
+              <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </a>
+            {% if v.statut == 'validee' %}
+            <a href="{% url 'ticket_vente' v.pk %}" target="_blank" class="btn btn--ghost btn--icon tooltip" data-tip="Imprimer ticket">
+              <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 01-2-2V7a2 2 0 012-2h16a2 2 0 012 2v9a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+            </a>
+            {% endif %}
+            {% if request.user.est_admin %}
+            <button type="button" class="btn btn--ghost btn--icon btn--danger-ghost tooltip" data-tip="Supprimer la facture"
+                    onclick="openDeleteInvoiceModal({{ v.pk }}, '{{ v.reference|escapejs }}', '{{ v.client.nom|escapejs }}', '{{ v.montant_total|floatformat:0 }}')">
+              <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2"/></svg>
+            </button>
+            {% endif %}
+          </div>
+        </td>
+      </tr>
+      {% empty %}
+      <tr>
+        <td colspan="7" class="td-center text-muted py-6">Aucune vente ne correspond aux crit&egrave;res s&eacute;lectionn&eacute;s.</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <!-- Pied de tableau & Contrôles de pagination -->
+  <div class="table-card-footer flex flex-col md:flex-row items-center justify-between gap-3 text-xs text-muted" style="padding:14px 18px;border-top:1px solid var(--border);">
+    <div>
+      {% if page_obj.paginator.count > 0 %}
+      <span>Affichage <strong>{{ page_obj.start_index }} &ndash; {{ page_obj.end_index }}</strong> sur <strong>{{ page_obj.paginator.count }}</strong> facture{{ page_obj.paginator.count|pluralize }} &middot; {{ nb_validees_filtrees }} valid&eacute;e{{ nb_validees_filtrees|pluralize }} &middot; Total : <strong class="text-green">{{ total_valide|floatformat:0 }} FC</strong></span>
+      {% else %}
+      <span>0 r&eacute;sultat trouv&eacute;</span>
+      {% endif %}
+    </div>
+
+    {% if page_obj.paginator.num_pages > 1 %}
+    <div class="flex items-center gap-1.5" style="display:flex;align-items:center;">
+      <!-- Bouton Précédent -->
+      {% if page_obj.has_previous %}
+      <a href="?page={{ page_obj.previous_page_number }}"
+         hx-get="{% url 'historique_ventes' %}?page={{ page_obj.previous_page_number }}"
+         hx-target="#historique-table-container"
+         hx-include="[name]"
+         class="btn btn--sm btn--outline flex items-center gap-1"
+         style="padding:4px 10px;font-size:0.78rem;">
+        &larr; Pr&eacute;c&eacute;dent
+      </a>
+      {% else %}
+      <button type="button" disabled class="btn btn--sm btn--outline" style="opacity:0.4;cursor:not-allowed;padding:4px 10px;font-size:0.78rem;">
+        &larr; Pr&eacute;c&eacute;dent
+      </button>
+      {% endif %}
+
+      <!-- Numéros de page -->
+      {% for p_num in page_obj.paginator.page_range %}
+        {% if p_num == page_obj.number %}
+        <span class="btn btn--sm btn--primary font-700" style="min-width:30px;height:28px;padding:0 8px;display:inline-flex;align-items:center;justify-content:center;font-size:0.78rem;">
+          {{ p_num }}
+        </span>
+        {% elif p_num >= page_obj.number|add:"-2" and p_num <= page_obj.number|add:"2" %}
+        <a href="?page={{ p_num }}"
+           hx-get="{% url 'historique_ventes' %}?page={{ p_num }}"
+           hx-target="#historique-table-container"
+           hx-include="[name]"
+           class="btn btn--sm btn--outline"
+           style="min-width:30px;height:28px;padding:0 8px;display:inline-flex;align-items:center;justify-content:center;font-size:0.78rem;">
+          {{ p_num }}
+        </a>
+        {% endif %}
+      {% endfor %}
+
+      <!-- Bouton Suivant -->
+      {% if page_obj.has_next %}
+      <a href="?page={{ page_obj.next_page_number }}"
+         hx-get="{% url 'historique_ventes' %}?page={{ page_obj.next_page_number }}"
+         hx-target="#historique-table-container"
+         hx-include="[name]"
+         class="btn btn--sm btn--outline flex items-center gap-1"
+         style="padding:4px 10px;font-size:0.78rem;">
+        Suivant &rarr;
+      </a>
+      {% else %}
+      <button type="button" disabled class="btn btn--sm btn--outline" style="opacity:0.4;cursor:not-allowed;padding:4px 10px;font-size:0.78rem;">
+        Suivant &rarr;
+      </button>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+</div>

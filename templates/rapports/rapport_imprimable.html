@@ -1,0 +1,491 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rapport d'activité &mdash; {% if config_entreprise %}{{ config_entreprise.nom }}{% else %}La Scierie{% endif %}</title>
+<style>
+  @page {
+    size: A4 portrait;
+    margin: 12mm 15mm;
+  }
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: #111827;
+    background: #525659;
+    font-size: 11pt;
+    line-height: 1.4;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .print-actions {
+    position: sticky;
+    top: 0;
+    background: #1e3a2b;
+    color: #ffffff;
+    padding: 12px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.25);
+    z-index: 1000;
+  }
+  .print-actions-btn {
+    background: #ffffff;
+    color: #1e3a2b;
+    border: none;
+    padding: 8px 18px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    text-decoration: none;
+  }
+  .print-actions-btn:hover {
+    background: #e9efe9;
+  }
+  .print-actions-btn--close {
+    background: rgba(255,255,255,0.15);
+    color: #ffffff;
+  }
+  .print-actions-btn--close:hover {
+    background: rgba(255,255,255,0.25);
+  }
+  .sheet {
+    background: #ffffff;
+    width: 210mm;
+    min-height: 297mm;
+    margin: 20px auto 40px auto;
+    padding: 16mm 18mm;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.18);
+  }
+  /* Header */
+  .doc-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding-bottom: 14px;
+    border-bottom: 2px solid #1e3a2b;
+    margin-bottom: 16px;
+  }
+  .doc-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .doc-brand-logo {
+    width: 46px;
+    height: 46px;
+    border-radius: 8px;
+    background: #1e3a2b;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #ffffff;
+  }
+  .doc-brand-name {
+    font-size: 16pt;
+    font-weight: 900;
+    color: #1e3a2b;
+    letter-spacing: -0.5px;
+    line-height: 1.1;
+  }
+  .doc-brand-meta {
+    font-size: 8.5pt;
+    color: #4b5563;
+    margin-top: 3px;
+  }
+  .doc-badge {
+    text-align: right;
+  }
+  .doc-title {
+    font-size: 13pt;
+    font-weight: 800;
+    text-transform: uppercase;
+    color: #111827;
+    letter-spacing: 0.5px;
+  }
+  .doc-sub {
+    font-size: 8.5pt;
+    color: #4b5563;
+    margin-top: 4px;
+  }
+  .period-banner {
+    background: #f4f7f4;
+    border-left: 4px solid #1e3a2b;
+    padding: 8px 14px;
+    margin-bottom: 18px;
+    font-size: 9.5pt;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .period-banner strong {
+    color: #1e3a2b;
+  }
+  /* Financial KPI summary grid */
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+  .kpi-box {
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    padding: 10px 12px;
+    background: #fafafa;
+  }
+  .kpi-box--highlight {
+    background: #edf5ef;
+    border-color: #a3c9ab;
+  }
+  .kpi-box-label {
+    font-size: 7.5pt;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: #6b7280;
+    letter-spacing: 0.4px;
+    margin-bottom: 4px;
+  }
+  .kpi-box-val {
+    font-size: 14pt;
+    font-weight: 900;
+    color: #111827;
+    line-height: 1.1;
+  }
+  .kpi-box-sub {
+    font-size: 7.5pt;
+    color: #6b7280;
+    margin-top: 4px;
+  }
+  /* Section title */
+  .sec-title {
+    font-size: 10.5pt;
+    font-weight: 800;
+    color: #1e3a2b;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding-bottom: 5px;
+    border-bottom: 1px solid #e5e7eb;
+    margin-top: 18px;
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .sec-title span {
+    font-size: 8pt;
+    font-weight: 500;
+    color: #6b7280;
+    text-transform: none;
+  }
+  /* Tables */
+  table.report-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 16px;
+    font-size: 8.5pt;
+  }
+  table.report-table th,
+  table.report-table td {
+    padding: 6px 10px;
+    border: 1px solid #e5e7eb;
+    text-align: left;
+  }
+  table.report-table th {
+    background: #f3f4f6;
+    font-weight: 700;
+    color: #374151;
+    font-size: 7.5pt;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+  table.report-table td.num {
+    text-align: right;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-weight: 700;
+  }
+  table.report-table tr.total-row td {
+    font-weight: 900;
+    background: #f9fafb;
+    border-top: 2px solid #111827;
+  }
+  /* Signatures */
+  .signatures-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-top: 28px;
+    page-break-inside: avoid;
+  }
+  .sig-box {
+    border: 1px dashed #9ca3af;
+    border-radius: 6px;
+    height: 90px;
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .sig-label {
+    font-size: 8pt;
+    font-weight: 700;
+    color: #4b5563;
+    text-transform: uppercase;
+  }
+  .sig-line {
+    font-size: 7pt;
+    color: #9ca3af;
+    border-top: 1px solid #d1d5db;
+    padding-top: 3px;
+    text-align: center;
+  }
+  /* Print Media Rules */
+  @media print {
+    body {
+      background: #ffffff !important;
+      font-size: 9.5pt;
+    }
+    .print-actions {
+      display: none !important;
+    }
+    .sheet {
+      width: 100% !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      box-shadow: none !important;
+    }
+    table.report-table {
+      page-break-inside: auto;
+    }
+    tr {
+      page-break-inside: avoid;
+      page-break-after: auto;
+    }
+    .sec-title {
+      page-break-after: avoid;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="print-actions no-print">
+  <div>
+    <strong>Rapport d'activité &mdash; Mode Impression Officielle</strong>
+    <span style="opacity:0.8;font-size:12px;margin-left:10px;">{{ periode_label }}</span>
+  </div>
+  <div style="display:flex;gap:10px;">
+    <button onclick="window.print()" class="print-actions-btn">
+      <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+      Imprimer le document (A4 / PDF)
+    </button>
+    <a href="javascript:window.close()" class="print-actions-btn print-actions-btn--close">Fermer</a>
+  </div>
+</div>
+
+<div class="sheet">
+
+  <!-- Document Header -->
+  <div class="doc-header">
+    <div class="doc-brand">
+      <div class="doc-brand-logo">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="12 2 19 12 14 12 18 19 6 19 10 12 5 12 12 2" />
+          <line x1="12" y1="19" x2="12" y2="22" />
+        </svg>
+      </div>
+      <div>
+        <div class="doc-brand-name">{% if config_entreprise %}{{ config_entreprise.nom|upper }}{% else %}LA SCIERIE DE KOLWEZI{% endif %}</div>
+        <div class="doc-brand-meta">
+          {% if config_entreprise.id_national %}ID Nat. : {{ config_entreprise.id_national }} &middot; {% endif %}
+          {% if config_entreprise.rccm %}RCCM : {{ config_entreprise.rccm }} &middot; {% endif %}
+          {% if config_entreprise.telephone %}Tél. : {{ config_entreprise.telephone }}{% endif %}
+        </div>
+      </div>
+    </div>
+    <div class="doc-badge">
+      <div class="doc-title">Rapport d'activité &amp; Journal</div>
+      <div class="doc-sub">Édité le {{ date_generation|date:"d/m/Y à H:i" }} &middot; Par {{ user.get_full_name|default:user.username }}</div>
+    </div>
+  </div>
+
+  <!-- Period Banner -->
+  <div class="period-banner">
+    <div><strong>Période comptable couverte :</strong> {{ periode_label }}</div>
+    <div>Devise : Franc Congolais (FC)</div>
+  </div>
+
+  <!-- Financial KPI Box Row -->
+  <div class="kpi-row">
+    <div class="kpi-box kpi-box--highlight">
+      <div class="kpi-box-label">Chiffre d'affaires validé</div>
+      <div class="kpi-box-val">{{ ca_total|floatformat:0 }} FC</div>
+      <div class="kpi-box-sub">{{ nb_ventes }} vente{{ nb_ventes|pluralize }} validée{{ nb_ventes|pluralize }}</div>
+    </div>
+    <div class="kpi-box">
+      <div class="kpi-box-label">Entrées complémentaires</div>
+      <div class="kpi-box-val">{{ total_entrees|floatformat:0 }} FC</div>
+      <div class="kpi-box-sub">{{ nb_entrees }} encaissement{{ nb_entrees|pluralize }} hors vente</div>
+    </div>
+    <div class="kpi-box">
+      <div class="kpi-box-label">Dépenses décaissées</div>
+      <div class="kpi-box-val">{{ total_depenses|floatformat:0 }} FC</div>
+      <div class="kpi-box-sub">{{ nb_depenses }} sortie{{ nb_depenses|pluralize }} approuvée{{ nb_depenses|pluralize }}</div>
+    </div>
+    <div class="kpi-box kpi-box--highlight">
+      <div class="kpi-box-label">Solde net de trésorerie</div>
+      <div class="kpi-box-val" style="color:{% if solde_net >= 0 %}#1e3a2b{% else %}#b91c1c{% endif %};">{{ solde_net|floatformat:0 }} FC</div>
+      <div class="kpi-box-sub">CA + Entrées &minus; Dépenses</div>
+    </div>
+  </div>
+
+  <!-- 1. Performance des Vendeurs -->
+  <div class="sec-title">
+    1. Performance commerciale par vendeur
+    <span>Cumuls des ventes validées sur la période</span>
+  </div>
+  <table class="report-table">
+    <thead>
+      <tr>
+        <th>Vendeur</th>
+        <th style="text-align:right;">Ventes validées</th>
+        <th style="text-align:right;">Montant validé</th>
+        <th style="text-align:right;">Panier moyen</th>
+        <th style="text-align:right;">Part du CA</th>
+        <th style="text-align:right;">Entrées collectées</th>
+        <th style="text-align:right;">Dépenses engagées</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for v in stats_vendeurs %}
+      <tr>
+        <td><strong>{{ v.nom }}</strong></td>
+        <td class="num">{{ v.nb_validees }}</td>
+        <td class="num">{{ v.montant|floatformat:0 }} FC</td>
+        <td class="num">{{ v.montant_moyen|floatformat:0 }} FC</td>
+        <td class="num">{{ v.pct_total|floatformat:1 }}%</td>
+        <td class="num">{{ v.total_entrees|floatformat:0 }} FC</td>
+        <td class="num">{{ v.total_depenses|floatformat:0 }} FC</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="7" style="text-align:center;color:#6b7280;padding:12px;">Aucun vendeur actif sur la période.</td></tr>
+      {% endfor %}
+      <tr class="total-row">
+        <td>TOTAL GÉNÉRAL</td>
+        <td class="num">{{ nb_ventes }}</td>
+        <td class="num">{{ ca_total|floatformat:0 }} FC</td>
+        <td class="num">{{ montant_moyen|floatformat:0 }} FC</td>
+        <td class="num">100.0%</td>
+        <td class="num">{{ total_entrees|floatformat:0 }} FC</td>
+        <td class="num">{{ total_depenses|floatformat:0 }} FC</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- 2. Ventilation par Catégorie de Bois -->
+  <div class="sec-title">
+    2. Répartition des ventes par catégorie de bois
+    <span>Volumes et montants par famille de produit</span>
+  </div>
+  <table class="report-table">
+    <thead>
+      <tr>
+        <th>Catégorie de bois</th>
+        <th style="text-align:right;">Nombre de lignes vendues</th>
+        <th style="text-align:right;">Montant total généré</th>
+        <th style="text-align:right;">Part du chiffre d'affaires</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for c in stats_categories %}
+      <tr>
+        <td><strong>{{ c.nom }}</strong></td>
+        <td class="num">{{ c.nb_lignes }}</td>
+        <td class="num">{{ c.total|floatformat:0 }} FC</td>
+        <td class="num">{{ c.pct|floatformat:1 }}%</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="4" style="text-align:center;color:#6b7280;padding:12px;">Aucune vente de catégorie enregistrée.</td></tr>
+      {% endfor %}
+      <tr class="total-row">
+        <td>TOTAL CATÉGORIES</td>
+        <td class="num">&mdash;</td>
+        <td class="num">{{ ca_total|floatformat:0 }} FC</td>
+        <td class="num">100.0%</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- 3. Dernières Ventes de la Période -->
+  <div class="sec-title">
+    3. Registre des transactions de vente
+    <span>Extrait des enregistrements validés</span>
+  </div>
+  <table class="report-table">
+    <thead>
+      <tr>
+        <th>Référence</th>
+        <th>Date &amp; Heure</th>
+        <th>Client</th>
+        <th>Vendeur</th>
+        <th style="text-align:right;">Montant total</th>
+        <th>Statut</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for v in ventes_liste %}
+      <tr>
+        <td><strong>{{ v.reference }}</strong></td>
+        <td>{{ v.created_at|date:"d/m/Y H:i" }}</td>
+        <td>{{ v.client.nom|default:"Client comptoir" }}</td>
+        <td>{{ v.vendeur.get_full_name|default:v.vendeur.username }}</td>
+        <td class="num">{{ v.montant_total|floatformat:0 }} FC</td>
+        <td>Validée</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="6" style="text-align:center;color:#6b7280;padding:12px;">Aucune vente enregistrée sur cette période.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <!-- Signatures Block -->
+  <div class="signatures-grid">
+    <div class="sig-box">
+      <div class="sig-label">Caissier / Vendeur</div>
+      <div class="sig-line">Nom, date et signature</div>
+    </div>
+    <div class="sig-box">
+      <div class="sig-label">Responsable Financier</div>
+      <div class="sig-line">Vérifié conforme aux écritures</div>
+    </div>
+    <div class="sig-box">
+      <div class="sig-label">Direction Générale</div>
+      <div class="sig-line">Visa pour approbation</div>
+    </div>
+  </div>
+
+</div>
+
+{% if auto_print %}
+<script>
+window.addEventListener('load', function() {
+  setTimeout(function() {
+    window.print();
+  }, 400);
+});
+</script>
+{% endif %}
+
+</body>
+</html>

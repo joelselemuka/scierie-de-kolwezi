@@ -1,0 +1,245 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Paramètres de la scierie{% endblock %}
+
+{% block subbar %}
+<div class="topbar-sub">
+  <div class="topbar-sub-inner">
+    <div class="topbar-sub-left">
+      <span class="text-xs text-muted font-500">Ventes :</span>
+      <a href="{% url 'ventes_tableau_de_bord' %}" class="topbar-sub-link">Tableau de bord ventes</a>
+      <a href="{% url 'historique_ventes' %}" class="topbar-sub-link">Historique</a>
+    </div>
+    <div class="topbar-sub-right">
+      <span>Dépenses : 3 demandes à valider · <a href="{% url 'entrees_liste' %}">Entrées</a> · <a href="{% url 'echeances_liste' %}">Échéances récurrentes</a></span>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<form method="post" enctype="multipart/form-data">
+  {% csrf_token %}
+  <div class="page-content">
+    <div class="breadcrumb mb-2">
+      <span>Administration</span><span class="breadcrumb-sep">&rsaquo;</span><span>Paramètres</span><span class="breadcrumb-sep">&rsaquo;</span><span>Paramètres de la scierie</span>
+    </div>
+
+    <div class="page-header flex items-center justify-between mb-4">
+      <div class="page-header-main">
+        <h1 class="page-title">Paramètres de la scierie</h1>
+        <p class="page-subtitle">Identité de l'entreprise, reçus et règles de saisie des ventes.</p>
+      </div>
+      <div class="page-header-actions">
+        <button type="submit" class="btn btn--primary">
+          Enregistrer les paramètres
+        </button>
+      </div>
+    </div>
+
+    <!-- 2-Column Grid -->
+    <div class="grid grid-cols-12 gap-6">
+      <!-- Left Column (7 cols) -->
+      <div class="col-span-12 md:col-span-7 flex flex-col gap-6">
+        <!-- Informations de l'entreprise -->
+        <div class="card p-5">
+          <h2 class="card-title text-base font-600 mb-4">Informations de l'entreprise</h2>
+          
+          <!-- Logo de l'entreprise -->
+          <div class="form-group mb-4 pb-4 border-b">
+            <label class="form-label text-xs mb-2">Logo de l'entreprise</label>
+            <div class="flex items-center gap-4">
+              <div class="logo-preview-box" id="logo-preview-container">
+                {% if config.logo %}
+                <img src="{{ config.logo.url }}" alt="Logo" class="logo-preview-img" id="logo-preview-img">
+                {% else %}
+                <div class="logo-preview-placeholder" id="logo-placeholder">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polygon points="12 2 19 12 14 12 18 19 6 19 10 12 5 12 12 2" />
+                    <line x1="12" y1="19" x2="12" y2="22" />
+                  </svg>
+                </div>
+                <img src="" alt="Logo" class="logo-preview-img hidden" id="logo-preview-img">
+                {% endif %}
+              </div>
+              <div class="flex-1">
+                <div class="flex items-center gap-3">
+                  <label for="id_logo" class="btn btn--secondary btn--sm cursor-pointer">
+                    <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                    Choisir un logo...
+                  </label>
+                  <input type="file" name="logo" id="id_logo" accept="image/png,image/jpeg,image/svg+xml,image/webp" class="hidden" onchange="previewLogo(this)">
+                  {% if config.logo %}
+                  <label class="flex items-center gap-1.5 text-xs text-muted cursor-pointer hover:text-danger">
+                    <input type="checkbox" name="supprimer_logo" value="1">
+                    <span>Supprimer le logo</span>
+                  </label>
+                  {% endif %}
+                </div>
+                <div class="text-xs text-muted mt-2">
+                  Format : PNG, SVG ou JPEG (max 2 Mo). Affiché sur la barre supérieure, les factures et les reçus.
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-4 mb-3">
+            <div>
+              <label class="form-label text-xs">Nom affiché sur les reçus</label>
+              <input type="text" name="nom" class="form-control" value="{{ config.nom|default:'LA SCIERIE DE KOLWEZI' }}" required>
+            </div>
+            <div>
+              <label class="form-label text-xs">Slogan / Signature</label>
+              <input type="text" name="slogan" class="form-control" value="{{ config.slogan|default:'ATELIER DE GESTION' }}">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-4 mb-3">
+            <div>
+              <label class="form-label text-xs">Email de contact</label>
+              <input type="email" name="email" class="form-control" value="{{ config.email|default:'contact@scierie-kolwezi.cd' }}">
+            </div>
+            <div>
+              <label class="form-label text-xs">Adresse du site</label>
+              <input type="text" name="adresse" class="form-control" value="{{ config.adresse|default:'Avenue Industrielle, Kolwezi, Lualaba, RDC' }}">
+            </div>
+          </div>
+
+          <div class="text-xs text-muted pt-1">
+            Ces coordonnées apparaîtront sur les factures, bordereaux et reçus de caisse générés par l'application.
+          </div>
+        </div>
+
+        <!-- Règles de vente -->
+        <div class="card p-5">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="card-title text-base font-600">Règles de vente</h2>
+            <span class="badge badge--muted text-xs">Référentiel métier</span>
+          </div>
+
+          <div class="table-wrap mb-3">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>CATÉGORIE</th>
+                  <th>UNITÉ COMMERCIALE</th>
+                  <th>DÉTERMINATION DU PRIX</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="font-600 text-xs">Dimensions fixes</td>
+                  <td class="text-xs text-muted">Pièce</td>
+                  <td class="text-xs">Fidèle / Détail / Gros · 4×8, 5×5, 2×20, 2×15</td>
+                </tr>
+                <tr>
+                  <td class="font-600 text-xs">Voluges</td>
+                  <td class="text-xs text-muted">Charge</td>
+                  <td class="text-xs">Prix variable par charge</td>
+                </tr>
+                <tr>
+                  <td class="font-600 text-xs">Déchets</td>
+                  <td class="text-xs text-muted">Charge</td>
+                  <td class="text-xs">Prix variable par charge</td>
+                </tr>
+                <tr>
+                  <td class="font-600 text-xs">Deuxième</td>
+                  <td class="text-xs text-muted">Pièce</td>
+                  <td class="text-xs">Qualité et client</td>
+                </tr>
+                <tr>
+                  <td class="font-600 text-xs">Relaves</td>
+                  <td class="text-xs text-muted">Charge</td>
+                  <td class="text-xs">Selon le client</td>
+                </tr>
+                <tr>
+                  <td class="font-600 text-xs">Commandes spéciales</td>
+                  <td class="text-xs text-muted">Pièce</td>
+                  <td class="text-xs">Selon les dimensions du client</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="text-xs text-muted pt-2 border-t">
+            Tarification dynamique appliquée en temps réel lors de la sélection des articles.
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column (5 cols) -->
+      <div class="col-span-12 md:col-span-5 flex flex-col gap-6">
+        <!-- Numérotation des reçus -->
+        <div class="card p-5">
+          <h2 class="card-title text-base font-600 mb-4">Numérotation des reçus</h2>
+          
+          <div class="grid grid-cols-3 gap-3 mb-4">
+            <div>
+              <label class="form-label text-xs">Préfixe</label>
+              <input type="text" class="form-control" value="R" readonly>
+            </div>
+            <div>
+              <label class="form-label text-xs">Année</label>
+              <input type="text" class="form-control" value="{% now 'Y' %}" readonly>
+            </div>
+            <div>
+              <label class="form-label text-xs">Prochain n°</label>
+              <input type="text" class="form-control" value="1049" readonly>
+            </div>
+          </div>
+
+          <div class="p-4 rounded text-center mb-3 bg-surface-2 border">
+            <div class="text-xs font-600 text-muted tracking-wider mb-1">PROCHAIN REÇU · APERÇU</div>
+            <div class="font-700 text-2xl" style="letter-spacing:1px; color:var(--primary);">R-{% now 'Y' %}-1049</div>
+          </div>
+
+          <div class="text-xs text-muted">
+            Format normalisé automatique pour la traçabilité des opérations de caisse.
+          </div>
+        </div>
+
+        <!-- Préférences de présentation -->
+        <div class="card p-5">
+          <h2 class="card-title text-base font-600 mb-4">Préférences de présentation</h2>
+          
+          <div class="form-group mb-3">
+            <label class="form-label text-xs">Langue de l'espace</label>
+            <select class="form-control">
+              <option selected>Français</option>
+              <option>English</option>
+            </select>
+          </div>
+
+          <div class="form-group mb-4">
+            <label class="form-label text-xs">Affichage des nombres</label>
+            <input type="text" class="form-control" value="1 234,50 · deux décimales" readonly>
+          </div>
+
+          <div class="flex items-start gap-2 pt-1">
+            <input type="checkbox" checked id="confirm_vente" class="cursor-pointer mt-0.5">
+            <label for="confirm_vente" class="text-xs cursor-pointer font-500" style="line-height:1.4;">
+              Afficher une confirmation et l'accès au reçu après l'enregistrement d'une vente.
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</form>
+
+<script>
+function previewLogo(input) {
+  if (input.files && input.files[0]) {
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      const img = document.getElementById('logo-preview-img');
+      const placeholder = document.getElementById('logo-placeholder');
+      img.src = e.target.result;
+      img.classList.remove('hidden');
+      if (placeholder) placeholder.classList.add('hidden');
+    }
+    reader.readAsDataURL(input.files[0]);
+  }
+}
+</script>
+{% endblock %}

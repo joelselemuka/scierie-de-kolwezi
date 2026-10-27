@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+{% block title %}Rapports ventes{% endblock %}
+{% block content %}
+<div class="page-content">
+
+<div class="page-header mb-4">
+  <div class="page-header-left">
+    <div class="breadcrumb"><a href="{% url 'dashboard_admin' %}">Administration</a><span class="breadcrumb-sep">&rsaquo;</span> Rapports</div>
+    <h1>Rapport des ventes</h1>
+    <p>{{ date_debut|date:"d/m/Y" }} &mdash; {{ date_fin|date:"d/m/Y" }}</p>
+  </div>
+  <form method="get" style="display:flex;gap:10px;align-items:flex-end;">
+    <div class="filter-group"><label class="filter-label">Du</label><input type="date" name="debut" class="filter-control" value="{{ date_debut|date:'Y-m-d' }}"></div>
+    <div class="filter-group"><label class="filter-label">Au</label><input type="date" name="fin" class="filter-control" value="{{ date_fin|date:'Y-m-d' }}"></div>
+    <button type="submit" class="btn btn-primary">Filtrer</button>
+  </form>
+</div>
+
+<div class="kpi-grid kpi-grid-3 mb-4">
+  <div class="kpi-card kpi-primary">
+    <div class="kpi-label">Chiffre d'affaires</div>
+    <div class="kpi-value">{{ ca_total|floatformat:0 }}</div>
+    <div class="kpi-sub">Ventes validees</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Nombre de ventes</div>
+    <div class="kpi-value">{{ nb_ventes }}</div>
+    <div class="kpi-sub">Sur la periode</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Panier moyen</div>
+    <div class="kpi-value">{{ montant_moyen|floatformat:0 }}</div>
+    <div class="kpi-sub">Par vente validee</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header"><div class="card-title">Detail des ventes</div></div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Reference</th><th>Client</th><th>Vendeur</th><th>Date</th><th class="text-right">Montant</th></tr>
+      </thead>
+      <tbody>
+        {% for v in ventes %}
+        <tr>
+          <td><a href="{% url 'detail_vente' v.pk %}" class="text-green fw-600 text-mono">{{ v.reference }}</a></td>
+          <td>{{ v.client.nom }}</td>
+          <td class="text-small text-gray">{{ v.vendeur.get_full_name|default:v.vendeur.username }}</td>
+          <td class="text-small text-gray">{{ v.validee_at|date:"d/m/Y H:i" }}</td>
+          <td class="text-right fw-700">{{ v.montant_total|floatformat:0 }} FC</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5" style="padding:32px;text-align:center;color:var(--gray-400);">Aucune vente sur cette periode</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+</div>
+{% endblock %}

@@ -1,0 +1,193 @@
+{% extends 'base.html' %}
+{% block title %}Catalogue{% endblock %}
+
+{% block content %}
+<div class="page-content">
+  <div class="breadcrumb mb-2">
+    <span>Administration</span><span class="breadcrumb-sep">&rsaquo;</span><span>Catalogue</span>
+  </div>
+  <div class="page-header">
+    <div class="page-header-main">
+      <h1 class="page-title">Catalogue &amp; Tarifs</h1>
+      <p class="page-subtitle">G&eacute;rez les cat&eacute;gories, produits et profils tarifaires.</p>
+    </div>
+    <div class="page-header-actions">
+      <button class="btn btn--secondary" onclick="openModal('modal-creer-produit')">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Nouveau produit
+      </button>
+      <button class="btn btn--primary" onclick="openModal('modal-creer-categorie')">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Nouvelle cat&eacute;gorie
+      </button>
+    </div>
+  </div>
+
+  {% for cat in categories %}
+  <div class="card mb-4">
+    <div class="card-header">
+      <div class="flex items-center gap-3">
+        <div class="topbar-brand-icon">
+          {% if cat.icone %}
+          <img src="{{ cat.icone.url }}" alt="">
+          {% else %}
+          <svg width="16" height="16" fill="none" stroke="white" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/></svg>
+          {% endif %}
+        </div>
+        <div>
+          <div class="card-title">{{ cat.nom }}</div>
+        </div>
+      </div>
+      <div class="flex gap-2">
+        <button class="btn btn--ghost btn--sm tooltip" data-tip="Modifier la cat&eacute;gorie"
+          onclick="openModal('modal-edit-cat-{{ cat.pk }}')">
+          <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+          Modifier
+        </button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>PRODUIT / DIMENSION</th>
+            <th class="th-right">PRIX FIDE&Egrave;LE</th>
+            <th class="th-right">PRIX D&Eacute;TAIL</th>
+            <th class="th-right">PRIX GROS</th>
+            <th>UNIT&Eacute;</th>
+            <th class="th-right">ACTIONS</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in cat.produits.all %}
+          <tr>
+            <td class="font-600">{{ p.nom }}</td>
+            <td class="td-right">{{ p.prix_fidele|floatformat:2|default:"—" }}</td>
+            <td class="td-right">{{ p.prix_detail|floatformat:2|default:"—" }}</td>
+            <td class="td-right">{{ p.prix_gros|floatformat:2|default:"—" }}</td>
+            <td><span class="badge badge--gray">{{ p.unite|default:"piece" }}</span></td>
+            <td class="td-right">
+              <div class="flex items-center justify-end gap-2">
+                <button class="btn btn--ghost btn--icon tooltip" data-tip="Modifier les tarifs"
+                  onclick="openModalEditProduit({{ p.pk }}, '{{ p.nom|escapejs }}', {{ p.prix_fidele|default:0 }}, {{ p.prix_detail|default:0 }}, {{ p.prix_gros|default:0 }}, '{{ p.unite|default:'piece' }}')">
+                  <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                </button>
+              </div>
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="6" class="td-center text-muted">Aucun produit dans cette cat&eacute;gorie.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% empty %}
+  <div class="card">
+    <div class="card-body text-center text-muted">
+      <p>Aucune cat&eacute;gorie. Cliquez sur "Nouvelle cat&eacute;gorie" pour commencer.</p>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- Modal Creer Categorie -->
+<div id="modal-creer-categorie" class="modal-overlay hidden">
+  <div class="modal modal--sm">
+    <div class="modal-header">
+      <div class="modal-title">Nouvelle cat&eacute;gorie</div>
+      <button class="modal-close" onclick="closeModal('modal-creer-categorie')">
+        <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <form method="post" action="{% url 'categorie_creer' %}" enctype="multipart/form-data">
+      {% csrf_token %}
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label form-label--required">Nom</label>
+          <input name="nom" type="text" class="form-control" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Type de vente</label>
+          <select name="type_vente" class="form-control">
+            <option value="piece">A la pi&egrave;ce</option>
+            <option value="charge">A la charge</option>
+            <option value="dimension_fixe">Dimensions fixes</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Ic&ocirc;ne (SVG ou image)</label>
+          <input name="icone" type="file" class="form-control" accept="image/*,.svg">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn--secondary" onclick="closeModal('modal-creer-categorie')">Annuler</button>
+        <button type="submit" class="btn btn--primary">Cr&eacute;er</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal Modifier Produit -->
+<div id="modal-edit-produit" class="modal-overlay hidden">
+  <div class="modal modal--sm">
+    <div class="modal-header">
+      <div class="modal-title" id="edit-produit-titre">Modifier le produit</div>
+      <button class="modal-close" onclick="closeModal('modal-edit-produit')">
+        <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <form method="post" id="form-edit-produit">
+      {% csrf_token %}
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Nom</label>
+          <input name="nom" id="edit-p-nom" type="text" class="form-control" required>
+        </div>
+        <div class="form-row form-row--3">
+          <div class="form-group">
+            <label class="form-label">Prix fid&egrave;le</label>
+            <input name="prix_fidele" id="edit-p-fidele" type="number" step="0.01" class="form-control">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Prix d&eacute;tail</label>
+            <input name="prix_detail" id="edit-p-detail" type="number" step="0.01" class="form-control">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Prix gros</label>
+            <input name="prix_gros" id="edit-p-gros" type="number" step="0.01" class="form-control">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Unit&eacute;</label>
+          <select name="unite" id="edit-p-unite" class="form-control">
+            <option value="piece">Pi&egrave;ce</option>
+            <option value="charge">Charge</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn--secondary" onclick="closeModal('modal-edit-produit')">Annuler</button>
+        <button type="submit" class="btn btn--primary">Enregistrer</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function openModal(id){ document.getElementById(id).classList.remove('hidden'); }
+function closeModal(id){ document.getElementById(id).classList.add('hidden'); }
+function openModalEditProduit(pk, nom, pf, pd, pg, unite){
+  document.getElementById('edit-p-nom').value = nom;
+  document.getElementById('edit-p-fidele').value = pf;
+  document.getElementById('edit-p-detail').value = pd;
+  document.getElementById('edit-p-gros').value = pg;
+  document.getElementById('edit-p-unite').value = unite;
+  document.getElementById('form-edit-produit').action = '/catalogue/produits/' + pk + '/modifier/';
+  document.getElementById('edit-produit-titre').textContent = 'Modifier : ' + nom;
+  openModal('modal-edit-produit');
+}
+</script>
+{% endblock %}

@@ -1,0 +1,153 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Mouvements de stock — La Scierie{% endblock %}
+
+{% block content %}
+<div class="page-content">
+
+  <!-- Fil d'Ariane -->
+  <div class="breadcrumb mb-2">
+    <span>Administration</span>
+    <span class="breadcrumb-sep">&rsaquo;</span>
+    <a href="{% url 'stock_liste' %}" class="text-muted">Gestion du stock</a>
+    <span class="breadcrumb-sep">&rsaquo;</span>
+    <span>Mouvements</span>
+  </div>
+
+  <!-- En-tête -->
+  <div class="page-header mb-4">
+    <div class="page-header-main">
+      <div class="flex items-center gap-3">
+        <h1 class="page-title">Mouvements de stock</h1>
+        <span class="badge badge--gray">{{ total_mouvements }} mouvement{{ total_mouvements|pluralize }}</span>
+      </div>
+      <p class="page-subtitle">Historique d&eacute;taill&eacute; des entr&eacute;es (approvisionnements), sorties (ventes, pertes) et ajustements d'inventaire.</p>
+    </div>
+    <div class="page-header-actions">
+      <a href="{% url 'stock_liste' %}" class="btn btn--secondary flex items-center gap-1.5">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+        Retour au stock
+      </a>
+    </div>
+  </div>
+
+  <!-- Filtres par Produit, Date et Type -->
+  <div class="card p-4 mb-4">
+    <form method="GET" action="{% url 'mouvements_liste' %}" class="grid grid-4 gap-3">
+      <div>
+        <label class="form-label text-xs font-600">Filtrer par produit</label>
+        <select name="produit" class="form-control text-xs" onchange="this.form.submit()">
+          <option value="">Tous les produits</option>
+          {% for p in produits %}
+          <option value="{{ p.pk }}" {% if filtre_produit == p.pk|stringformat:"s" %}selected{% endif %}>{{ p.nom }} ({{ p.get_categorie_display }})</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div>
+        <label class="form-label text-xs font-600">Filtrer par date</label>
+        <input type="date" name="date" class="form-control text-xs" value="{{ filtre_date|default:'' }}" onchange="this.form.submit()">
+      </div>
+
+      <div>
+        <label class="form-label text-xs font-600">Type de mouvement</label>
+        <select name="type" class="form-control text-xs" onchange="this.form.submit()">
+          <option value="">Tous les types</option>
+          <option value="entree" {% if filtre_type == 'entree' %}selected{% endif %}>Entr&eacute;es (&plus;)</option>
+          <option value="sortie" {% if filtre_type == 'sortie' %}selected{% endif %}>Sorties (&minus;)</option>
+          <option value="ajustement" {% if filtre_type == 'ajustement' %}selected{% endif %}>Ajustements (&plusmn;)</option>
+        </select>
+      </div>
+
+      <div class="flex items-end gap-2">
+        <button type="submit" class="btn btn--primary btn--sm flex-1">Filtrer</button>
+        {% if filtre_produit or filtre_date or filtre_type %}
+        <a href="{% url 'mouvements_liste' %}" class="btn btn--ghost btn--sm">R&eacute;initialiser</a>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+
+  <!-- Table des mouvements -->
+  <div class="card mb-4">
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>DATE &amp; HEURE</th>
+            <th>PRODUIT</th>
+            <th>CAT&Eacute;GORIE</th>
+            <th>TYPE</th>
+            <th class="th-right">QUANTIT&Eacute;</th>
+            <th>MOTIF / NOTE</th>
+            <th>AUTEUR</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for m in mouvements %}
+          <tr>
+            <td class="text-muted text-xs">
+              <div class="font-600 text-xs text-normal">{{ m.created_at|date:"d M Y" }}</div>
+              <div class="text-muted text-xs">{{ m.created_at|date:"H:i" }}</div>
+            </td>
+            <td class="font-600">{{ m.produit.nom }}</td>
+            <td><span class="badge badge--gray">{{ m.produit.get_categorie_display }}</span></td>
+            <td>
+              {% if m.type_mouvement == 'entree' %}
+              <span class="badge badge--green">&plus; Entr&eacute;e</span>
+              {% elif m.type_mouvement == 'sortie' %}
+              <span class="badge badge--red">&minus; Sortie</span>
+              {% else %}
+              <span class="badge badge--yellow">Ajustement</span>
+              {% endif %}
+            </td>
+            <td class="td-right font-700 {% if m.type_mouvement == 'entree' %}text-green{% elif m.type_mouvement == 'sortie' %}text-red{% endif %}">
+              {% if m.type_mouvement == 'entree' %}&plus;{% elif m.type_mouvement == 'sortie' %}&minus;{% endif %}{{ m.quantite|floatformat:"-2" }} {{ m.produit.get_unite_display }}
+            </td>
+            <td class="text-muted text-sm">{{ m.note|default:"—" }}</td>
+            <td class="text-xs">{{ m.auteur.get_full_name|default:m.auteur.username }}</td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="7" class="td-center text-muted py-6">Aucun mouvement trouv&eacute; pour ces crit&egrave;res.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Pagination -->
+    {% if page_obj.has_other_pages %}
+    <div class="card-footer flex items-center justify-between p-3" style="border-top:1px solid var(--border);">
+      <div class="text-xs text-muted">
+        Page <strong>{{ page_obj.number }}</strong> sur <strong>{{ page_obj.paginator.num_pages }}</strong> &middot; {{ total_mouvements }} mouvements au total
+      </div>
+      <div class="flex items-center gap-1.5">
+        {% if page_obj.has_previous %}
+        <a href="?page={{ page_obj.previous_page_number }}{% if filtre_produit %}&produit={{ filtre_produit }}{% endif %}{% if filtre_date %}&date={{ filtre_date }}{% endif %}{% if filtre_type %}&type={{ filtre_type }}{% endif %}" class="btn btn--secondary btn--sm">
+          &laquo; Pr&eacute;c&eacute;dent
+        </a>
+        {% endif %}
+
+        {% for p in page_obj.paginator.page_range %}
+          {% if p == page_obj.number %}
+          <span class="btn btn--primary btn--sm" style="pointer-events:none;">{{ p }}</span>
+          {% elif p >= page_obj.number|add:"-2" and p <= page_obj.number|add:"2" %}
+          <a href="?page={{ p }}{% if filtre_produit %}&produit={{ filtre_produit }}{% endif %}{% if filtre_date %}&date={{ filtre_date }}{% endif %}{% if filtre_type %}&type={{ filtre_type }}{% endif %}" class="btn btn--ghost btn--sm">
+            {{ p }}
+          </a>
+          {% endif %}
+        {% endfor %}
+
+        {% if page_obj.has_next %}
+        <a href="?page={{ page_obj.next_page_number }}{% if filtre_produit %}&produit={{ filtre_produit }}{% endif %}{% if filtre_date %}&date={{ filtre_date }}{% endif %}{% if filtre_type %}&type={{ filtre_type }}{% endif %}" class="btn btn--secondary btn--sm">
+          Suivant &raquo;
+        </a>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}

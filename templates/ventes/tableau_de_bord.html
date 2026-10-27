@@ -1,0 +1,179 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Tableau de bord ventes{% endblock %}
+
+{% block subbar %}
+<div class="topbar-sub">
+  <div class="topbar-sub-inner">
+    <div class="topbar-sub-left">
+      <span class="text-xs text-muted font-500">Ventes :</span>
+      <a href="{% url 'ventes_tableau_de_bord' %}" class="topbar-sub-link active font-600">Tableau de bord ventes</a>
+      <a href="{% url 'historique_ventes' %}" class="topbar-sub-link">Historique</a>
+    </div>
+    <div class="topbar-sub-right">
+      <span>Dépenses : 3 demandes à valider · <a href="{% url 'entrees_liste' %}">Entrées</a> · <a href="{% url 'echeances_liste' %}">Échéances récurrentes</a></span>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="page-content">
+  <div class="breadcrumb mb-2">
+    <span>Administration</span><span class="breadcrumb-sep">&rsaquo;</span><span>Ventes</span><span class="breadcrumb-sep">&rsaquo;</span><span>Tableau de bord ventes</span>
+  </div>
+
+  <div class="page-header flex items-center justify-between mb-4">
+    <div class="page-header-main">
+      <h1 class="page-title">Tableau de bord ventes</h1>
+      <p class="page-subtitle">Vue filtrée sur {{ target_vendeur.get_full_name|default:target_vendeur.username }} · {% now "d F Y" %} · {{ nb_validees }} vente{{ nb_validees|pluralize }} validée{{ nb_validees|pluralize }}</p>
+    </div>
+    <div class="page-header-actions">
+      <a href="{% url 'historique_ventes' %}" class="btn btn--primary">
+        Voir l'historique &rarr;
+      </a>
+    </div>
+  </div>
+
+  
+
+  <!-- 4 KPIs Grid -->
+  <div class="kpi-grid kpi-grid-4 mb-6">
+    <div class="kpi-card">
+      <div class="kpi-label">Montant des ventes validées</div>
+      <div class="kpi-value">{{ ca_total|floatformat:2 }}</div>
+      <div class="kpi-sub">{{ nb_validees }} vente{{ nb_validees|pluralize }} · montants sans devise</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Ventes validées</div>
+      <div class="kpi-value">{{ nb_validees }}</div>
+      <div class="kpi-sub">{{ nb_clients }} client{{ nb_clients|pluralize }} sur la période</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Montant moyen par vente</div>
+      <div class="kpi-value">{{ montant_moyen|floatformat:2 }}</div>
+      <div class="kpi-sub">{{ ca_total|floatformat:2 }} &divide; {{ nb_validees|default:1 }} ventes validées</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Brouillon à reprendre</div>
+      <div class="kpi-value">{{ nb_brouillons }}</div>
+      <div class="kpi-sub">{% if dernier_brouillon %}{{ dernier_brouillon.client.nom|default:"Brouillon" }} · {{ dernier_brouillon.montant_total|floatformat:2 }} non comptabilisé{% else %}Aucun brouillon en attente{% endif %}</div>
+    </div>
+  </div>
+
+  <!-- Master-Detail Grid -->
+  <div class="master-detail-grid">
+    <!-- Left Column: Ventes récentes & Répartition -->
+    <div class="flex flex-col gap-6">
+      <div class="card p-5">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="card-title text-base font-600">Ventes récentes · {{ target_vendeur.get_full_name|default:target_vendeur.username }}</h2>
+          <a href="{% url 'historique_ventes' %}" class="text-xs font-600 text-green-900 hover:underline">Tout l'historique &rarr;</a>
+        </div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>RÉFÉRENCE</th>
+                <th>DATE</th>
+                <th>CLIENT</th>
+                <th class="text-right">MONTANT</th>
+                <th>STATUT</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for v in ventes_recentes %}
+              <tr>
+                <td>
+                  <a href="{% url 'detail_vente' v.pk %}" class="font-600 text-xs text-dark hover:underline">
+                    {{ v.reference }}
+                  </a>
+                </td>
+                <td class="text-xs text-muted">{{ v.created_at|date:"d M · H:i" }}</td>
+                <td class="text-xs font-500">{{ v.client.nom|default:"Comptoir" }}</td>
+                <td class="text-right font-700 text-xs">{{ v.montant_total|floatformat:2 }}</td>
+                <td>
+                  {% if v.statut == 'validee' %}<span class="badge badge-green">Validée</span>
+                  {% elif v.statut == 'brouillon' %}<span class="badge badge-yellow">Brouillon</span>
+                  {% else %}<span class="badge badge-red">Annulée</span>{% endif %}
+                </td>
+              </tr>
+              {% empty %}
+              <tr><td colspan="5" class="text-center text-muted py-6">Aucune vente récente.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <div class="pt-3 text-xs text-muted" style="border-top:1px solid #ebeee9;">
+          Les brouillons sont conservés à part et ne participent pas aux montants validés.
+        </div>
+      </div>
+
+      <!-- Répartition des ventes -->
+      <div class="card p-5">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="font-600 text-sm">Répartition des ventes · {{ target_vendeur.get_full_name|default:target_vendeur.username }}</h3>
+          <span class="text-xs text-muted">{{ nb_validees }} vente{{ nb_validees|pluralize }} validée{{ nb_validees|pluralize }}</span>
+        </div>
+        <div class="grid grid-cols-2 gap-4">
+          {% for r in repartition_clients %}
+          <div class="p-3 rounded" style="background:#f9faf8;border:1px solid #ebeee9;">
+            <div class="text-xs font-600 mb-1">{{ r.client__nom|default:"Comptoir" }}</div>
+            <div class="font-700 text-xl text-dark mb-1">{{ r.total|floatformat:2 }}</div>
+            <div class="text-xs text-muted">{{ r.nb }} vente{{ r.nb|pluralize }} · profil {{ r.profil_tarifaire|title }}</div>
+          </div>
+          {% empty %}
+          <div class="col-span-2 text-center text-muted py-4 text-xs">Données de répartition insuffisantes.</div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Column: Pilotage, À reprendre, Gestion admin -->
+    <div class="flex flex-col gap-6">
+      <!-- Dark Forest Green Card: Pilotage des ventes -->
+      <div class="card p-5" style="background:#1e3a2b;color:#fff;">
+        <h3 class="font-600 text-base mb-2" style="color:#fff;">Pilotage des ventes</h3>
+        <p class="text-xs mb-4" style="color:#d4e7da;line-height:1.6;">
+          Supervisez les ventes et les brouillons de {{ target_vendeur.get_full_name|default:target_vendeur.username }}. La gestion des clients et du catalogue est réservée à l'administration.
+        </p>
+        <a href="{% url 'historique_ventes' %}" class="btn btn-block text-center font-600" style="background:#fff;color:#1e3a2b;padding:10px;border-radius:8px;">
+          Consulter l'historique &rarr;
+        </a>
+      </div>
+
+      <!-- Card À reprendre -->
+      <div class="card p-5">
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="font-600 text-sm">À reprendre</h3>
+          {% if dernier_brouillon %}
+          <span class="badge badge-yellow">Brouillon</span>
+          {% endif %}
+        </div>
+        {% if dernier_brouillon %}
+        <div class="font-600 text-sm text-dark mb-1">{{ dernier_brouillon.reference }}</div>
+        <div class="text-xs text-muted mb-1">{{ dernier_brouillon.client.nom|default:"Comptoir" }} · {{ dernier_brouillon.montant_total|floatformat:2 }}</div>
+        <div class="text-xs text-muted mb-3">Créé le {{ dernier_brouillon.created_at|date:"d F à H:i" }}</div>
+        <a href="{% url 'nouvelle_vente' %}?brouillon={{ dernier_brouillon.pk }}" class="text-xs font-600 text-green-900 hover:underline">
+          Consulter le brouillon &rarr;
+        </a>
+        {% else %}
+        <div class="text-xs text-muted">Aucun brouillon de vente en attente de reprise.</div>
+        {% endif %}
+      </div>
+
+      <!-- Card Gestion administrateur -->
+      <div class="card p-5">
+        <h3 class="font-600 text-sm mb-2">Gestion administrateur</h3>
+        <div class="text-xs text-muted mb-3" style="line-height:1.6;">
+          {{ request.user.get_full_name|default:request.user.username }} · Administrateur<br>
+          Gestion complète et validation des dépenses. Les auteurs des ventes restent inchangés.
+        </div>
+        <a href="{% url 'clients_liste' %}" class="text-xs font-600 text-green-900 hover:underline">
+          Consulter les clients &rarr;
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

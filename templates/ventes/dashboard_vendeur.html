@@ -1,0 +1,70 @@
+{% extends 'base.html' %}
+{% block title %}Espace vendeur{% endblock %}
+{% block content %}
+
+<div class="stats-grid" style="margin-bottom:1.5rem">
+  <div class="stat-card primary">
+    <div class="stat-label">Ventes du jour</div>
+    <div class="stat-value">{{ montant_jour|floatformat:0 }} FC</div>
+    <div class="stat-meta">{{ nb_ventes_jour }} vente{{ nb_ventes_jour|pluralize }} validée{{ nb_ventes_jour|pluralize }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Entrées hors ventes</div>
+    <div class="stat-value">{{ montant_entrees|floatformat:0 }} FC</div>
+    <div class="stat-meta">Entrées validées</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Dépenses</div>
+    <div class="stat-value">{{ montant_depenses|floatformat:0 }} FC</div>
+    <div class="stat-meta">Dépenses approuvées</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Solde</div>
+    <div class="stat-value">{{ solde|floatformat:0 }} FC</div>
+    <div class="stat-meta">Ventes + entrées – dépenses</div>
+  </div>
+</div>
+
+<div style="display:flex;gap:1rem;margin-bottom:2rem">
+  <a href="{% url 'nouvelle_vente' %}" class="btn btn-primary btn-lg" style="flex:1;justify-content:center">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    Nouvelle vente
+  </a>
+  <a href="{% url 'depense_creer' %}" class="btn btn-outline btn-lg" style="flex:1;justify-content:center">Déclarer une dépense</a>
+  <a href="{% url 'entree_creer' %}" class="btn btn-outline btn-lg" style="flex:1;justify-content:center">Saisir une entrée</a>
+</div>
+
+{% if derniere_vente %}
+<div class="card">
+  <div class="card-header">
+    <span class="card-title">Dernière vente</span>
+    <span class="badge {% if derniere_vente.statut == 'validee' %}badge-green{% elif derniere_vente.statut == 'brouillon' %}badge-amber{% else %}badge-gray{% endif %}">
+      {{ derniere_vente.get_statut_display }}
+    </span>
+  </div>
+  <div class="card-body">
+    <div class="grid-2">
+      <div>
+        <div class="text-muted" style="font-size:.8rem">Référence</div>
+        <div class="fw-600">{{ derniere_vente.reference }}</div>
+      </div>
+      <div>
+        <div class="text-muted" style="font-size:.8rem">Client</div>
+        <div class="fw-600">{{ derniere_vente.client.nom }}</div>
+      </div>
+      <div>
+        <div class="text-muted" style="font-size:.8rem">Montant</div>
+        <div class="fw-700" style="font-size:1.25rem">{{ derniere_vente.montant_total|floatformat:0 }} FC</div>
+      </div>
+      <div>
+        <div class="text-muted" style="font-size:.8rem">Date</div>
+        <div>{{ derniere_vente.created_at|date:"j N H:i" }}</div>
+      </div>
+    </div>
+    <div style="margin-top:1rem">
+      <a href="{% url 'vente_detail' derniere_vente.pk %}" class="btn btn-outline btn-sm">Voir le détail</a>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

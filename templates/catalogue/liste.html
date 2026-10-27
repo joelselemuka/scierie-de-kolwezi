@@ -1,0 +1,603 @@
+{% extends 'base.html' %}
+{% block title %}Catalogue{% endblock %}
+
+{% block content %}
+<div class="page-content">
+  <div class="breadcrumb mb-2">
+    <span>Administration</span><span class="breadcrumb-sep">&rsaquo;</span><span>Catalogue</span>
+  </div>
+  <div class="page-header">
+    <div class="page-header-main">
+      <h1 class="page-title">Catalogue &amp; Tarifs</h1>
+      <p class="page-subtitle">Tous les produits avec leurs 3 profils tarifaires.</p>
+    </div>
+    <div class="page-header-actions">
+      <button class="btn btn--secondary" onclick="openModal('modal-entree-stock-global')">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        Entr&eacute;e stock
+      </button>
+      <button class="btn btn--primary" onclick="openModal('modal-creer-produit')">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Nouveau produit
+      </button>
+    </div>
+  </div>
+
+  <!-- Filtre par categorie -->
+  <div class="filter-bar mb-4">
+    <div class="filter-group">
+      <label class="filter-label">Cat&eacute;gorie</label>
+      <select id="filtre-cat" class="filter-control" onchange="filtrerCat(this.value)">
+        <option value="">Toutes les cat&eacute;gories</option>
+        {% for code, label in categories %}
+        <option value="{{ code }}">{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="filter-group">
+      <label class="filter-label">Unit&eacute;</label>
+      <select id="filtre-unite" class="filter-control" onchange="filtrerCat(document.getElementById('filtre-cat').value)">
+        <option value="">Toutes les unit&eacute;s</option>
+        {% for code, label in unites %}
+        <option value="{{ code }}">{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="table-wrap">
+      <table class="table" id="catalogue-table">
+        <thead>
+          <tr>
+            <th>PRODUIT</th>
+            <th>CAT&Eacute;GORIE</th>
+            <th>UNIT&Eacute;</th>
+            <th class="th-right">PRIX FID&Egrave;LE</th>
+            <th class="th-right">PRIX D&Eacute;TAIL</th>
+            <th class="th-right">PRIX GROS</th>
+            <th class="th-right">STOCK</th>
+            <th class="th-right">ACTIONS</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in produits %}
+          <tr data-cat="{{ p.categorie }}" data-unite="{{ p.unite }}">
+            <td>
+              <div class="font-600">{{ p.nom }}</div>
+            </td>
+            <td><span class="badge badge--gray">{{ p.get_categorie_display }}</span></td>
+            <td>{{ p.get_unite_display }}</td>
+            {% with pf=p.tarifs.all %}
+              {% for t in pf %}
+                {% if t.profil_tarifaire == 'fidele' %}
+                <td class="td-right font-600" id="prix-fidele-{{ p.pk }}">{{ t.prix_unitaire|floatformat:2 }}</td>
+                {% endif %}
+              {% empty %}
+                <td class="td-right text-muted">—</td>
+              {% endfor %}
+              {% if not pf or not pf|length %}{% endif %}
+            {% endwith %}
+            {% with pf=p.tarifs.all %}
+              {% for t in pf %}
+                {% if t.profil_tarifaire == 'detail' %}
+                <td class="td-right" id="prix-detail-{{ p.pk }}">{{ t.prix_unitaire|floatformat:2 }}</td>
+                {% endif %}
+              {% endfor %}
+            {% endwith %}
+            {% with pf=p.tarifs.all %}
+              {% for t in pf %}
+                {% if t.profil_tarifaire == 'gros' %}
+                <td class="td-right" id="prix-gros-{{ p.pk }}">{{ t.prix_unitaire|floatformat:2 }}</td>
+                {% endif %}
+              {% endfor %}
+            {% endwith %}
+            <td class="td-right" id="stock-cell-{{ p.pk }}">
+              {% with s=stocks_map|default:"" %}
+              {% with stock=stocks_map.p.pk %}
+              {# On accède via dict lookup avec clé variable via templatetag maison, on use une variable de contexte #}
+              {% endwith %}
+              {% endwith %}
+              {% for pid, s in stocks_map.items %}
+                {% if pid == p.pk %}
+                <div style="display:flex;align-items:center;justify-content:flex-end;gap:6px;">
+                  <span class="badge {% if s.quantite <= 0 %}badge--red{% elif s.est_bas %}badge--yellow{% else %}badge--green{% endif %}" id="stock-badge-{{ p.pk }}">{{ s.quantite|floatformat:0 }}</span>
+                  <button class="btn btn--ghost btn--icon tooltip" data-tip="Mouvement stock" onclick="ouvrirMouvStock({{ p.pk }}, '{{ p.nom|escapejs }}', '{{ p.get_unite_display|escapejs }}')">
+                    <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>
+                  </button>
+                </div>
+                {% endif %}
+              {% empty %}
+              <div style="display:flex;align-items:center;justify-content:flex-end;gap:6px;">
+                <span class="badge badge--gray" id="stock-badge-{{ p.pk }}">0</span>
+                <button class="btn btn--ghost btn--icon tooltip" data-tip="Ajouter au stock" onclick="ouvrirMouvStock({{ p.pk }}, '{{ p.nom|escapejs }}', '{{ p.get_unite_display|escapejs }}')">
+                  <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                </button>
+              </div>
+              {% endfor %}
+            </td>
+            <td class="td-right">
+              <div class="flex items-center justify-end gap-2">
+                <button class="btn btn--ghost btn--sm tooltip" data-tip="Modifier les tarifs"
+                  onclick="openModalEditProduit({{ p.pk }},'{{ p.nom|escapejs }}','{{ p.get_categorie_display|escapejs }}','{{ p.unite }}',
+                  {% for t in p.tarifs.all %}{% if t.profil_tarifaire == 'fidele' %}{{ t.prix_unitaire }}{% endif %}{% endfor %},
+                  {% for t in p.tarifs.all %}{% if t.profil_tarifaire == 'detail' %}{{ t.prix_unitaire }}{% endif %}{% endfor %},
+                  {% for t in p.tarifs.all %}{% if t.profil_tarifaire == 'gros' %}{{ t.prix_unitaire }}{% endif %}{% endfor %})">
+                  <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                  Modifier
+                </button>
+                <form method="post" action="{% url 'produit_supprimer' p.pk %}" onsubmit="return false;" onclick="ouvrirConfirm(this.closest('form'))">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn--ghost btn--icon btn--danger-ghost tooltip" data-tip="Supprimer le produit">
+                    <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/></svg>
+                  </button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="8" class="td-center text-muted">Aucun produit enregistr&eacute;.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="card-footer">{{ produits|length }} produit{{ produits|length|pluralize }} &middot; 3 profils tarifaires</div>
+  </div>
+</div>
+
+<!-- Modal Entrée Stock Global (multi-lignes) -->
+<div id="modal-entree-stock-global" class="modal-overlay hidden">
+  <div class="modal">
+    <div class="modal-header">
+      <div>
+        <div class="modal-meta">CATALOGUE</div>
+        <div class="modal-title">Entr&eacute;e de stock</div>
+      </div>
+      <button class="modal-close" onclick="closeModal('modal-entree-stock-global')">
+        <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div id="esg-lignes">
+        <!-- Ligne initiale -->
+        <div class="esg-ligne flex gap-2 mb-3 items-end">
+          <div class="form-group flex-1" style="margin-bottom:0;">
+            <label class="form-label">Produit</label>
+            <select class="form-control esg-produit">
+              <option value="">-- Choisir un produit --</option>
+              {% for p in produits %}
+              <option value="{{ p.pk }}" data-unite="{{ p.get_unite_display }}">{{ p.nom }} ({{ p.get_categorie_display }})</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group" style="width:110px;margin-bottom:0;">
+            <label class="form-label">Quantit&eacute;</label>
+            <input type="number" class="form-control esg-qte" min="0.01" step="0.01" value="1">
+          </div>
+          <div class="form-group flex-1" style="margin-bottom:0;">
+            <label class="form-label">Note</label>
+            <input type="text" class="form-control esg-note" placeholder="Ex: Livraison...">
+          </div>
+          <button type="button" onclick="retirerLigneEsg(this)" class="btn btn--ghost btn--icon" style="color:var(--red-600);flex-shrink:0;margin-bottom:2px;">
+            <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+      <button type="button" class="btn btn--ghost btn--sm" onclick="ajouterLigneEsg()" style="margin-top:4px;">
+        <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Ajouter une ligne
+      </button>
+      <div id="esg-error" style="display:none;margin-top:12px;padding:10px 14px;background:var(--red-50);color:var(--red-600);border-radius:var(--r-md);font-size:.84rem;"></div>
+      <div id="esg-success" style="display:none;margin-top:12px;padding:10px 14px;background:var(--green-50);color:var(--green-700);border-radius:var(--r-md);font-size:.84rem;"></div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn--secondary" onclick="closeModal('modal-entree-stock-global')">Annuler</button>
+      <button type="button" class="btn btn--primary" id="btn-esg-valider" onclick="soumettreEntreeStock()">
+        <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/></svg>
+        Enregistrer
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Créer Produit -->
+<div id="modal-creer-produit" class="modal-overlay hidden">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Nouveau produit</div>
+      <button class="modal-close" onclick="closeModal('modal-creer-produit')">
+        <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <form method="post" action="{% url 'produit_creer' %}">
+      {% csrf_token %}
+      <div class="modal-body">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label form-label--required">Nom du produit</label>
+            <input name="nom" type="text" class="form-control" required placeholder="Ex: 2.5 x 10 x 4m">
+          </div>
+          <div class="form-group">
+            <label class="form-label form-label--required">Cat&eacute;gorie</label>
+            <select name="categorie" class="form-control" required>
+              {% for code, label in categories %}
+              <option value="{{ code }}">{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Unit&eacute; de vente</label>
+            <select name="unite" class="form-control">
+              {% for code, label in unites %}
+              <option value="{{ code }}">{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Ordre d'affichage</label>
+            <input name="ordre" type="number" class="form-control" value="0" min="0">
+          </div>
+        </div>
+        <div class="divider"></div>
+        <div class="form-label mb-3">Grille tarifaire</div>
+        <div class="form-row form-row--3">
+          <div class="form-group">
+            <label class="form-label form-label--required">Prix fid&egrave;le (abonn&eacute;)</label>
+            <input name="prix_fidele" type="number" step="0.01" min="0" class="form-control" placeholder="0.00">
+          </div>
+          <div class="form-group">
+            <label class="form-label form-label--required">Prix d&eacute;tail</label>
+            <input name="prix_detail" type="number" step="0.01" min="0" class="form-control" placeholder="0.00">
+          </div>
+          <div class="form-group">
+            <label class="form-label form-label--required">Prix gros</label>
+            <input name="prix_gros" type="number" step="0.01" min="0" class="form-control" placeholder="0.00">
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn--secondary" onclick="closeModal('modal-creer-produit')">Annuler</button>
+        <button type="submit" class="btn btn--primary">Enregistrer</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal Modifier Produit -->
+<div id="modal-edit-produit" class="modal-overlay hidden">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="edit-p-titre">Modifier le produit</div>
+      <button class="modal-close" onclick="closeModal('modal-edit-produit')">
+        <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <form method="post" id="form-edit-produit">
+      {% csrf_token %}
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Nom</label>
+          <input name="nom" id="ep-nom" type="text" class="form-control" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Cat&eacute;gorie</label>
+          <input id="ep-cat" type="text" class="form-control" readonly disabled>
+        </div>
+        <div class="divider"></div>
+        <div class="form-label mb-3">Grille tarifaire</div>
+        <div class="form-row form-row--3">
+          <div class="form-group">
+            <label class="form-label">Prix fid&egrave;le</label>
+            <input name="prix_fidele" id="ep-fidele" type="number" step="0.01" class="form-control">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Prix d&eacute;tail</label>
+            <input name="prix_detail" id="ep-detail" type="number" step="0.01" class="form-control">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Prix gros</label>
+            <input name="prix_gros" id="ep-gros" type="number" step="0.01" class="form-control">
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn--secondary" onclick="closeModal('modal-edit-produit')">Annuler</button>
+        <button type="submit" class="btn btn--primary">Enregistrer les tarifs</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal Confirmation Suppression -->
+<div id="modal-confirm" class="modal-overlay hidden">
+  <div class="modal modal--sm">
+    <div class="modal-header">
+      <div class="modal-title" style="color:var(--red-600);">
+        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="display:inline;vertical-align:middle;margin-right:6px;"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+        Confirmer la suppression
+      </div>
+      <button class="modal-close" onclick="closeModal('modal-confirm')">
+        <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:.9rem;color:var(--txt-2);">Cette action est irréversible. Le produit sera désactivé et ne sera plus disponible à la vente.</p>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn--secondary" onclick="closeModal('modal-confirm')">Annuler</button>
+      <button type="button" class="btn btn--danger" id="btn-confirm-delete">
+        <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/></svg>
+        Supprimer
+      </button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<!-- Modal Mouvement Stock -->
+<div id="modal-stock" class="modal-overlay hidden">
+  <div class="modal modal--sm">
+    <div class="modal-header">
+      <div>
+        <div class="modal-meta" id="ms-meta">STOCK</div>
+        <div class="modal-title" id="ms-titre">Mouvement de stock</div>
+      </div>
+      <button class="modal-close" onclick="closeModal('modal-stock')">
+        <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label form-label--required">Type de mouvement</label>
+        <div style="display:flex;gap:8px;">
+          <label style="flex:1;cursor:pointer;">
+            <input type="radio" name="ms-type" value="entree" checked style="display:none;" id="ms-r-entree">
+            <div class="btn btn--sm" id="ms-btn-entree" style="width:100%;text-align:center;background:var(--green-600);color:white;" onclick="selectMsType('entree')">
+              ↑ Entrée
+            </div>
+          </label>
+          <label style="flex:1;cursor:pointer;">
+            <input type="radio" name="ms-type" value="sortie" style="display:none;" id="ms-r-sortie">
+            <div class="btn btn--sm btn--secondary" id="ms-btn-sortie" style="width:100%;text-align:center;" onclick="selectMsType('sortie')">
+              ↓ Sortie
+            </div>
+          </label>
+          <label style="flex:1;cursor:pointer;">
+            <input type="radio" name="ms-type" value="ajustement" style="display:none;" id="ms-r-ajust">
+            <div class="btn btn--sm btn--secondary" id="ms-btn-ajust" style="width:100%;text-align:center;" onclick="selectMsType('ajustement')">
+              ⟳ Ajustement
+            </div>
+          </label>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label form-label--required">Quantité <span id="ms-unite-label" style="font-weight:400;color:var(--txt-3);"></span></label>
+        <input type="number" id="ms-qte" class="form-control" min="0.01" step="0.01" placeholder="0" value="1">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Note / motif</label>
+        <input type="text" id="ms-note" class="form-control" placeholder="Ex: Livraison fournisseur, correction...">
+      </div>
+      <div id="ms-error" style="display:none;padding:8px 12px;background:var(--red-50);color:var(--red-600);border-radius:var(--r-md);font-size:.84rem;margin-top:8px;"></div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn--secondary" onclick="closeModal('modal-stock')">Annuler</button>
+      <button type="button" class="btn btn--primary" id="btn-ms-valider" onclick="soumettreMouvement()">
+        Enregistrer
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+
+function openModalEditProduit(pk, nom, cat, unite, pf, pd, pg) {
+  document.getElementById('ep-nom').value = nom;
+  document.getElementById('ep-cat').value = cat;
+  document.getElementById('ep-fidele').value = pf || '';
+  document.getElementById('ep-detail').value = pd || '';
+  document.getElementById('ep-gros').value = pg || '';
+  document.getElementById('edit-p-titre').textContent = 'Modifier : ' + nom;
+  document.getElementById('form-edit-produit').action = '/catalogue/' + pk + '/modifier/';
+  openModal('modal-edit-produit');
+}
+
+function filtrerCat(cat) {
+  var unite = document.getElementById('filtre-unite').value;
+  document.querySelectorAll('#catalogue-table tbody tr[data-cat]').forEach(function(tr) {
+    var ok = (!cat || tr.dataset.cat === cat) && (!unite || tr.dataset.unite === unite);
+    tr.style.display = ok ? '' : 'none';
+  });
+}
+
+var _formToDelete = null;
+function ouvrirConfirm(form) {
+  _formToDelete = form;
+  openModal('modal-confirm');
+}
+document.getElementById('btn-confirm-delete').addEventListener('click', function() {
+  if (_formToDelete) { _formToDelete.submit(); }
+  closeModal('modal-confirm');
+});
+
+// ── Stock movement modal ─────────────────────────────────────────────────────
+var _msProduitPk = null;
+var _msType = 'entree';
+
+function ouvrirMouvStock(pk, nom, unite) {
+  _msProduitPk = pk;
+  document.getElementById('ms-meta').textContent = 'STOCK – ' + unite.toUpperCase();
+  document.getElementById('ms-titre').textContent = nom;
+  document.getElementById('ms-unite-label').textContent = '(' + unite + ')';
+  document.getElementById('ms-qte').value = 1;
+  document.getElementById('ms-note').value = '';
+  document.getElementById('ms-error').style.display = 'none';
+  selectMsType('entree');
+  openModal('modal-stock');
+}
+
+function selectMsType(type) {
+  _msType = type;
+  ['entree','sortie','ajust'].forEach(function(t) {
+    var id = t === 'ajust' ? 'ajustement' : t;
+    var btn = document.getElementById('ms-btn-' + t);
+    if (!btn) return;
+    if (id === type) {
+      btn.style.background = 'var(--green-600)';
+      btn.style.color = 'white';
+    } else {
+      btn.style.background = '';
+      btn.style.color = '';
+      btn.className = 'btn btn--sm btn--secondary';
+    }
+  });
+  document.getElementById('ms-r-' + (type === 'ajustement' ? 'ajust' : type)).checked = true;
+}
+
+function getCsrf() {
+  var m = document.cookie.match(/csrftoken=([^;]+)/);
+  return m ? m[1] : '';
+}
+
+function soumettreMouvement() {
+  var pk = _msProduitPk;
+  var qte = parseFloat(document.getElementById('ms-qte').value);
+  var note = document.getElementById('ms-note').value;
+  var errEl = document.getElementById('ms-error');
+
+  errEl.style.display = 'none';
+  if (!pk || qte <= 0) {
+    errEl.textContent = 'Quantité invalide.';
+    errEl.style.display = 'block';
+    return;
+  }
+
+  var btn = document.getElementById('btn-ms-valider');
+  btn.disabled = true;
+  btn.textContent = 'Enregistrement...';
+
+  var fd = new FormData();
+  fd.append('type_mouvement', _msType);
+  fd.append('quantite', qte);
+  fd.append('note', note);
+  fd.append('csrfmiddlewaretoken', getCsrf());
+
+  fetch('/stock/mouvement/' + pk + '/rapide/', { method: 'POST', body: fd })
+    .then(function(r){ return r.json(); })
+    .then(function(data) {
+      btn.disabled = false;
+      btn.textContent = 'Enregistrer';
+      if (data.ok) {
+        // Mettre à jour le badge dans le tableau
+        var badge = document.getElementById('stock-badge-' + pk);
+        if (badge) {
+          var s = data.stock;
+          badge.textContent = Math.round(s);
+          badge.className = 'badge ' + (s <= 0 ? 'badge--red' : (s < 5 ? 'badge--yellow' : 'badge--green'));
+        }
+        closeModal('modal-stock');
+      } else {
+        errEl.textContent = data.error || 'Erreur inconnue.';
+        errEl.style.display = 'block';
+      }
+    })
+    .catch(function() {
+      btn.disabled = false;
+      btn.textContent = 'Enregistrer';
+      errEl.textContent = 'Erreur réseau. Réessayez.';
+      errEl.style.display = 'block';
+    });
+}
+
+// ── Entrée Stock Global (multi-lignes) ───────────────────────────────────────
+var _esgLigneTemplate = null;
+window.addEventListener('load', function() {
+  var first = document.querySelector('#esg-lignes .esg-ligne');
+  if (first) _esgLigneTemplate = first.cloneNode(true);
+});
+
+function ajouterLigneEsg() {
+  if (!_esgLigneTemplate) return;
+  var clone = _esgLigneTemplate.cloneNode(true);
+  clone.querySelector('.esg-produit').value = '';
+  clone.querySelector('.esg-qte').value = 1;
+  clone.querySelector('.esg-note').value = '';
+  document.getElementById('esg-lignes').appendChild(clone);
+}
+
+function retirerLigneEsg(btn) {
+  var lignes = document.querySelectorAll('#esg-lignes .esg-ligne');
+  if (lignes.length <= 1) return;
+  btn.closest('.esg-ligne').remove();
+}
+
+function soumettreEntreeStock() {
+  var lignes = document.querySelectorAll('#esg-lignes .esg-ligne');
+  var errEl = document.getElementById('esg-error');
+  var succEl = document.getElementById('esg-success');
+  errEl.style.display = 'none';
+  succEl.style.display = 'none';
+
+  var items = [];
+  var hasError = false;
+  lignes.forEach(function(ligne) {
+    var pk = ligne.querySelector('.esg-produit').value;
+    var qte = parseFloat(ligne.querySelector('.esg-qte').value);
+    var note = ligne.querySelector('.esg-note').value.trim();
+    if (pk && qte > 0) items.push({ pk: pk, qte: qte, note: note });
+    else if (pk || qte) hasError = true;
+  });
+
+  if (hasError || items.length === 0) {
+    errEl.textContent = 'Chaque ligne doit avoir un produit et une quantité valide.';
+    errEl.style.display = 'block';
+    return;
+  }
+
+  var btn = document.getElementById('btn-esg-valider');
+  btn.disabled = true;
+  btn.textContent = 'Enregistrement...';
+
+  var promises = items.map(function(item) {
+    var fd = new FormData();
+    fd.append('type_mouvement', 'entree');
+    fd.append('quantite', item.qte);
+    fd.append('note', item.note || 'Entrée manuelle');
+    fd.append('csrfmiddlewaretoken', getCsrf());
+    return fetch('/stock/mouvement/' + item.pk + '/rapide/', { method: 'POST', body: fd })
+      .then(function(r) { return r.json(); })
+      .then(function(data) { return { pk: item.pk, data: data }; });
+  });
+
+  Promise.all(promises).then(function(results) {
+    btn.disabled = false;
+    btn.textContent = 'Enregistrer';
+    var errors = results.filter(function(r) { return !r.data.ok; });
+    if (errors.length === 0) {
+      results.forEach(function(r) {
+        var badge = document.getElementById('stock-badge-' + r.pk);
+        if (badge && r.data.stock !== undefined) {
+          var s = r.data.stock;
+          badge.textContent = Math.round(s);
+          badge.className = 'badge ' + (s <= 0 ? 'badge--red' : s < 5 ? 'badge--yellow' : 'badge--green');
+        }
+      });
+      succEl.textContent = results.length + ' mouvement(s) enregistré(s) avec succès.';
+      succEl.style.display = 'block';
+      setTimeout(function() { closeModal('modal-entree-stock-global'); }, 1500);
+    } else {
+      errEl.textContent = errors.map(function(r) { return r.data.error; }).join(' | ');
+      errEl.style.display = 'block';
+    }
+  }).catch(function() {
+    btn.disabled = false;
+    btn.textContent = 'Enregistrer';
+    errEl.textContent = 'Erreur réseau.';
+    errEl.style.display = 'block';
+  });
+}
+</script>
+{% endblock %}

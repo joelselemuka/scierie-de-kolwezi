@@ -1,0 +1,85 @@
+{% load static %}
+{% if selected_entree %}
+<div class="card">
+  <div class="card-header flex items-center justify-between">
+    <div>
+      <div class="card-title font-700">Entr&eacute;e {{ selected_entree.reference }}</div>
+      <div class="text-xs text-muted">
+        {{ selected_entree.auteur.get_full_name|default:selected_entree.auteur.username }} &middot; {{ selected_entree.date|date:"d F Y à H:i" }}
+      </div>
+    </div>
+    <div>
+      <span class="badge badge--green font-600">Valid&eacute;e</span>
+    </div>
+  </div>
+
+  <div class="card-body">
+    <!-- Informations détaillées -->
+    <div class="form-group mb-3">
+      <label class="form-label text-xs text-muted">Motif de l'entr&eacute;e</label>
+      <div class="font-600 text-sm flex items-center gap-2">
+        <span class="badge badge--gray">{{ selected_entree.get_motif_display }}</span>
+      </div>
+    </div>
+
+    {% if selected_entree.motif_detail %}
+    <div class="form-group mb-3">
+      <label class="form-label text-xs text-muted">Pr&eacute;cision</label>
+      <div class="p-2.5 rounded text-xs font-500" style="background:var(--surface-subtle);border:1px solid var(--border);">
+        {{ selected_entree.motif_detail }}
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Montant simple et épuré -->
+    <div class="form-group mb-3">
+      <label class="form-label text-xs text-muted">Montant</label>
+      <div class="font-700 text-green" style="font-size:1.35rem;">
+        {{ selected_entree.montant|floatformat:0 }} FC
+      </div>
+    </div>
+
+    {% if selected_entree.note %}
+    <div class="p-3 mb-4 rounded text-xs" style="background:var(--surface-subtle);border:1px solid var(--border);">
+      <strong class="font-600">Note :</strong> {{ selected_entree.note }}
+    </div>
+    {% endif %}
+
+    <!-- Actions sur l'entrée : Modifier (tous) et Supprimer (uniquement admin) -->
+    <div class="flex flex-col gap-2.5 pt-3 border-t" style="border-top:1px solid var(--border);">
+      <div class="text-xs font-600 text-muted uppercase tracking-wider mb-1">Actions</div>
+
+      <div class="grid {% if request.user.est_admin %}grid-2{% else %}grid-1{% endif %} gap-2">
+        <!-- Bouton MODIFIER -->
+        <button type="button"
+                class="btn btn--secondary flex items-center justify-center gap-1.5"
+                hx-get="{% url 'entree_modifier' selected_entree.pk %}"
+                hx-target="#modal-modifier-content"
+                onclick="window.openModal('modal-modifier-entree')">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+          Modifier
+        </button>
+
+        <!-- Bouton SUPPRIMER : STRICTEMENT RÉSERVÉ À L'ADMIN -->
+        {% if request.user.est_admin %}
+        <form method="POST" action="{% url 'entree_supprimer' selected_entree.pk %}" id="form-delete-entree-{{ selected_entree.pk }}" style="display:inline;">
+          {% csrf_token %}
+          <button type="submit" class="btn btn--danger flex items-center justify-center gap-1.5 w-full" style="color:#ffffff;"
+                  data-confirm="Voulez-vous vraiment supprimer définitivement l'entrée {{ selected_entree.reference }} ({{ selected_entree.montant|floatformat:0 }} FC) ?"
+                  data-confirm-title="Supprimer l'entrée"
+                  data-confirm-btn="Oui, supprimer">
+            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+            Supprimer
+          </button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% else %}
+<div class="card p-6 text-center text-muted">
+  <svg width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" class="mx-auto mb-2 text-muted" style="opacity:0.5;"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+  <p class="text-sm font-500">S&eacute;lectionnez une entr&eacute;e dans la liste pour afficher son d&eacute;tail.</p>
+</div>
+{% endif %}

@@ -1,0 +1,48 @@
+{% load static %}
+<div class="modal modal--md">
+  <div class="modal-header">
+    <div>
+      <div class="modal-meta">MODIFICATION &middot; ENTRÉE {{ entree.reference }}</div>
+      <div class="modal-title flex items-center gap-2">
+        Modifier l'entrée
+        <span class="badge badge--green">Validée</span>
+      </div>
+    </div>
+    <button type="button" class="modal-close" onclick="closeModal('modal-modifier-entree')">&times;</button>
+  </div>
+
+  <form method="POST" action="{% url 'entree_modifier' entree.pk %}">
+    {% csrf_token %}
+    <div class="modal-body">
+      <div class="form-group mb-3">
+        <label class="form-label font-600">Motif de l'entrée *</label>
+        <select name="motif" class="form-control" id="edit-entree-motif" onchange="var d = document.getElementById('edit-entree-detail-grp'); if (this.value === 'autres') { d.style.display = 'block'; } else { d.style.display = 'none'; }" required>
+          <option value="sciage" {% if entree.motif == 'sciage' %}selected{% endif %}>Sciage</option>
+          <option value="vente_charges" {% if entree.motif == 'vente_charges' %}selected{% endif %}>Vente charges</option>
+          <option value="locations" {% if entree.motif == 'locations' %}selected{% endif %}>Locations</option>
+          <option value="autres" {% if entree.motif == 'autres' %}selected{% endif %}>Autres</option>
+        </select>
+      </div>
+
+      <div class="form-group mb-3" id="edit-entree-detail-grp" style="display:{% if entree.motif == 'autres' %}block{% else %}none{% endif %};">
+        <label class="form-label font-600">Préciser le motif</label>
+        <input type="text" name="motif_detail" class="form-control" value="{{ entree.motif_detail|default:'' }}" placeholder="ex: Remboursement d'une avance...">
+      </div>
+
+      <div class="form-group mb-3">
+        <label class="form-label font-600">Montant (FC) *</label>
+        <input type="number" step="any" min="0.01" name="montant" class="form-control font-700" style="font-size:1.15rem;" value="{{ entree.montant|stringformat:'.2f' }}" required>
+      </div>
+
+      <div class="form-group mb-0">
+        <label class="form-label font-600">Note complémentaire</label>
+        <textarea name="note" class="form-control" rows="2" placeholder="Informations complémentaires...">{{ entree.note|default:'' }}</textarea>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button type="button" class="btn btn--secondary" onclick="closeModal('modal-modifier-entree')">Annuler</button>
+      <button type="submit" class="btn btn--primary">Enregistrer les modifications</button>
+    </div>
+  </form>
+</div>

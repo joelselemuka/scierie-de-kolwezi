@@ -1,0 +1,274 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Gestion des clients{% endblock %}
+
+{% block subbar %}
+<div class="subbar">
+  <span class="subbar-left">Administration &rsaquo; R&eacute;pertoire clients</span>
+  <span class="subbar-right">{{ clients|length }} client{{ clients|length|pluralize }} r&eacute;pertori&eacute;{{ clients|length|pluralize }}</span>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="page-content">
+  <div class="breadcrumb mb-2">
+    <span>Administration</span><span class="breadcrumb-sep">&rsaquo;</span><span>Clients</span><span class="breadcrumb-sep">&rsaquo;</span><span>Gestion des clients</span>
+  </div>
+  
+  <div class="page-header flex items-center justify-between mb-4">
+    <div class="page-header-main">
+      <h1 class="page-title">Gestion des clients</h1>
+      <p class="page-subtitle">R&eacute;pertoire officiel et profils tarifaires de la scierie (D&eacute;tail, Fid&egrave;le, Gros).</p>
+    </div>
+    <div class="page-header-actions">
+      <button class="btn btn--primary" onclick="openModal('modal-creer-client')" id="btn-nouveau-client">
+        <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Nouveau client
+      </button>
+    </div>
+  </div>
+
+  <!-- 4 KPIs Grid -->
+  <div class="kpi-grid kpi-grid-4 mb-6">
+    <div class="kpi-card kpi-card--primary">
+      <div class="kpi-label">Clients du r&eacute;pertoire</div>
+      <div class="kpi-value">{{ clients|length }}</div>
+      <div class="kpi-sub">Total comptes actifs</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Profil Fid&egrave;le</div>
+      <div class="kpi-value">{{ nb_fidele|default:0 }}</div>
+      <div class="kpi-sub">{{ fidele_names }}</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Profil D&eacute;tail</div>
+      <div class="kpi-value">{{ nb_detail|default:0 }}</div>
+      <div class="kpi-sub">{{ detail_names }}</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Profil Gros</div>
+      <div class="kpi-value">{{ nb_gros|default:0 }}</div>
+      <div class="kpi-sub">{{ gros_names }}</div>
+    </div>
+  </div>
+
+  <!-- Répertoire clients card -->
+  <div class="card p-5 mb-6">
+    <div class="flex items-center justify-between mb-4">
+      <h2 class="card-title text-base font-600">R&eacute;pertoire des clients</h2>
+      <span class="text-xs text-muted font-500">{{ clients|length }} client{{ clients|length|pluralize }}</span>
+    </div>
+
+    <!-- Filter bar -->
+    <div class="table-filter-bar">
+      <div class="search-wrap">
+        <svg class="search-icon" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="search" name="q" class="form-control" placeholder="Rechercher par nom ou numéro..."
+               value="{{ filtre_q }}"
+               hx-get="{% url 'clients_liste' %}"
+               hx-trigger="input changed delay:300ms"
+               hx-target="#clients-table-container"
+               hx-include="[name]">
+      </div>
+      <div class="filter-item filter-item--select">
+        <select name="profil" class="form-control"
+                hx-get="{% url 'clients_liste' %}"
+                hx-trigger="change"
+                hx-target="#clients-table-container"
+                hx-include="[name]">
+          <option value="">Profil : tous</option>
+          <option value="fidele" {% if filtre_profil == 'fidele' %}selected{% endif %}>Fid&egrave;le</option>
+          <option value="detail" {% if filtre_profil == 'detail' %}selected{% endif %}>D&eacute;tail</option>
+          <option value="gros" {% if filtre_profil == 'gros' %}selected{% endif %}>Gros</option>
+        </select>
+      </div>
+      <div class="filter-item filter-item--select">
+        <select name="tri" class="form-control"
+                hx-get="{% url 'clients_liste' %}"
+                hx-trigger="change"
+                hx-target="#clients-table-container"
+                hx-include="[name]">
+          <option value="derniere_vente" {% if filtre_tri == 'derniere_vente' %}selected{% endif %}>Tri : derni&egrave;re vente</option>
+          <option value="nom" {% if filtre_tri == 'nom' %}selected{% endif %}>Tri : alphab&eacute;tique</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="clients-table-container">
+      {% include 'clients/partials/table.html' %}
+    </div>
+  </div>
+
+  <!-- Bottom 2-Column Grid -->
+  <div class="grid grid-cols-12 gap-6">
+    <!-- Left Column: Nouveau client aperçu / direct creation form -->
+    <div class="col-span-12 md:col-span-7 card p-5">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="font-600 text-sm">Cr&eacute;ation rapide de client</h3>
+      </div>
+      <form method="post" action="{% url 'client_creer' %}">
+        {% csrf_token %}
+        <div class="form-group mb-3">
+          <label class="form-label text-xs form-label--required">Nom complet / Entreprise</label>
+          <input type="text" name="nom" class="form-control" placeholder="Ex: ETS Kasai Bois ou Jean Mukendi" required>
+        </div>
+
+        <div class="grid grid-cols-2 gap-4 mb-4">
+          <div>
+            <label class="form-label text-xs form-label--required">Profil tarifaire</label>
+            <select name="profil_tarifaire" class="form-control">
+              <option value="detail" selected>D&eacute;tail</option>
+              <option value="fidele">Fid&egrave;le</option>
+              <option value="gros">Gros</option>
+            </select>
+            <div class="text-xs text-muted mt-1">D&eacute;termine la grille tarifaire appliqu&eacute;e.</div>
+          </div>
+          <div>
+            <label class="form-label text-xs">T&eacute;l&eacute;phone / Contact</label>
+            <input type="text" name="telephone" class="form-control" placeholder="+243 ...">
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between pt-2">
+          <span class="text-xs text-muted">Tous les champs avec * sont requis.</span>
+          <button type="submit" class="btn btn--primary">
+            Cr&eacute;er le client
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Right Column: Profils et tarification -->
+    <div class="col-span-12 md:col-span-5 card p-5 flex flex-col justify-between">
+      <div>
+        <h3 class="font-600 text-base mb-3">Gestion des profils tarifaires</h3>
+        <p class="text-xs text-muted mb-4" style="line-height:1.6;">
+          Les profils <strong>Fid&egrave;le</strong>, <strong>D&eacute;tail</strong> et <strong>Gros</strong> s'appliquent automatiquement lors de la facturation. Les dimensions sp&eacute;ciales et charges compl&eacute;mentaires sont configurables dans le catalogue.
+        </p>
+      </div>
+      <div>
+        <a href="{% url 'catalogue_liste' %}" class="btn btn--outline btn--sm flex items-center gap-1.5" style="display:inline-flex;">
+          Acc&eacute;der au catalogue et tarifs &rarr;
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Créer Client -->
+<div id="modal-creer-client" class="modal-overlay hidden">
+  <div class="modal modal-md">
+    <div class="modal-header">
+      <div>
+        <div class="modal-meta">CLIENTS</div>
+        <div class="modal-title font-600 text-base">Nouveau client</div>
+      </div>
+      <button class="modal-close" onclick="closeModal('modal-creer-client')" aria-label="Fermer">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <form method="post" action="{% url 'client_creer' %}">
+      {% csrf_token %}
+      <div class="modal-body p-5">
+        <div class="form-group mb-3">
+          <label class="form-label text-xs form-label--required">Nom complet / Entreprise</label>
+          <input type="text" name="nom" class="form-control" required placeholder="Ex: Jean Mukendi">
+        </div>
+        <div class="grid grid-cols-2 gap-4 mb-3">
+          <div>
+            <label class="form-label text-xs">T&eacute;l&eacute;phone</label>
+            <input type="text" name="telephone" class="form-control" placeholder="+243 ...">
+          </div>
+          <div>
+            <label class="form-label text-xs form-label--required">Profil tarifaire</label>
+            <select name="profil_tarifaire" class="form-control">
+              <option value="detail" selected>D&eacute;tail</option>
+              <option value="fidele">Fid&egrave;le</option>
+              <option value="gros">Gros</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group mb-3">
+          <label class="form-label text-xs">Adresse</label>
+          <input type="text" name="adresse" class="form-control" placeholder="Adresse, quartier...">
+        </div>
+        <div class="form-group mb-2">
+          <label class="form-label text-xs">Note interne</label>
+          <textarea name="note" class="form-control" rows="2" placeholder="Informations compl&eacute;mentaires..."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn--secondary" onclick="closeModal('modal-creer-client')">Annuler</button>
+        <button type="submit" class="btn btn--primary">Enregistrer le client</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal Modifier Client -->
+<div id="modal-modifier-client" class="modal-overlay hidden">
+  <div class="modal modal-md">
+    <div class="modal-header">
+      <div>
+        <div class="modal-meta">CLIENTS</div>
+        <div class="modal-title font-600 text-base" id="modal-modifier-client-title">Modifier le client</div>
+      </div>
+      <button class="modal-close" onclick="closeModal('modal-modifier-client')" aria-label="Fermer">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <form method="post" id="form-modifier-client" action="">
+      {% csrf_token %}
+      <div class="modal-body p-5">
+        <div class="form-group mb-3">
+          <label class="form-label text-xs form-label--required">Nom complet / Entreprise</label>
+          <input type="text" name="nom" id="edit-client-nom" class="form-control" required>
+        </div>
+        <div class="grid grid-cols-2 gap-4 mb-3">
+          <div>
+            <label class="form-label text-xs">T&eacute;l&eacute;phone</label>
+            <input type="text" name="telephone" id="edit-client-tel" class="form-control">
+          </div>
+          <div>
+            <label class="form-label text-xs form-label--required">Profil tarifaire</label>
+            <select name="profil_tarifaire" id="edit-client-profil" class="form-control">
+              <option value="detail">D&eacute;tail</option>
+              <option value="fidele">Fid&egrave;le</option>
+              <option value="gros">Gros</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group mb-3">
+          <label class="form-label text-xs">Adresse</label>
+          <input type="text" name="adresse" id="edit-client-adresse" class="form-control">
+        </div>
+        <div class="form-group mb-2">
+          <label class="form-label text-xs">Note interne</label>
+          <textarea name="note" id="edit-client-note" class="form-control" rows="2"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn--secondary" onclick="closeModal('modal-modifier-client')">Annuler</button>
+        <button type="submit" class="btn btn--primary">Mettre &agrave; jour</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function openModalModifierClient(pk, nom, telephone, profil, adresse, note) {
+  var form = document.getElementById('form-modifier-client');
+  form.action = '/clients/' + pk + '/modifier/';
+  document.getElementById('modal-modifier-client-title').textContent = 'Modifier : ' + nom;
+  document.getElementById('edit-client-nom').value = nom || '';
+  document.getElementById('edit-client-tel').value = telephone || '';
+  document.getElementById('edit-client-profil').value = profil || 'detail';
+  document.getElementById('edit-client-adresse').value = adresse || '';
+  document.getElementById('edit-client-note').value = note || '';
+  window.openModal('modal-modifier-client');
+}
+</script>
+{% endblock %}
+

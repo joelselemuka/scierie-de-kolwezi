@@ -1,0 +1,181 @@
+{% extends 'base.html' %}
+{% block title %}Facture {{ vente.reference }}{% endblock %}
+
+{% block content %}
+<div class="page-content">
+
+  <div class="breadcrumb mb-2">
+    <a href="{% url 'historique_ventes' %}">Ventes</a>
+    <span class="breadcrumb-sep">&rsaquo;</span>
+    <span>{{ vente.reference }}</span>
+  </div>
+
+  <div class="page-header flex items-center justify-between mb-4">
+    <div class="page-header-main">
+      <h1 class="page-title">{{ vente.reference }}</h1>
+      <p class="page-subtitle">
+        {{ vente.created_at|date:"d/m/Y H:i" }} &mdash;
+        Vendeur : {{ vente.vendeur.get_full_name|default:vente.vendeur.username }}
+      </p>
+    </div>
+    <div class="page-header-actions flex items-center gap-2">
+      {% if vente.statut == 'validee' %}
+        <span class="badge badge--green">Valid&eacute;e</span>
+        <a href="{% url 'ticket_vente' vente.pk %}" class="btn btn--primary" target="_blank">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 01-2-2V7a2 2 0 012-2h16a2 2 0 012 2v9a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+          Imprimer le ticket
+        </a>
+      {% elif vente.statut == 'brouillon' %}
+        <span class="badge badge--yellow">Brouillon</span>
+      {% else %}
+        <span class="badge badge--red">Annul&eacute;e</span>
+      {% endif %}
+
+      {% if request.user.est_admin %}
+      <button type="button" class="btn btn--danger" onclick="openModal('modal-supprimer-facture')" id="btn-supprimer-facture">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2"/></svg>
+        Supprimer la facture
+      </button>
+      {% endif %}
+
+      <a href="{% url 'historique_ventes' %}" class="btn btn--secondary">Retour aux ventes</a>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-12 gap-6">
+
+    <!-- Articles -->
+    <div class="col-span-12 md:col-span-8">
+      <div class="card mb-4">
+        <div class="card-header flex items-center justify-between">
+          <div class="card-title">Articles factur&eacute;s</div>
+          <span class="text-xs text-muted">{{ vente.lignes.count }} ligne{{ vente.lignes.count|pluralize }}</span>
+        </div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Produit / D&eacute;signation</th>
+                <th class="th-right">Quantit&eacute;</th>
+                <th class="th-right">Prix unit.</th>
+                <th class="th-right">Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for l in vente.lignes.all %}
+              <tr>
+                <td>
+                  <div class="font-600">{{ l.produit.nom }}</div>
+                  <div class="text-xs text-muted">
+                    {{ l.produit.get_categorie_display }}
+                    {% if l.dimensions_speciales %} &mdash; {{ l.dimensions_speciales }}{% endif %}
+                    {% if l.qualite %} &mdash; Qualit&eacute;&nbsp;: {{ l.qualite }}{% endif %}
+                  </div>
+                </td>
+                <td class="th-right">{{ l.quantite|floatformat:"-2" }} {{ l.produit.get_unite_display }}</td>
+                <td class="th-right">{{ l.prix_unitaire|floatformat:0 }} FC</td>
+                <td class="th-right font-700">{{ l.montant|floatformat:0 }} FC</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+            <tfoot>
+              <tr>
+                <td colspan="3" class="th-right font-700">TOTAL FACTURE</td>
+                <td class="th-right font-700 text-lg" style="color:var(--sc-brand-700);">
+                  {{ vente.montant_total|floatformat:0 }} FC
+                </td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Infos vente -->
+    <div class="col-span-12 md:col-span-4">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">R&eacute;capitulatif facture</div>
+        </div>
+        <div class="card-body">
+          <div class="text-xs text-muted mb-1">Client</div>
+          <div class="font-600 mb-3">{{ vente.client.nom }}</div>
+
+          <div class="text-xs text-muted mb-1">Profil tarifaire appliqu&eacute;</div>
+          <div class="mb-3">
+            <span class="badge {% if vente.profil_tarifaire == 'fidele' %}badge--green{% elif vente.profil_tarifaire == 'gros' %}badge--primary{% else %}badge--yellow{% endif %}">
+              {{ vente.profil_tarifaire|capfirst }}
+            </span>
+          </div>
+
+          <div class="text-xs text-muted mb-1">Vendeur assign&eacute;</div>
+          <div class="font-600 mb-3">{{ vente.vendeur.get_full_name|default:vente.vendeur.username }}</div>
+
+          {% if vente.note %}
+          <div class="text-xs text-muted mb-1">Observations / Note</div>
+          <div class="text-sm text-muted mb-3">{{ vente.note }}</div>
+          {% endif %}
+
+          <div class="divider mb-3"></div>
+
+          <div class="text-xs text-muted mb-1">MONTANT TOTAL NET</div>
+          <div class="kpi-value mb-4" style="color:var(--sc-brand-700);">
+            {{ vente.montant_total|floatformat:0 }} FC
+          </div>
+        </div>
+
+        {% if vente.statut == 'validee' %}
+        <div class="card-footer">
+          <a href="{% url 'ticket_vente' vente.pk %}" target="_blank" class="btn btn--primary w-full flex items-center justify-center gap-2">
+            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 01-2-2V7a2 2 0 012-2h16a2 2 0 012 2v9a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+            Imprimer le ticket
+          </a>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+  </div>
+</div>
+
+{% if request.user.est_admin %}
+<!-- Modal Suppression Facture avec Mot de Passe -->
+<div id="modal-supprimer-facture" class="modal-overlay hidden">
+  <div class="modal modal-md">
+    <div class="modal-header">
+      <div>
+        <div class="modal-meta" style="color:var(--red-600);">S&Eacute;CURIT&Eacute; &middot; GESTION DES VENTES</div>
+        <div class="modal-title font-600 text-base">Supprimer la facture {{ vente.reference }}</div>
+      </div>
+      <button class="modal-close" onclick="closeModal('modal-supprimer-facture')" aria-label="Fermer">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <form method="post" action="{% url 'vente_supprimer' vente.pk %}">
+      {% csrf_token %}
+      <div class="modal-body p-5">
+        <div class="alert-box mb-4" style="background:var(--sc-status-danger-bg, #fef2f2);border:1px solid var(--sc-status-danger-border, #fecaca);color:var(--sc-status-danger-text, #991b1b);border-radius:10px;padding:12px 14px;font-size:0.85rem;line-height:1.5;">
+          <strong>Action d&eacute;finitive et irr&eacute;versible :</strong> Cette facture sera d&eacute;finitivement supprim&eacute;e du syst&egrave;me. {% if vente.statut == 'validee' %}Les quantit&eacute;s de bois vendues seront r&eacute;int&eacute;gr&eacute;es dans l'inventaire de la scierie.{% endif %}
+        </div>
+        
+        <div class="mb-4 text-xs text-muted" style="background:var(--sc-surface-subtle);padding:10px 14px;border-radius:8px;">
+          <div>Client : <strong style="color:var(--sc-text-main);">{{ vente.client.nom }}</strong></div>
+          <div>Montant : <strong style="color:var(--sc-text-main);">{{ vente.montant_total|floatformat:0 }} FC</strong></div>
+          <div>Date d'&eacute;mission : {{ vente.created_at|date:"d/m/Y H:i" }}</div>
+        </div>
+
+        <div class="form-group mb-2">
+          <label class="form-label form-label--required text-xs font-600">Mot de passe administrateur</label>
+          <input type="password" name="password" class="form-control" placeholder="Saisissez votre mot de passe administrateur..." required autocomplete="current-password" autofocus>
+          <p class="form-hint">Confirmation requise avant toute suppression de pi&egrave;ce comptable.</p>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn--secondary" onclick="closeModal('modal-supprimer-facture')">Annuler</button>
+        <button type="submit" class="btn btn--danger">Confirmer la suppression</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

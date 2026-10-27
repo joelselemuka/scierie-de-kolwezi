@@ -1,0 +1,221 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr" data-theme="">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Connexion &mdash; {% if config_entreprise %}{{ config_entreprise.nom }}{% else %}La Scierie{% endif %}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;font-family:'Inter',system-ui,sans-serif;font-size:14px;-webkit-font-smoothing:antialiased}
+
+body{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  min-height:100vh;
+  background:#f5f3ef;
+}
+
+[data-theme="dark"] body{background:#0d1117}
+
+/* ── CARD ── */
+.card{
+  width:100%;
+  max-width:420px;
+  background:#fff;
+  border:1px solid #e2dfd8;
+  border-radius:18px;
+  padding:44px 48px;
+  box-shadow:0 2px 20px rgba(0,0,0,.07);
+}
+[data-theme="dark"] .card{background:#161b22;border-color:#21262d}
+
+/* ── LOGO ── */
+.brand{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  margin-bottom:32px;
+}
+.brand-icon{
+  width:44px;height:44px;
+  background:#1e3a2f;
+  border-radius:12px;
+  display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;
+}
+.brand-icon img{width:100%;height:100%;object-fit:cover;border-radius:12px}
+.brand-name{font-size:.8rem;font-weight:800;color:#1a1a1a;letter-spacing:.04em;text-transform:uppercase}
+.brand-sub{font-size:.65rem;color:#9ca3af;letter-spacing:.06em;text-transform:uppercase;margin-top:1px}
+[data-theme="dark"] .brand-name{color:#e6edf3}
+
+/* ── HEADING ── */
+.title{font-size:1.55rem;font-weight:800;color:#1a1a1a;letter-spacing:-.02em;margin-bottom:4px}
+.subtitle{font-size:.78rem;color:#9ca3af;margin-bottom:28px}
+[data-theme="dark"] .title{color:#e6edf3}
+
+/* ── ERROR ── */
+.error-msg{
+  display:flex;align-items:flex-start;gap:9px;
+  background:#fef2f2;border:1px solid #fecaca;
+  border-radius:10px;padding:11px 14px;
+  font-size:.76rem;color:#b91c1c;margin-bottom:22px;line-height:1.5;
+}
+.error-msg svg{flex-shrink:0;margin-top:1px}
+
+/* ── CHAMPS ── */
+.field{margin-bottom:18px}
+.field label{display:block;font-size:.72rem;font-weight:600;color:#374151;margin-bottom:7px}
+[data-theme="dark"] .field label{color:#8b949e}
+.field input{
+  display:block;width:100%;height:48px;padding:0 14px;
+  background:#f9fafb;border:1.5px solid #e5e7eb;
+  border-radius:10px;font-size:.88rem;color:#1a1a1a;
+  font-family:'Inter',sans-serif;outline:none;
+  transition:border-color .13s,box-shadow .13s,background .13s;
+}
+.field input::placeholder{color:#d1d5db}
+.field input:focus{border-color:#1e3a2f;background:#fff;box-shadow:0 0 0 3px rgba(30,58,47,.1)}
+[data-theme="dark"] .field input{background:#1c2128;border-color:#30363d;color:#e6edf3}
+[data-theme="dark"] .field input:focus{border-color:#3a7a54;background:#1c2128}
+
+/* ── ROW ── */
+.row{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px}
+.remember{display:flex;align-items:center;gap:7px;font-size:.73rem;color:#6b7280;cursor:pointer}
+.remember input{accent-color:#1e3a2f;width:14px;height:14px}
+.link{font-size:.72rem;font-weight:600;color:#1e3a2f;text-decoration:none}
+.link:hover{color:#3a7a54}
+
+/* ── BOUTON ── */
+.btn{
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  width:100%;height:50px;
+  background:#1e3a2f;color:#fff;border:none;border-radius:11px;
+  font-size:.9rem;font-weight:700;font-family:'Inter',sans-serif;
+  cursor:pointer;letter-spacing:.01em;
+  transition:background .14s;
+}
+.btn:hover{background:#2d5a40}
+.btn:active{transform:scale(.99)}
+.btn svg{stroke:currentColor}
+
+/* ── HELP ── */
+.help{font-size:.7rem;color:#9ca3af;text-align:center;margin-top:18px;line-height:1.6}
+
+/* ── THEME BTN ── */
+.theme-btn{
+  position:fixed;top:18px;right:18px;
+  width:32px;height:32px;border:1px solid #dedad3;background:#fff;
+  border-radius:8px;display:flex;align-items:center;justify-content:center;
+  cursor:pointer;color:#6b7280;
+}
+.theme-btn:hover{background:#ece9e3}
+[data-theme="dark"] .theme-btn{background:#161b22;border-color:#21262d;color:#8b949e}
+
+/* ── FOOTER ── */
+.footer{
+  position:fixed;bottom:0;left:0;right:0;
+  padding:14px 24px;
+  display:flex;justify-content:space-between;
+  font-size:.65rem;color:#b0ab9e;
+}
+[data-theme="dark"] .footer{color:#6e7681}
+</style>
+<script>(function(){var t=localStorage.getItem('sc-theme')||'light';if(t==='dark')document.documentElement.setAttribute('data-theme','dark')})();</script>
+</head>
+<body>
+
+<button class="theme-btn" onclick="toggleTheme()" aria-label="Thème">
+  <svg id="ico-moon" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+  <svg id="ico-sun" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="display:none"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/></svg>
+</button>
+
+<div class="card">
+  <!-- Marque -->
+  <div class="brand">
+    <div class="brand-icon">
+      {% if config_entreprise and config_entreprise.logo %}
+      <img src="{{ config_entreprise.logo.url }}" alt="">
+      {% else %}
+      <svg width="20" height="20" fill="none" stroke="rgba(255,255,255,.85)" stroke-width="1.8" viewBox="0 0 24 24">
+        <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>
+      </svg>
+      {% endif %}
+    </div>
+    <div>
+      <div class="brand-name">{% if config_entreprise %}{{ config_entreprise.nom }}{% else %}La Scierie{% endif %}</div>
+      <div class="brand-sub">{% if config_entreprise %}{{ config_entreprise.slogan|default:"Atelier de gestion" }}{% else %}Atelier de gestion{% endif %}</div>
+    </div>
+  </div>
+
+  <h1 class="title">Connexion</h1>
+  <p class="subtitle">Entrez vos identifiants pour accéder à votre espace.</p>
+
+  {% if messages %}
+  {% for message in messages %}
+  <div class="error-msg">
+    <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+    </svg>
+    {{ message }}
+  </div>
+  {% endfor %}
+  {% endif %}
+
+  <form method="post" autocomplete="on" novalidate>
+    {% csrf_token %}
+
+    <div class="field">
+      <label for="id_username">Identifiant</label>
+      <input id="id_username" name="username" type="text"
+             placeholder="Votre identifiant" autocomplete="username" autofocus required>
+    </div>
+
+    <div class="field">
+      <label for="id_password">Mot de passe</label>
+      <input id="id_password" name="password" type="password"
+             placeholder="••••••••" autocomplete="current-password" required>
+    </div>
+
+    <div class="row">
+      <label class="remember">
+        <input type="checkbox" name="remember"> Mémoriser
+      </label>
+      <a class="link" href="#">Besoin d'aide ?</a>
+    </div>
+
+    <button type="submit" class="btn">
+      Se connecter
+      <svg width="15" height="15" fill="none" stroke-width="2.5" viewBox="0 0 24 24">
+        <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
+      </svg>
+    </button>
+  </form>
+
+  <p class="help">Accès oublié ? Contactez l'administrateur pour rétablir votre compte.</p>
+</div>
+
+<div class="footer">
+  <span>{% if config_entreprise %}{{ config_entreprise.nom|upper }}{% else %}LA SCIERIE{% endif %} &copy; {{ "now"|date:"Y" }}</span>
+  <span>Poste partagé &mdash; déconnectez-vous après utilisation.</span>
+</div>
+
+<script>
+function toggleTheme(){
+  var d=document.documentElement.getAttribute('data-theme')==='dark';
+  document.documentElement.setAttribute('data-theme',d?'':'dark');
+  localStorage.setItem('sc-theme',d?'light':'dark');
+  sync();
+}
+function sync(){
+  var d=document.documentElement.getAttribute('data-theme')==='dark';
+  document.getElementById('ico-sun').style.display=d?'':'none';
+  document.getElementById('ico-moon').style.display=d?'none':'';
+}
+sync();
+</script>
+</body>
+</html>

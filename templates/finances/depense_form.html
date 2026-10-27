@@ -1,0 +1,89 @@
+{% extends 'base.html' %}
+{% block title %}Nouvelle d&eacute;pense{% endblock %}
+{% block content %}
+<div class="page-content" style="max-width:680px;">
+  <div class="breadcrumb mb-2">
+    <a href="{% url 'depenses_liste' %}">D&eacute;penses</a>
+    <span class="breadcrumb-sep">&rsaquo;</span>
+    <span>Nouvelle demande</span>
+  </div>
+  <div class="page-header">
+    <div class="page-header-main">
+      <h1 class="page-title">D&eacute;clarer une d&eacute;pense</h1>
+      <p class="page-subtitle">Soumettez votre demande &mdash; l'administrateur recevra une notification pour validation.</p>
+    </div>
+  </div>
+
+  <form method="post">
+    {% csrf_token %}
+    <div class="card mb-3">
+      <div class="card-header">
+        <div class="card-title">Informations g&eacute;n&eacute;rales</div>
+      </div>
+      <div class="card-body">
+
+        <div class="form-group">
+          <label class="form-label form-label--required">Type de d&eacute;pense</label>
+          {{ form.type_depense }}
+          {% if form.type_depense.errors %}
+            <p class="form-error">{{ form.type_depense.errors.0 }}</p>
+          {% endif %}
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Note / D&eacute;tail (optionnel)</label>
+          {{ form.note }}
+          {% if form.note.errors %}
+            <p class="form-error">{{ form.note.errors.0 }}</p>
+          {% endif %}
+        </div>
+
+        <div class="font-600 mb-2 mt-3" style="font-size:.9rem;border-top:1px solid var(--border);padding-top:16px;">
+          Lignes de d&eacute;penses
+        </div>
+        {{ formset.management_form }}
+        <div id="depenses-lines" x-data="depensesForm()">
+          <template x-for="(line, idx) in lines" :key="idx">
+            <div style="display:flex;gap:.75rem;align-items:center;margin-bottom:.5rem">
+              <input type="text" :name="`form-${idx}-motif`" x-model="line.motif" class="form-control" placeholder="Motif de la ligne…" style="flex:2">
+              <input type="number" :name="`form-${idx}-montant`" x-model="line.montant" class="form-control" placeholder="0.00" step="0.01" style="flex:1" @keydown.enter.prevent="addLine()">
+              <button type="button" @click="removeLine(idx)" class="btn btn--ghost btn--sm" style="color:var(--red-600);" title="Supprimer">&times;</button>
+            </div>
+          </template>
+          <button type="button" class="btn btn--secondary btn--sm" @click="addLine()">
+            <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Ajouter une ligne
+          </button>
+          <div style="margin-top:.75rem;font-size:.875rem;font-weight:600;color:var(--green-700);">
+            Total : <span x-text="total().toFixed(2)"></span> FC
+          </div>
+        </div>
+
+      </div>
+      <div class="card-footer" style="display:flex;gap:.75rem;justify-content:flex-end;">
+        <a href="{% url 'depenses_liste' %}" class="btn btn--secondary">Annuler</a>
+        <button type="submit" class="btn btn--primary">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M22 2L11 13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+          Soumettre pour validation
+        </button>
+      </div>
+    </div>
+  </form>
+</div>
+
+{% endblock %}
+{% block extra_js %}
+<script>
+function depensesForm() {
+  return {
+    lines: [{motif:'',montant:''},{motif:'',montant:''},{motif:'',montant:''}],
+    addLine() { this.lines.push({motif:'',montant:''}); },
+    removeLine(i) { if(this.lines.length>1) this.lines.splice(i,1); },
+    total() { return this.lines.reduce((s,l)=>s+(parseFloat(l.montant)||0),0); }
+  };
+}
+// Ajouter class form-control sur les selects du form
+document.querySelectorAll('select').forEach(function(el){ el.classList.add('form-control'); });
+document.querySelectorAll('textarea').forEach(function(el){ el.classList.add('form-control'); });
+</script>
+{% endblock %}

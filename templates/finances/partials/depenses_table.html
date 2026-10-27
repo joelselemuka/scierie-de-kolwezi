@@ -1,0 +1,60 @@
+<div class="table-wrap">
+  <table class="table">
+    <thead>
+      <tr>
+        <th>DATE</th>
+        <th>AUTEUR</th>
+        <th>MOTIF</th>
+        <th class="th-right">MONTANT</th>
+        <th>STATUT</th>
+        <th class="th-right">ACTIONS</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for d in depenses %}
+      <tr class="depense-row {% if selected_depense and selected_depense.pk == d.pk %}is-selected{% endif %}"
+          style="cursor: pointer;"
+          hx-get="{% url 'depense_detail' d.pk %}"
+          hx-target="#depense-detail-card"
+          hx-swap="innerHTML"
+          onclick="document.querySelectorAll('.depense-row').forEach(function(r){ r.classList.remove('is-selected'); }); this.classList.add('is-selected');">
+        <td>
+          <div class="font-600">{{ d.date|date:"d M." }}</div>
+          <div class="text-xs text-muted">{{ d.date|date:"H:i" }}</div>
+        </td>
+        <td>
+          <div class="font-600">{{ d.auteur.get_full_name|default:d.auteur.username }}</div>
+          <div class="text-xs text-muted">{{ d.reference }}</div>
+        </td>
+        <td>
+          <div class="font-600">{{ d.lignes.first.motif|default:d.get_type_depense_display }}</div>
+          <div class="text-xs text-muted">{{ d.lignes.count }} ligne{{ d.lignes.count|pluralize }}</div>
+        </td>
+        <td class="th-right font-700">{{ d.montant_total|floatformat:0 }} FC</td>
+        <td>
+          {% if d.statut == 'en_attente' %}
+          <span class="badge badge--yellow">En attente</span>
+          {% elif d.statut == 'approuvee' %}
+          <span class="badge badge--green">Approuv&eacute;e</span>
+          {% else %}
+          <span class="badge badge--red">Refus&eacute;e</span>
+          {% endif %}
+        </td>
+        <td class="th-right">
+          <span class="btn btn--sm btn--ghost font-600 text-xs">
+            D&eacute;tail &rarr;
+          </span>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="6" class="td-center text-muted py-5">Aucune demande de d&eacute;pense trouv&eacute;e.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% if depenses %}
+<div class="table-card-footer flex items-center justify-between text-xs text-muted">
+  <span>{{ depenses|length }} demande{{ depenses|length|pluralize }} au total</span>
+  <span>Validations comptables</span>
+</div>
+{% endif %}

@@ -1,0 +1,392 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Vue globale — Tableau de bord administrateur{% endblock %}
+
+{% block content %}
+<div class="page-content">
+
+  <!-- En-tête de la page -->
+  <div class="dashboard-header">
+    <div class="dashboard-header-titles">
+      <h1 class="dashboard-title">Vue d'ensemble de la scierie</h1>
+      <p class="dashboard-subtitle">
+        Synthèse d'activité commerciale &amp; financière &middot; {{ nb_jours }} derniers jours (du {{ periode_debut|date:"d M" }} au {{ periode_fin|date:"d M Y" }})
+      </p>
+    </div>
+
+    <!-- Actions & Périodes -->
+    <div class="dashboard-actions">
+      <!-- Sélecteur de période segmenté -->
+      <div class="period-segmented">
+        <a href="?periode=7" class="period-segmented-item {% if nb_jours == 7 %}is-active{% endif %}">7 jours</a>
+        <a href="?periode=14" class="period-segmented-item {% if nb_jours == 14 %}is-active{% endif %}">14 jours</a>
+        <a href="?periode=30" class="period-segmented-item {% if nb_jours == 30 %}is-active{% endif %}">30 jours</a>
+      </div>
+
+      <!-- Bouton Impression Officielle du Rapport -->
+      <a href="{% url 'rapport_imprimable' %}?periode={{ nb_jours }}&auto_print=1" target="_blank"
+         class="btn-print-report" id="btn-imprimer-rapport">
+        <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <polyline points="6 9 6 2 18 2 18 9" />
+          <path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2" />
+          <rect x="6" y="14" width="12" height="8" />
+        </svg>
+        Imprimer le rapport officiel
+      </a>
+    </div>
+  </div>
+
+  <!-- 4 KPIs Principaux (Alignement horizontal fidèle aux maquettes) -->
+  <div class="kpi-grid kpi-grid-4 mb-6">
+    <div class="kpi-card kpi-card--primary">
+      <div class="kpi-label">Montant total validé</div>
+      <div class="kpi-value">{{ montant_total|floatformat:0 }} FC</div>
+      <div class="kpi-meta">{{ nb_ventes_validees }} vente{{ nb_ventes_validees|pluralize }} validée{{ nb_ventes_validees|pluralize }} &middot; En caisse</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Ventes validées</div>
+      <div class="kpi-value">{{ nb_ventes_validees }}</div>
+      <div class="kpi-meta">{{ nb_ventes_total }} totale{{ nb_ventes_total|pluralize }} &middot; {{ nb_brouillons }} brouillon{{ nb_brouillons|pluralize }} &middot; {{ nb_annulees }} annulée{{ nb_annulees|pluralize }}</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Vendeurs actifs</div>
+      <div class="kpi-value">{{ nb_vendeurs }}</div>
+      <div class="kpi-meta">{% for v in vendeurs_actifs %}{{ v.get_full_name|default:v.username }}{% if not forloop.last %} &middot; {% endif %}{% empty %}Aucun vendeur actif{% endfor %}</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Montant moyen par vente</div>
+      <div class="kpi-value">{{ montant_moyen|floatformat:0 }} FC</div>
+      <div class="kpi-meta">{{ montant_total|floatformat:0 }} &divide; {{ nb_ventes_validees }} vente{{ nb_ventes_validees|pluralize }} validée{{ nb_ventes_validees|pluralize }}</div>
+    </div>
+  </div>
+
+  <!-- SECTION STATISTIQUES & CHARTE GRAPHIQUE (Issu directement de la BDD) -->
+  <div class="chart-grid">
+
+    <!-- Graphique 1 : Évolution du Chiffre d'Affaires & Volume -->
+    <div class="chart-card">
+      <div class="chart-card-header">
+        <div>
+          <div class="chart-card-title">
+            <span class="chart-card-title-icon">
+              <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+            </span>
+            Évolution quotidienne du Chiffre d'Affaires
+          </div>
+          <div class="chart-card-subtitle">Recettes validées par jour en Francs Congolais (FC)</div>
+        </div>
+        <div class="chart-card-badge">
+          Total : {{ montant_total|floatformat:0 }} FC
+        </div>
+      </div>
+      <div class="chart-card-body">
+        <div class="chart-canvas-container chart-canvas-container--main">
+          <canvas id="chartEvolutionVentes"></canvas>
+        </div>
+      </div>
+      <div class="chart-card-footer">
+        <div>
+          <span>Trésorerie nette : </span>
+          <strong class="chart-metric-highlight {% if solde_tresorerie < 0 %}chart-metric-highlight--negative{% endif %}">
+            {{ solde_tresorerie|floatformat:0 }} FC
+          </strong>
+          <span class="text-xs text-muted"> (Ventes + Entrées : {{ total_entrees|floatformat:0 }} &minus; Dépenses : {{ total_depenses|floatformat:0 }})</span>
+        </div>
+        <div>
+          <span>Panier journalier moyen : </span>
+          <strong>{{ montant_moyen|floatformat:0 }} FC</strong>
+        </div>
+      </div>
+    </div>
+
+    <!-- Graphique 2 : Répartition par Catégorie de Bois -->
+    <div class="chart-card">
+      <div class="chart-card-header">
+        <div class="chart-card-title">
+          <span class="chart-card-title-icon">
+            <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
+          </span>
+          Par catégorie de bois
+        </div>
+        <span class="chart-card-badge--percent">100%</span>
+      </div>
+      <div class="chart-card-body">
+        <div class="chart-canvas-container chart-canvas-container--donut">
+          <canvas id="chartDonutCategories"></canvas>
+        </div>
+        <div class="category-legend-list">
+          {% for c in stats_categories %}
+          <div class="category-legend-item">
+            <div class="category-legend-left">
+              <span class="category-dot category-dot--{{ forloop.counter }}"></span>
+              <span class="category-name">{{ c.nom }}</span>
+            </div>
+            <div class="category-legend-right">
+              <span class="category-pct">{{ c.pct|floatformat:1 }}%</span>
+              <span class="category-amount">{{ c.total|floatformat:0 }} FC</span>
+            </div>
+          </div>
+          {% empty %}
+          <p class="data-table-empty">Aucune vente par catégorie enregistrée.</p>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- SECTION TABLEAUX : Activité Vendeurs & Dernières Ventes -->
+  <div class="tables-grid">
+
+    <!-- Colonne Gauche : Activité des vendeurs -->
+    <div class="table-card">
+      <div class="table-card-header">
+        <div class="table-card-title">Activité des vendeurs</div>
+        <span class="table-card-badge">Période sélectionnée</span>
+      </div>
+      <div class="data-table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Vendeur</th>
+              <th class="th-num">Validées</th>
+              <th class="th-num">Montant validé</th>
+              <th class="th-num">Part</th>
+              <th class="th-num">Brouillons</th>
+              <th class="th-num">Annulées</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for a in activite_vendeurs %}
+            <tr>
+              <td class="data-table-bold">{{ a.vendeur__get_full_name|default:a.vendeur__username }}</td>
+              <td class="data-table-num">{{ a.validees }}</td>
+              <td class="data-table-amount">{{ a.montant|floatformat:0 }} FC</td>
+              <td class="data-table-pct">{{ a.pct|floatformat:1 }}%</td>
+              <td class="data-table-muted">{{ a.brouillons }}</td>
+              <td class="data-table-muted">{{ a.annulees }}</td>
+            </tr>
+            {% empty %}
+            <tr>
+              <td colspan="6" class="data-table-empty">Aucune vente enregistrée sur cette période.</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="table-card-footer">
+        Les montants en brouillon et annulés sont conservés séparément et exclus des totaux validés.
+      </div>
+    </div>
+
+    <!-- Colonne Droite : Dernières ventes validées -->
+    <div class="table-card">
+      <div class="table-card-header">
+        <div class="table-card-title">Dernières ventes validées</div>
+        <a href="{% url 'historique_ventes' %}" class="table-card-link">Toutes les ventes &rarr;</a>
+      </div>
+      <div class="data-table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Référence</th>
+              <th>Client</th>
+              <th>Vendeur</th>
+              <th class="th-num">Montant</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for v in dernieres_ventes %}
+            <tr>
+              <td>
+                <a href="{% url 'detail_vente' v.pk %}" class="data-table-ref">
+                  {{ v.reference }}
+                </a>
+              </td>
+              <td class="data-table-bold">
+                {{ v.client.nom|default:"Client comptoir" }}
+              </td>
+              <td class="data-table-muted text-left">
+                {{ v.vendeur.get_full_name|default:v.vendeur.username }}
+              </td>
+              <td class="data-table-amount">
+                {{ v.montant_total|floatformat:0 }} FC
+              </td>
+            </tr>
+            {% empty %}
+            <tr>
+              <td colspan="4" class="data-table-empty">Aucune vente validée récente.</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="table-card-footer">
+        Cliquez sur une référence pour afficher le détail, le bon de commande ou réimprimer le ticket.
+      </div>
+    </div>
+
+  </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+  // Graphique Évolution Temporelle des Ventes (Chart.js)
+  (function() {
+    var canvas = document.getElementById('chartEvolutionVentes');
+    if (!canvas || typeof Chart === 'undefined') return;
+
+    var labels = {{ labels_jours|safe }};
+    var dataVentes = {{ data_ventes_chart|safe }};
+    var dataDepenses = {{ data_depenses_chart|safe }};
+
+    var ctx = canvas.getContext('2d');
+    var gradientVentes = ctx.createLinearGradient(0, 0, 0, 260);
+    gradientVentes.addColorStop(0, 'rgba(30, 58, 43, 0.22)');
+    gradientVentes.addColorStop(1, 'rgba(30, 58, 43, 0.00)');
+
+    new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: labels,
+        datasets: [
+          {
+            label: "Chiffre d'Affaires (FC)",
+            data: dataVentes,
+            borderColor: '#1e3a2b',
+            borderWidth: 2.5,
+            backgroundColor: gradientVentes,
+            fill: true,
+            tension: 0.35,
+            pointBackgroundColor: '#1e3a2b',
+            pointBorderColor: '#ffffff',
+            pointBorderWidth: 2,
+            pointRadius: 4,
+            pointHoverRadius: 6,
+            yAxisID: 'y',
+          },
+          {
+            label: 'Dépenses décaissées (FC)',
+            data: dataDepenses,
+            borderColor: '#d97706',
+            borderWidth: 1.5,
+            borderDash: [4, 4],
+            backgroundColor: 'transparent',
+            fill: false,
+            tension: 0.3,
+            pointRadius: 3,
+            pointHoverRadius: 5,
+            pointBackgroundColor: '#d97706',
+            yAxisID: 'y',
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: {
+          mode: 'index',
+          intersect: false,
+        },
+        plugins: {
+          legend: {
+            display: true,
+            position: 'top',
+            align: 'end',
+            labels: {
+              boxWidth: 12,
+              boxHeight: 12,
+              usePointStyle: true,
+              font: { size: 11, weight: '600' },
+              color: '#4b5563',
+              padding: 14
+            }
+          },
+          tooltip: {
+            backgroundColor: '#1e2920',
+            titleFont: { size: 12, weight: '700' },
+            bodyFont: { size: 12 },
+            padding: 10,
+            cornerRadius: 8,
+            callbacks: {
+              label: function(ctx) {
+                return ctx.dataset.label + ': ' + Number(ctx.parsed.y).toLocaleString('fr-FR') + ' FC';
+              }
+            }
+          }
+        },
+        scales: {
+          x: {
+            grid: { display: false },
+            ticks: { font: { size: 11, weight: '500' }, color: '#6b7280' }
+          },
+          y: {
+            beginAtZero: true,
+            grid: { color: 'rgba(0,0,0,0.05)', strokeDash: [3, 3] },
+            ticks: {
+              font: { size: 11 },
+              color: '#6b7280',
+              callback: function(v) { return Number(v).toLocaleString('fr-FR') + ' FC'; }
+            }
+          }
+        }
+      }
+    });
+  })();
+
+  // Graphique Donut Répartition par Catégorie (Chart.js)
+  (function() {
+    var canvas = document.getElementById('chartDonutCategories');
+    if (!canvas || typeof Chart === 'undefined') return;
+
+    var labels = {{ labels_categories|safe }};
+    var data = {{ data_categories|safe }};
+    var colors = {{ colors_categories|safe }};
+
+    if (!data || data.length === 0 || data.every(function(x) { return x === 0; })) {
+      return;
+    }
+
+    new Chart(canvas, {
+      type: 'doughnut',
+      data: {
+        labels: labels,
+        datasets: [{
+          data: data,
+          backgroundColor: colors,
+          borderWidth: 2,
+          borderColor: '#ffffff',
+          hoverOffset: 6
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: '68%',
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: '#1e2920',
+            titleFont: { size: 12, weight: '700' },
+            bodyFont: { size: 12 },
+            padding: 10,
+            cornerRadius: 8,
+            callbacks: {
+              label: function(ctx) {
+                var total = ctx.dataset.data.reduce(function(a, b) { return a + b; }, 0);
+                var pct = total ? ((ctx.parsed / total) * 100).toFixed(1) : 0;
+                return ctx.label + ': ' + Number(ctx.parsed).toLocaleString('fr-FR') + ' FC (' + pct + '%)';
+              }
+            }
+          }
+        }
+      }
+    });
+  })();
+});
+</script>
+{% endblock %}

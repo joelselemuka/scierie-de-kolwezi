@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% block title %}Notifications{% endblock %}
+{% block content %}
+<div class="page-header"><h1 class="page-title">Mes notifications</h1></div>
+<div class="card">
+  <div class="card-body">
+    {% for n in notifs %}
+    <div style="display:flex;gap:.75rem;padding:.75rem 0;border-bottom:1px solid var(--gray-100);{% if not n.lue %}background:var(--green-50);margin:0 -1.5rem;padding:1rem 1.5rem;{% endif %}">
+      <div>
+        <span class="badge {% if n.type_notif == 'urgence' %}badge-red{% elif n.type_notif == 'alerte' %}badge-amber{% else %}badge-blue{% endif %}">{{ n.get_type_notif_display }}</span>
+      </div>
+      <div style="flex:1">
+        <div class="fw-600">{{ n.titre }}</div>
+        <div class="text-muted" style="font-size:.875rem">{{ n.message }}</div>
+        <div class="text-muted" style="font-size:.75rem;margin-top:.25rem">{{ n.created_at|date:"j N Y H:i" }}</div>
+      </div>
+      {% if not n.lue %}
+      <a href="{% url 'notification_marquer_lue' n.pk %}" class="btn btn-ghost btn-sm">Marquer lu</a>
+      {% endif %}
+    </div>
+    {% empty %}
+    <p class="text-muted text-center" style="padding:2rem">Aucune notification.</p>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

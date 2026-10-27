@@ -1,0 +1,372 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Stock & Approvisionnements — La Scierie{% endblock %}
+
+{% block content %}
+<div class="page-content" x-data="stockApp()">
+
+  <!-- Fil d'Ariane -->
+  <div class="breadcrumb mb-2">
+    <span>Administration</span>
+    <span class="breadcrumb-sep">&rsaquo;</span>
+    <span>Gestion du stock</span>
+  </div>
+
+  <!-- En-tête -->
+  <div class="page-header mb-4">
+    <div class="page-header-main">
+      <div class="flex items-center gap-3">
+        <h1 class="page-title">Gestion du stock &amp; Approvisionnements</h1>
+        <span class="badge badge--green">En temps réel</span>
+      </div>
+      <p class="page-subtitle">Suivi automatique des entr&eacute;es (approvisionnements) et des sorties (ventes comptoir).</p>
+    </div>
+    {% if request.user.est_admin %}
+    <div class="page-header-actions">
+      <button type="button" class="btn btn--primary" onclick="openModal('modal-approvisionnement')" @click="ouvrirApprovisionnement()">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+        Nouvel approvisionnement
+      </button>
+      <button type="button" class="btn btn--secondary flex items-center gap-1.5" onclick="openModal('modal-autre-mouvement')" @click="ouvrirAutreMouvement()">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>
+        Autre mouvement
+      </button>
+      <a href="{% url 'mouvements_liste' %}" class="btn btn--outline flex items-center gap-1.5">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 20V10M18 20V4M6 20v-4"/></svg>
+        Mouvements de stock
+      </a>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Alertes Stock Bas -->
+  {% if alertes %}
+  <div class="alert-strip mb-4" style="border-radius:var(--radius-lg, 12px);border-left:4px solid #ef4444;background:rgba(239,68,68,0.08);padding:12px 16px;">
+    <span class="alert-strip-icon" style="color:#ef4444;">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+    </span>
+    <span class="alert-strip-text" style="color:var(--txt);">
+      <strong>{{ alertes|length }} produit(s) sous le seuil d'alerte :</strong>
+      {% for a in alertes %}
+        <span class="badge badge--red" style="margin-left:4px;">{{ a.produit.nom }} ({{ a.quantite|floatformat:"-2" }})</span>{% if not forloop.last %}, {% endif %}
+      {% endfor %}
+    </span>
+  </div>
+  {% endif %}
+
+  <!-- Table des stocks par produit -->
+  <div class="card mb-4">
+    <div class="card-header">
+      <div>
+        <div class="card-title">Niveaux de stock actuels</div>
+        <div class="text-xs text-muted mt-0.5">Le stock diminue automatiquement lors de chaque vente et augmente &agrave; chaque approvisionnement.</div>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>PRODUIT</th>
+            <th>CAT&Eacute;GORIE</th>
+            <th>UNIT&Eacute;</th>
+            <th class="th-right">STOCK ACTUEL</th>
+            <th class="th-right">SEUIL ALERTE</th>
+            <th>STATUT</th>
+            {% if request.user.est_admin %}
+            <th class="th-right">ACTIONS</th>
+            {% endif %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in stocks %}
+          <tr>
+            <td class="font-600">{{ s.produit.nom }}</td>
+            <td><span class="badge badge--gray">{{ s.produit.get_categorie_display }}</span></td>
+            <td>{{ s.produit.get_unite_display }}</td>
+            <td class="td-right">
+              <span class="badge {% if s.quantite <= 0 %}badge--red{% elif s.est_bas %}badge--yellow{% else %}badge--green{% endif %} font-700" style="font-size:0.95rem;" id="stock-val-{{ s.produit.pk }}">
+                {{ s.quantite|floatformat:"-2" }}
+              </span>
+            </td>
+            <td class="td-right text-muted">{{ s.seuil_alerte|floatformat:"-2" }}</td>
+            <td>
+              {% if s.quantite <= 0 %}
+              <span class="badge badge--red">Rupture</span>
+              {% elif s.est_bas %}
+              <span class="badge badge--yellow">Stock bas</span>
+              {% else %}
+              <span class="badge badge--green">En stock</span>
+              {% endif %}
+            </td>
+            {% if request.user.est_admin %}
+            <td class="td-right">
+              <button type="button" class="btn btn--secondary btn--sm tooltip" data-tip="Approvisionner ce produit"
+                onclick="openModal('modal-approvisionnement')"
+                @click="ouvrirApprovisionnement({{ s.produit.pk }}, '{{ s.produit.nom|escapejs }}', '{{ s.produit.get_unite_display|escapejs }}')">
+                <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                Approvisionner
+              </button>
+            </td>
+            {% endif %}
+          </tr>
+          {% empty %}
+          <tr><td colspan="7" class="td-center text-muted" style="padding:2rem;">Aucun produit enregistr&eacute; dans le catalogue.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Pagination du stock -->
+    {% if page_obj.has_other_pages %}
+    <div class="card-footer flex items-center justify-between p-3" style="border-top:1px solid var(--border);">
+      <div class="text-xs text-muted">
+        Page <strong>{{ page_obj.number }}</strong> sur <strong>{{ page_obj.paginator.num_pages }}</strong> &middot; {{ page_obj.paginator.count }} produits au total
+      </div>
+      <div class="flex items-center gap-1.5">
+        {% if page_obj.has_previous %}
+        <a href="?page={{ page_obj.previous_page_number }}" class="btn btn--secondary btn--sm">&laquo; Pr&eacute;c&eacute;dent</a>
+        {% endif %}
+
+        {% for p in page_obj.paginator.page_range %}
+          {% if p == page_obj.number %}
+          <span class="btn btn--primary btn--sm" style="pointer-events:none;">{{ p }}</span>
+          {% elif p >= page_obj.number|add:"-2" and p <= page_obj.number|add:"2" %}
+          <a href="?page={{ p }}" class="btn btn--ghost btn--sm">{{ p }}</a>
+          {% endif %}
+        {% endfor %}
+
+        {% if page_obj.has_next %}
+        <a href="?page={{ page_obj.next_page_number }}" class="btn btn--secondary btn--sm">Suivant &raquo;</a>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════════
+       MODALE APPROVISIONNEMENT RAPIDE
+       ══════════════════════════════════════════════════════════════════ -->
+  <div id="modal-approvisionnement" class="modal-overlay hidden" @click.self="closeModal('modal-approvisionnement')">
+    <div class="modal modal--sm">
+      <div class="modal-header">
+        <div>
+          <div class="modal-meta">STOCK &middot; ENTR&Eacute;E</div>
+          <div class="modal-title flex items-center gap-2">
+            Approvisionner le stock
+            <span class="badge badge--green">&plus; Entr&eacute;e</span>
+          </div>
+        </div>
+        <button type="button" class="modal-close" onclick="closeModal('modal-approvisionnement')">&times;</button>
+      </div>
+
+      <form @submit.prevent="soumettreApprovisionnement()">
+        {% csrf_token %}
+        <div class="modal-body">
+          <div class="form-group mb-3">
+            <label class="form-label font-600">Produit &agrave; approvisionner *</label>
+            <select x-model="selectedProduit" class="form-control" required>
+              <option value="">-- Choisir un produit --</option>
+              {% for p in produits %}
+              <option value="{{ p.pk }}">{{ p.nom }} ({{ p.get_categorie_display }})</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="form-group mb-3">
+            <label class="form-label font-600">Quantit&eacute; re&ccedil;ue (&plus;) *</label>
+            <input type="number" step="any" min="0.01" x-model.number="quantite" class="form-control font-700" style="font-size:1.15rem;" placeholder="ex: 50" required>
+            <span class="form-hint">Cette quantit&eacute; sera imm&eacute;diatement ajout&eacute;e au stock actuel.</span>
+          </div>
+
+          <div class="form-group mb-0">
+            <label class="form-label font-600">Note / R&eacute;f&eacute;rence approvisionnement</label>
+            <input type="text" x-model="note" class="form-control" placeholder="ex: Arrivage camion #3, Fournisseur...">
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn--secondary" onclick="closeModal('modal-approvisionnement')">Annuler</button>
+          <button type="submit" class="btn btn--primary" :disabled="isSubmitting || !selectedProduit || quantite <= 0">
+            <span x-show="!isSubmitting">Enregistrer l'approvisionnement</span>
+            <span x-show="isSubmitting">Enregistrement...</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════════
+       MODALE AUTRE MOUVEMENT (Sortie, Ajustement, Entrée)
+       ══════════════════════════════════════════════════════════════════ -->
+  <div id="modal-autre-mouvement" class="modal-overlay hidden" @click.self="closeModal('modal-autre-mouvement')">
+    <div class="modal modal--md">
+      <div class="modal-header">
+        <div>
+          <div class="modal-meta">STOCK &middot; MOUVEMENT MANUEL</div>
+          <div class="modal-title flex items-center gap-2">
+            Enregistrer un mouvement de stock
+          </div>
+        </div>
+        <button type="button" class="modal-close" onclick="closeModal('modal-autre-mouvement')">&times;</button>
+      </div>
+
+      <form @submit.prevent="soumettreAutreMouvement()">
+        {% csrf_token %}
+        <div class="modal-body">
+          <div class="form-group mb-3">
+            <label class="form-label font-600">Produit concern&eacute; *</label>
+            <select x-model="autreSelectedProduit" class="form-control" required>
+              <option value="">-- Choisir un produit --</option>
+              {% for p in produits %}
+              <option value="{{ p.pk }}">{{ p.nom }} ({{ p.get_categorie_display }})</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="grid grid-2 gap-3 mb-3">
+            <div class="form-group mb-0">
+              <label class="form-label font-600">Type de mouvement *</label>
+              <select x-model="autreTypeMouvement" class="form-control" required>
+                <option value="sortie">Sortie (&minus; Casse, Déclassement, Perte)</option>
+                <option value="ajustement">Ajustement inventaire (&plusmn;)</option>
+                <option value="entree">Entr&eacute;e (&plus; Approvisionnement direct)</option>
+              </select>
+            </div>
+
+            <div class="form-group mb-0">
+              <label class="form-label font-600">Quantit&eacute; *</label>
+              <input type="number" step="any" min="0.01" x-model.number="autreQuantite" class="form-control font-700" style="font-size:1.15rem;" placeholder="ex: 10" required>
+            </div>
+          </div>
+
+          <div class="form-group mb-0">
+            <label class="form-label font-600">Motif / Note explicative *</label>
+            <input type="text" x-model="autreNote" class="form-control" placeholder="ex: Inventaire physique, bois endommagé..." required>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn--secondary" onclick="closeModal('modal-autre-mouvement')">Annuler</button>
+          <button type="submit" class="btn btn--primary" :disabled="isSubmitting || !autreSelectedProduit || autreQuantite <= 0">
+            <span x-show="!isSubmitting">Enregistrer le mouvement</span>
+            <span x-show="isSubmitting">Enregistrement...</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function stockApp() {
+  return {
+    selectedProduit: '',
+    quantite: 10,
+    note: '',
+    isSubmitting: false,
+
+    autreSelectedProduit: '',
+    autreTypeMouvement: 'sortie',
+    autreQuantite: 1,
+    autreNote: '',
+
+    ouvrirApprovisionnement(pk, nom, unite) {
+      if (pk) {
+        this.selectedProduit = pk;
+      }
+      this.quantite = 10;
+      this.note = '';
+    },
+
+    ouvrirAutreMouvement(pk) {
+      if (pk) {
+        this.autreSelectedProduit = pk;
+      }
+      this.autreTypeMouvement = 'sortie';
+      this.autreQuantite = 1;
+      this.autreNote = '';
+    },
+
+    async soumettreApprovisionnement() {
+      if (!this.selectedProduit || this.quantite <= 0) return;
+      this.isSubmitting = true;
+
+      const fd = new FormData();
+      fd.append('type_mouvement', 'entree');
+      fd.append('quantite', this.quantite);
+      fd.append('note', this.note || 'Approvisionnement manuel');
+
+      const csrf = document.querySelector('#modal-approvisionnement input[name="csrfmiddlewaretoken"]')?.value;
+      if (csrf) fd.append('csrfmiddlewaretoken', csrf);
+
+      try {
+        const res = await fetch('/stock/mouvement/' + this.selectedProduit + '/rapide/', {
+          method: 'POST',
+          body: fd,
+          headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        });
+        const data = await res.json();
+        if (res.ok && data.ok) {
+          if (window.showToast) {
+            window.showToast("✓ Approvisionnement de +" + this.quantite + " enregistré. Nouveau stock : " + data.stock, "success");
+          }
+          if (window.closeModal) window.closeModal('modal-approvisionnement');
+          setTimeout(() => { window.location.reload(); }, 600);
+        } else {
+          showToast(data.error || "Erreur lors de l'enregistrement de l'approvisionnement.", "error");
+        }
+      } catch (e) {
+        console.error(e);
+        showToast("Erreur réseau lors de l'approvisionnement.", "error");
+      } finally {
+        this.isSubmitting = false;
+      }
+    },
+
+    async soumettreAutreMouvement() {
+      if (!this.autreSelectedProduit || this.autreQuantite <= 0) return;
+      if (!this.autreNote.trim()) {
+        showToast("Veuillez saisir un motif ou une note explicative.", "warning");
+        return;
+      }
+      this.isSubmitting = true;
+
+      const fd = new FormData();
+      fd.append('type_mouvement', this.autreTypeMouvement);
+      fd.append('quantite', this.autreQuantite);
+      fd.append('note', this.autreNote);
+
+      const csrf = document.querySelector('#modal-autre-mouvement input[name="csrfmiddlewaretoken"]')?.value;
+      if (csrf) fd.append('csrfmiddlewaretoken', csrf);
+
+      try {
+        const res = await fetch('/stock/mouvement/' + this.autreSelectedProduit + '/rapide/', {
+          method: 'POST',
+          body: fd,
+          headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        });
+        const data = await res.json();
+        if (res.ok && data.ok) {
+          if (window.showToast) {
+            window.showToast("✓ Mouvement (" + this.autreTypeMouvement + ") enregistré avec succès. Nouveau stock : " + data.stock, "success");
+          }
+          if (window.closeModal) window.closeModal('modal-autre-mouvement');
+          setTimeout(() => { window.location.reload(); }, 600);
+        } else {
+          showToast(data.error || "Erreur lors de l'enregistrement du mouvement.", "error");
+        }
+      } catch (e) {
+        console.error(e);
+        showToast("Erreur réseau lors de l'enregistrement du mouvement.", "error");
+      } finally {
+        this.isSubmitting = false;
+      }
+    }
+  };
+}
+window.stockApp = stockApp;
+</script>
+{% endblock %}

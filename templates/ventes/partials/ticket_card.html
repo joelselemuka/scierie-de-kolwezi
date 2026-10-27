@@ -1,0 +1,118 @@
+{% load static %}
+<div class="ticket-card">
+  <!-- En-tête Entreprise -->
+  <div class="ticket-header">
+    {% if config and config.logo %}
+    <img src="{{ config.logo.url }}" alt="Logo" class="ticket-logo">
+    {% endif %}
+    <div class="ticket-company">{{ config.nom|default:"LA SCIERIE" }}</div>
+    {% if config.slogan %}
+    <div class="ticket-slogan">{{ config.slogan }}</div>
+    {% endif %}
+    
+    <div class="ticket-contact">
+      {% if config.adresse %}{{ config.adresse }}<br>{% endif %}
+      {% if config.telephone %}Tél : <strong>{{ config.telephone }}</strong>{% endif %}
+      {% if config.email %} &middot; {{ config.email }}{% endif %}
+    </div>
+
+    {% if config.id_national or config.rccm or config.numero_impot %}
+    <div class="ticket-ids">
+      {% if config.id_national %}ID Nat : <strong>{{ config.id_national }}</strong><br>{% endif %}
+      {% if config.rccm %}RCCM : <strong>{{ config.rccm }}</strong><br>{% endif %}
+      {% if config.numero_impot %}NIF : <strong>{{ config.numero_impot }}</strong>{% endif %}
+    </div>
+    {% endif %}
+  </div>
+
+  <hr class="sep-solid">
+
+  <!-- Titre & Référence -->
+  <div class="ticket-title-wrap">
+    <div class="ticket-title">FACTURE / TICKET DE CAISSE</div>
+    <div class="ticket-ref">N° {{ vente.reference }}</div>
+  </div>
+
+  <hr class="sep-dash">
+
+  <!-- Informations vente -->
+  <table class="info-list">
+    <tr>
+      <td class="lbl">Date</td>
+      <td class="val">{{ vente.created_at|date:"d/m/Y" }} à {{ vente.created_at|date:"H:i" }}</td>
+    </tr>
+    <tr>
+      <td class="lbl">Client</td>
+      <td class="val">{{ vente.client.nom|default:"Client de passage" }}</td>
+    </tr>
+    {% if vente.client.telephone %}
+    <tr>
+      <td class="lbl">Tél client</td>
+      <td class="val">{{ vente.client.telephone }}</td>
+    </tr>
+    {% endif %}
+    <tr>
+      <td class="lbl">Vendeur</td>
+      <td class="val">{{ vente.vendeur.get_full_name|default:vente.vendeur.username }}</td>
+    </tr>
+    <tr>
+      <td class="lbl">Tarif</td>
+      <td class="val">{{ vente.profil_tarifaire|default:"Détail"|capfirst }}</td>
+    </tr>
+  </table>
+
+  <hr class="sep-solid">
+
+  <!-- Lignes d'articles -->
+  <table class="items-table">
+    <thead>
+      <tr>
+        <th class="th-art">Article</th>
+        <th class="th-qty">Qté</th>
+        <th class="th-pu">P.U.</th>
+        <th class="th-tot">Total</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for l in vente.lignes.all %}
+      <tr>
+        <td>
+          <div class="item-name">{{ l.produit.nom }}</div>
+          <div class="item-meta">
+            {{ l.produit.get_categorie_display }}
+            {% if l.dimensions_speciales %} &middot; {{ l.dimensions_speciales }}{% endif %}
+            {% if l.qualite %} &middot; {{ l.qualite }}{% endif %}
+          </div>
+        </td>
+        <td class="td-qty">{{ l.quantite|floatformat:"-2" }}</td>
+        <td class="td-pu">{{ l.prix_unitaire|floatformat:0 }}</td>
+        <td class="td-tot">{{ l.montant|floatformat:0 }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <hr class="sep-double">
+
+  <!-- Total -->
+  <div class="total-container">
+    <span class="total-label">TOTAL À PAYER</span>
+    <span class="total-amount">{{ vente.montant_total|floatformat:0 }} FC</span>
+  </div>
+
+  {% if vente.note %}
+  <div class="ticket-note">Note : {{ vente.note }}</div>
+  {% endif %}
+
+  <hr class="sep-dash">
+
+  <!-- Pied de page -->
+  <div class="ticket-footer">
+    Merci de votre confiance !<br>
+    Les marchandises vendues ne sont ni reprises ni échangées.
+  </div>
+
+  <div class="ticket-barcode">
+    * {{ vente.reference }} *
+  </div>
+</div>

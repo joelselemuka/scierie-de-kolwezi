@@ -1,0 +1,105 @@
+﻿{% load static %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hors ligne &mdash; La Scierie</title>
+<link rel="stylesheet" href="{% static 'css/app.css' %}">
+<style>
+body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  background: var(--cream);
+  font-family: var(--font);
+}
+.offline-card {
+  background: var(--surface);
+  border: 1px solid var(--border-1);
+  border-radius: 20px;
+  padding: 56px 48px;
+  text-align: center;
+  max-width: 420px;
+  box-shadow: var(--shadow-md);
+}
+.offline-icon {
+  width: 72px; height: 72px;
+  background: var(--cream-dark);
+  border: 1px solid var(--border-1);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  margin: 0 auto 24px;
+  color: var(--text-3);
+}
+.offline-title {
+  font-size: 1.4rem;
+  font-weight: 800;
+  color: var(--text-1);
+  margin-bottom: 10px;
+}
+.offline-desc {
+  font-size: .83rem;
+  color: var(--text-3);
+  line-height: 1.7;
+  margin-bottom: 28px;
+}
+.offline-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+}
+.offline-status {
+  margin-top: 24px;
+  padding: 12px 16px;
+  background: var(--cream-dark);
+  border-radius: 10px;
+  font-size: .75rem;
+  color: var(--text-3);
+}
+.offline-status strong { color: var(--text-2); }
+</style>
+</head>
+<body>
+<div class="offline-card">
+  <div class="offline-icon">
+    <svg width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+      <line x1="1" y1="1" x2="23" y2="23"/>
+      <path d="M16.72 11.06A10.94 10.94 0 0119 12.55M5 12.55a10.94 10.94 0 015.17-2.39M10.71 5.05A16 16 0 0122.56 9M1.42 9a15.91 15.91 0 014.7-2.88M8.53 16.11a6 6 0 016.95 0M12 20h.01"/>
+    </svg>
+  </div>
+  <h1 class="offline-title">Vous êtes hors ligne</h1>
+  <p class="offline-desc">
+    Vérifiez votre connexion réseau ou votre Wi-Fi.<br>
+    Les données saisies hors ligne seront <strong>synchronisées automatiquement</strong> à la reconnexion.
+  </p>
+  <div class="offline-actions">
+    <button class="btn btn--primary" onclick="location.reload()">
+      <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/>
+      </svg>
+      Réessayer
+    </button>
+    <a href="/" class="btn btn--secondary">Accueil</a>
+  </div>
+  <div class="offline-status" id="offline-queue-info">
+    <strong>File d'attente :</strong> <span id="queue-count">0</span> action(s) en attente de synchronisation.
+  </div>
+</div>
+<script>
+(function() {
+  try {
+    var q = JSON.parse(localStorage.getItem('sc_offline_queue') || '[]');
+    document.getElementById('queue-count').textContent = q.length;
+  } catch {}
+
+  window.addEventListener('online', function() {
+    document.querySelector('.offline-title').textContent = 'Connexion rétablie !';
+    document.querySelector('.offline-desc').textContent = 'Redirection en cours…';
+    setTimeout(function() { window.location.href = '/'; }, 1200);
+  });
+})();
+</script>
+</body>
+</html>

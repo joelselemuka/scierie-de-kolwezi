@@ -1,0 +1,310 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Échéances récurrentes — La Scierie{% endblock %}
+
+{% block subbar %}
+<div class="subbar">
+  <span class="subbar-left">Administration &rsaquo; &Eacute;ch&eacute;ances r&eacute;currentes</span>
+  <span class="subbar-right">Taxes, imp&ocirc;ts et engagements financiers</span>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="page-content">
+  <div class="breadcrumb mb-2">
+    <span>Administration</span><span class="breadcrumb-sep">&rsaquo;</span><span>Échéances</span>
+  </div>
+  
+  <div class="page-header flex items-center justify-between mb-4">
+    <div class="page-header-main">
+      <h1 class="page-title">&Eacute;ch&eacute;ances r&eacute;currentes</h1>
+      <p class="page-subtitle">Enregistrement et alertes des taxes, imp&ocirc;ts et dettes &agrave; r&eacute;gler. Pr&eacute;vention anticip&eacute;e avant chaque date limite.</p>
+    </div>
+    <div class="page-header-actions">
+      <button class="btn btn--primary flex items-center gap-1.5" onclick="openModal('modal-nouvel-evenement')">
+        <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Nouvelle &eacute;ch&eacute;ance
+      </button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════════
+       BANDEAU D'ALERTE BIEN VISIBLE (PRÉVENTION ANTICIPÉE)
+       ══════════════════════════════════════════════════════════════════ -->
+  {% if echeances_en_retard %}
+  <div class="alert-strip mb-4" style="border-radius:var(--radius-lg, 12px);border-left:5px solid #dc2626;background:rgba(220,38,38,0.08);padding:14px 18px;border:1px solid rgba(220,38,38,0.25);">
+    <div class="flex items-start gap-3">
+      <span style="color:#dc2626;flex-shrink:0;margin-top:2px;">
+        <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      </span>
+      <div class="flex-1">
+        <div class="font-700 text-sm" style="color:#b91c1c;">
+          ATTENTION : {{ echeances_en_retard|length }} &eacute;ch&eacute;ance{{ echeances_en_retard|length|pluralize }} en retard de paiement !
+        </div>
+        <div class="text-xs text-muted mt-1">
+          Les taxes ou obligations suivantes ont d&eacute;pass&eacute; leur date d'&eacute;ch&eacute;ance :
+        </div>
+        <div class="flex flex-wrap gap-2 mt-2">
+          {% for e in echeances_en_retard %}
+          <span class="badge badge--red flex items-center gap-1 font-600" style="padding:4px 10px;font-size:12px;">
+            <strong>{{ e.libelle }}</strong> : {% if e.montant %}{{ e.montant|floatformat:0 }} FC &middot; {% endif %}en retard de {{ e.jours_restants|floatformat:0|slice:"1:" }} jour{{ e.jours_restants|floatformat:0|slice:"1:"|pluralize }}
+          </span>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if echeances_urgentes %}
+  <div class="alert-strip mb-4" style="border-radius:var(--radius-lg, 12px);border-left:5px solid #d97706;background:rgba(217,119,6,0.08);padding:14px 18px;border:1px solid rgba(217,119,6,0.25);">
+    <div class="flex items-start gap-3">
+      <span style="color:#d97706;flex-shrink:0;margin-top:2px;">
+        <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+      </span>
+      <div class="flex-1">
+        <div class="font-700 text-sm" style="color:#b45309;">
+          RAPPEL &middot; PAIEMENT IMMINENT : {{ echeances_urgentes|length }} &eacute;ch&eacute;ance{{ echeances_urgentes|length|pluralize }} &agrave; r&eacute;gler sous 7 jours
+        </div>
+        <div class="text-xs text-muted mt-1">
+          Pr&eacute;voyez les r&egrave;glements pour &eacute;viter toute p&eacute;nalit&eacute; ou majoration :
+        </div>
+        <div class="flex flex-wrap gap-2 mt-2">
+          {% for e in echeances_urgentes %}
+          <span class="badge badge--yellow flex items-center gap-1 font-600" style="padding:4px 10px;font-size:12px;">
+            <strong>{{ e.libelle }}</strong> : {% if e.montant %}{{ e.montant|floatformat:0 }} FC &middot; {% endif %}date limite le {{ e.prochaine_echeance|date:"d F" }} ({% if e.jours_restants == 0 %}Aujourd'hui !{% else %}dans {{ e.jours_restants }} jour{{ e.jours_restants|pluralize }}{% endif %})
+          </span>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if not echeances_en_retard and not echeances_urgentes %}
+  <div class="alert-strip mb-4" style="border-radius:var(--radius-lg, 12px);border-left:5px solid #16a34a;background:rgba(22,163,74,0.06);padding:12px 18px;border:1px solid rgba(22,163,74,0.2);">
+    <div class="flex items-center gap-3">
+      <span style="color:#16a34a;">
+        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+      </span>
+      <div class="text-xs text-muted">
+        <strong class="font-600" style="color:#15803d;">Vos &eacute;ch&eacute;ances sont &agrave; jour.</strong> Aucun paiement en retard d&eacute;tect&eacute;.
+        {% if echeances_a_venir %}
+        Prochaine obligation &agrave; surveiller : <strong>{{ echeances_a_venir.0.libelle }}</strong> le {{ echeances_a_venir.0.prochaine_echeance|date:"d F Y" }} (dans {{ echeances_a_venir.0.jours_restants }} jours).
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Table des échéances suivies -->
+  <div class="card p-5 mb-6">
+    <div class="flex items-center justify-between mb-4">
+      <h2 class="card-title text-base">&Eacute;v&eacute;nements et obligations suivis</h2>
+      <span class="text-xs text-muted">Cliquez sur « Modifier » pour &eacute;diter dans un modal, ou « Payer » pour solder</span>
+    </div>
+    
+    <!-- Filtres -->
+    <div class="grid grid-cols-4 gap-3 mb-5">
+      <div>
+        <label class="form-label text-xs font-600">Type</label>
+        <select name="type" class="form-control"
+                hx-get="{% url 'echeances_liste' %}" hx-trigger="change" hx-target="#echeances-table-container" hx-include="[name]">
+          <option value="">Tous les types</option>
+          <option value="taxes" {% if filtre_type == 'taxes' %}selected{% endif %}>Taxes</option>
+          <option value="impots" {% if filtre_type == 'impots' %}selected{% endif %}>Imp&ocirc;ts</option>
+          <option value="dettes" {% if filtre_type == 'dettes' %}selected{% endif %}>Dettes</option>
+          <option value="autres" {% if filtre_type == 'autres' %}selected{% endif %}>Autres</option>
+        </select>
+      </div>
+      <div>
+        <label class="form-label text-xs font-600">Cycle</label>
+        <select name="cycle" class="form-control"
+                hx-get="{% url 'echeances_liste' %}" hx-trigger="change" hx-target="#echeances-table-container" hx-include="[name]">
+          <option value="">Mensuel et Annuel</option>
+          <option value="mensuel">Mensuel</option>
+          <option value="annuel">Annuel</option>
+        </select>
+      </div>
+      <div>
+        <label class="form-label text-xs font-600">Statut</label>
+        <select name="statut" class="form-control"
+                hx-get="{% url 'echeances_liste' %}" hx-trigger="change" hx-target="#echeances-table-container" hx-include="[name]">
+          <option value="">Tous les statuts</option>
+          <option value="a_regler" {% if filtre_statut == 'a_regler' %}selected{% endif %}>&Agrave; r&eacute;gler</option>
+          <option value="en_retard" {% if filtre_statut == 'en_retard' %}selected{% endif %}>En retard</option>
+          <option value="payee" {% if filtre_statut == 'payee' %}selected{% endif %}>Pay&eacute;</option>
+        </select>
+      </div>
+      <div>
+        <label class="form-label text-xs font-600">Mois</label>
+        <select name="mois" class="form-control"
+                hx-get="{% url 'echeances_liste' %}" hx-trigger="change" hx-target="#echeances-table-container" hx-include="[name]">
+          <option value="">Tous les mois</option>
+          {% for num, nom in mois_list %}
+          <option value="{{ num }}" {% if filtre_mois == num|stringformat:"s" %}selected{% endif %}>{{ nom }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+
+    <div id="echeances-table-container">
+      {% include 'finances/partials/echeances_table.html' %}
+    </div>
+  </div>
+
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════
+     MODAL NOUVELLE ÉCHÉANCE
+     ══════════════════════════════════════════════════════════════════ -->
+<div id="modal-nouvel-evenement" class="modal-overlay hidden" onclick="if(event.target === this) closeModal('modal-nouvel-evenement')">
+  <div class="modal modal--md">
+    <div class="modal-header">
+      <div>
+        <div class="modal-meta">&Eacute;CH&Eacute;ANCE &middot; CR&Eacute;ATION</div>
+        <div class="modal-title font-700 text-base">Nouvelle &eacute;ch&eacute;ance r&eacute;currente</div>
+      </div>
+      <button class="modal-close" onclick="closeModal('modal-nouvel-evenement')">&times;</button>
+    </div>
+    <form method="post" action="{% url 'echeance_creer' %}">
+      {% csrf_token %}
+      <div class="modal-body p-5">
+        <div class="grid grid-cols-2 gap-4 mb-3">
+          <div>
+            <label class="form-label text-xs font-600">Libell&eacute; *</label>
+            <input type="text" name="libelle" class="form-control" placeholder="ex: Taxe foncière, INPP, DGI..." required>
+          </div>
+          <div>
+            <label class="form-label text-xs font-600">Type *</label>
+            <select name="type_echeance" class="form-control" required>
+              <option value="taxes">Taxes</option>
+              <option value="impots">Imp&ocirc;ts</option>
+              <option value="dettes">Dettes</option>
+              <option value="autres">Autres</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-4 mb-3">
+          <div>
+            <label class="form-label text-xs font-600">Cycle *</label>
+            <select name="cycle" class="form-control" required>
+              <option value="mensuel">Mensuel</option>
+              <option value="annuel">Annuel</option>
+            </select>
+          </div>
+          <div>
+            <label class="form-label text-xs font-600">Prochaine date limite *</label>
+            <input type="date" name="prochaine_echeance" class="form-control font-600" required>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-4 mb-3">
+          <div>
+            <label class="form-label text-xs font-600">Montant estim&eacute; (FC)</label>
+            <input type="number" step="any" min="0" name="montant" class="form-control font-700" placeholder="ex: 150000">
+          </div>
+          <div>
+            <label class="form-label text-xs font-600">Responsable administrateur</label>
+            <select name="responsable" class="form-control">
+              {% for a in admins %}
+              <option value="{{ a.pk }}">{{ a.get_full_name|default:a.username }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="form-group mb-0">
+          <label class="form-label text-xs font-600">Note ou r&eacute;f&eacute;rence</label>
+          <textarea name="note" class="form-control" rows="2" placeholder="Précisions complémentaires..."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer p-4 flex justify-end gap-2" style="border-top:1px solid var(--border);">
+        <button type="button" class="btn btn--secondary" onclick="closeModal('modal-nouvel-evenement')">Annuler</button>
+        <button type="submit" class="btn btn--primary">Cr&eacute;er l'&eacute;ch&eacute;ance</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════
+     MODAL MODIFIER ÉCHÉANCE (CHARGÉE VIA HTMX)
+     ══════════════════════════════════════════════════════════════════ -->
+<div id="modal-modifier-echeance" class="modal-overlay hidden" onclick="if(event.target === this) closeModal('modal-modifier-echeance')">
+  <div id="modal-modifier-content">
+    <!-- Injecté par HTMX -->
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════
+     MODAL MARQUER PAYÉ
+     ══════════════════════════════════════════════════════════════════ -->
+<div id="modal-payer-echeance" class="modal-overlay hidden" onclick="if(event.target === this) closeModal('modal-payer-echeance')">
+  <div class="modal modal--sm">
+    <div class="modal-header">
+      <div>
+        <div class="modal-meta">&Eacute;CH&Eacute;ANCE &middot; PAIEMENT</div>
+        <div class="modal-title font-700 text-sm">Enregistrer le r&egrave;glement</div>
+      </div>
+      <button class="modal-close" onclick="closeModal('modal-payer-echeance')">&times;</button>
+    </div>
+    <form method="post" id="form-payer-echeance">
+      {% csrf_token %}
+      <div class="modal-body p-4">
+        <p class="text-xs text-muted mb-3 font-600" id="payer-echeance-label"></p>
+        <div class="form-group mb-3">
+          <label class="form-label text-xs font-600">Montant pay&eacute; (FC) *</label>
+          <input type="number" step="any" min="0.01" name="montant" id="payer-montant" class="form-control font-700" style="font-size:1.15rem;" required>
+        </div>
+        <div class="form-group mb-3">
+          <label class="form-label text-xs font-600">Date de paiement *</label>
+          <input type="date" name="date_paiement" class="form-control" value="{% now 'Y-m-d' %}" required>
+        </div>
+        <div class="form-group mb-0">
+          <label class="form-label text-xs font-600">Note ou re&ccedil;u</label>
+          <input type="text" name="note" class="form-control" placeholder="ex: Quittance trésor n°...">
+        </div>
+      </div>
+      <div class="modal-footer p-3 flex justify-end gap-2" style="border-top:1px solid var(--border);">
+        <button type="button" class="btn btn--secondary btn--sm" onclick="closeModal('modal-payer-echeance')">Annuler</button>
+        <button type="submit" class="btn btn--primary btn--sm">Valider le paiement</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Formulaire fantôme pour suppression sécurisée d'une échéance -->
+<form id="form-delete-echeance-global" method="POST" style="display:none;">
+  {% csrf_token %}
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function openPayerModal(pk, label, montant) {
+  var form = document.getElementById('form-payer-echeance');
+  form.action = '/finances/echeances/' + pk + '/payer/';
+  document.getElementById('payer-echeance-label').textContent = 'Paiement : ' + label;
+  document.getElementById('payer-montant').value = montant || '';
+  window.openModal('modal-payer-echeance');
+}
+
+function confirmSuppressionEcheance(pk, libelle) {
+  var doSubmit = function() {
+    var form = document.getElementById('form-delete-echeance-global');
+    form.action = '/finances/echeances/' + pk + '/supprimer/';
+    form.submit();
+  };
+
+  if (typeof scConfirm === 'function') {
+    scConfirm({
+      title: "Supprimer l'échéance",
+      message: "Voulez-vous vraiment supprimer définitivement l'échéance « " + libelle + " » ?",
+      confirmText: "Supprimer",
+      danger: true,
+      onConfirm: doSubmit
+    });
+  } else if (confirm("Voulez-vous vraiment supprimer définitivement l'échéance « " + libelle + " » ?")) {
+    doSubmit();
+  }
+}
+</script>
+{% endblock %}

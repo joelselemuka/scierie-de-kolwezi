@@ -1,0 +1,9 @@
+{% for client in clients %}
+<div style="padding:.5rem .75rem;cursor:pointer;border-bottom:1px solid var(--gray-100)"
+     hx-on:click="document.getElementById('client-select').value='{{ client.pk }}'">
+  <div class="fw-600">{{ client.nom }}</div>
+  <div class="text-muted" style="font-size:.8rem">{{ client.get_profil_tarifaire_display }} · {{ client.telephone|default:"" }}</div>
+</div>
+{% empty %}
+<div style="padding:.5rem .75rem;color:var(--gray-400);font-size:.875rem">Aucun résultat</div>
+{% endfor %}

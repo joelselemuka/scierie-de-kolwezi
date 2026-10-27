@@ -1,0 +1,134 @@
+<div class="modal-header">
+  <div>
+    <div class="modal-meta">MODIFICATION &middot; DEMANDE {{ depense.reference }}</div>
+    <div class="modal-title flex items-center gap-2">
+      Modifier la d&eacute;pense
+      <span class="badge badge--yellow font-600">En attente</span>
+    </div>
+  </div>
+  <button type="button" class="modal-close" onclick="window.closeModal('modal-modifier-depense')">&times;</button>
+</div>
+
+<form method="POST" action="{% url 'depense_modifier' depense.pk %}">
+  {% csrf_token %}
+  <div class="modal-body" id="modal-modifier-lines-container">
+    <p class="text-xs text-muted mb-3">
+      Vous pouvez ajuster les motifs et montants des lignes ci-dessous avant que l'administration ne valide la d&eacute;pense.
+    </p>
+
+    <!-- Liste dynamique des lignes -->
+    <div id="modifier-lignes-wrapper" class="flex flex-col gap-3 mb-4">
+      {% for l in depense.lignes.all %}
+      <div class="grid gap-3 items-end depense-edit-row" style="grid-template-columns: 2fr 1fr auto;">
+        <div class="form-group mb-0">
+          <label class="form-label text-xs font-600">Motif libre *</label>
+          <input type="text" name="motif[]" value="{{ l.motif }}" class="form-control" placeholder="ex: Carburant du groupe" required>
+        </div>
+        <div class="form-group mb-0">
+          <label class="form-label text-xs font-600">Montant *</label>
+          <input type="number" step="any" min="0" name="montant[]" value="{{ l.montant|stringformat:'f' }}" class="form-control depense-edit-montant font-700" placeholder="0" oninput="recalcEditTotal()" required>
+        </div>
+        <div class="form-group mb-0">
+          <button type="button" class="btn btn--ghost btn--icon text-muted hover:text-danger" onclick="removeEditRow(this)" title="Supprimer cette ligne">
+            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+      {% empty %}
+      <div class="grid gap-3 items-end depense-edit-row" style="grid-template-columns: 2fr 1fr auto;">
+        <div class="form-group mb-0">
+          <label class="form-label text-xs font-600">Motif libre *</label>
+          <input type="text" name="motif[]" value="{{ depense.note }}" class="form-control" placeholder="ex: Carburant du groupe" required>
+        </div>
+        <div class="form-group mb-0">
+          <label class="form-label text-xs font-600">Montant *</label>
+          <input type="number" step="any" min="0" name="montant[]" value="{{ depense.montant_total|stringformat:'f' }}" class="form-control depense-edit-montant font-700" placeholder="0" oninput="recalcEditTotal()" required>
+        </div>
+        <div class="form-group mb-0">
+          <button type="button" class="btn btn--ghost btn--icon text-muted hover:text-danger" onclick="removeEditRow(this)" title="Supprimer cette ligne">
+            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <!-- Bouton ajouter ligne -->
+    <button type="button" class="btn btn--sm btn--secondary mb-4 flex items-center gap-1.5" onclick="addEditRow()">
+      <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+      Ajouter une ligne
+    </button>
+
+    <!-- Total de la dépense modifiée -->
+    <div class="flex items-center justify-between p-3 rounded" style="background:var(--surface-subtle);border-radius:10px;border:1px solid var(--border);">
+      <div>
+        <div class="font-600 text-sm">Nouveau total de la d&eacute;pense</div>
+        <div class="text-xs text-muted" id="edit-lignes-count">Calcul automatique</div>
+      </div>
+      <div class="kpi-value text-green font-700" id="edit-total-display">
+        {{ depense.montant_total|floatformat:0 }} FC
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-footer flex items-center justify-end gap-2">
+    <button type="button" class="btn btn--secondary" onclick="window.closeModal('modal-modifier-depense')">Annuler</button>
+    <button type="submit" class="btn btn--primary flex items-center gap-1.5">
+      <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg>
+      Enregistrer les modifications
+    </button>
+  </div>
+</form>
+
+<script>
+function recalcEditTotal() {
+  var montants = document.querySelectorAll('.depense-edit-montant');
+  var total = 0;
+  var count = 0;
+  montants.forEach(function(inp) {
+    var val = parseFloat(inp.value) || 0;
+    total += val;
+    count++;
+  });
+  var totalEl = document.getElementById('edit-total-display');
+  if (totalEl) totalEl.textContent = total.toLocaleString('fr-FR') + ' FC';
+  var countEl = document.getElementById('edit-lignes-count');
+  if (countEl) countEl.textContent = count + ' ligne' + (count > 1 ? 's' : '') + ' au total';
+}
+
+function removeEditRow(btn) {
+  var rows = document.querySelectorAll('.depense-edit-row');
+  if (rows.length > 1) {
+    btn.closest('.depense-edit-row').remove();
+    recalcEditTotal();
+  } else {
+    if (typeof showToast === 'function') {
+      showToast('Une dépense doit comporter au moins une ligne.', 'warning');
+    }
+  }
+}
+
+function addEditRow() {
+  var wrapper = document.getElementById('modifier-lignes-wrapper');
+  if (!wrapper) return;
+  var div = document.createElement('div');
+  div.className = 'grid gap-3 items-end depense-edit-row';
+  div.style.gridTemplateColumns = '2fr 1fr auto';
+  div.innerHTML = '<div class="form-group mb-0">' +
+    '<label class="form-label text-xs font-600">Motif libre *</label>' +
+    '<input type="text" name="motif[]" class="form-control" placeholder="ex: Frais divers" required>' +
+    '</div>' +
+    '<div class="form-group mb-0">' +
+    '<label class="form-label text-xs font-600">Montant *</label>' +
+    '<input type="number" step="any" min="0" name="montant[]" class="form-control depense-edit-montant font-700" placeholder="0" oninput="recalcEditTotal()" required>' +
+    '</div>' +
+    '<div class="form-group mb-0">' +
+    '<button type="button" class="btn btn--ghost btn--icon text-muted hover:text-danger" onclick="removeEditRow(this)" title="Supprimer cette ligne">' +
+    '<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>' +
+    '</button>' +
+    '</div>';
+  wrapper.appendChild(div);
+  recalcEditTotal();
+}
+recalcEditTotal();
+</script>

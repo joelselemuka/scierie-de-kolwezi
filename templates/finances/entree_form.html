@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+{% block title %}Nouvelle entrée{% endblock %}
+{% block content %}
+<div class="page-header"><h1 class="page-title">Saisir une entrée de caisse</h1></div>
+<div style="max-width:560px">
+  <div class="card">
+    <div class="card-body">
+      <form method="post">
+        {% csrf_token %}
+        <div class="form-group">
+          <label class="form-label">Motif</label>
+          {{ form.motif }}
+        </div>
+        <div class="form-group" x-data x-show="document.getElementById('id_motif').value === 'autres'">
+          <label class="form-label">Préciser le motif</label>
+          {{ form.motif_detail }}
+        </div>
+        <div class="form-group">
+          <label class="form-label">Montant</label>
+          {{ form.montant }}
+        </div>
+        <div class="form-group">
+          <label class="form-label">Note</label>
+          {{ form.note }}
+        </div>
+        <div style="display:flex;gap:.75rem">
+          <button type="submit" class="btn btn-primary">Enregistrer</button>
+          <a href="{% url 'entrees_liste' %}" class="btn btn-outline">Annuler</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

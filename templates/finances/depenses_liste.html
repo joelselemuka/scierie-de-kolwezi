@@ -1,0 +1,161 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Dépenses et validations{% endblock %}
+
+{% block subbar %}
+<div class="subbar">
+  <span class="subbar-left">Administration &rsaquo; D&eacute;penses et validations</span>
+  <span class="subbar-right">
+    {% if kpi_en_attente > 0 %}
+    <span class="badge badge--yellow">{{ kpi_en_attente }} en attente</span>
+    {% else %}
+    Toutes les demandes sont trait&eacute;es
+    {% endif %}
+  </span>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="page-content">
+
+  <!-- Fil d'Ariane -->
+  <div class="breadcrumb mb-2">
+    <span>Administration</span><span class="breadcrumb-sep">&rsaquo;</span><span>D&eacute;penses</span>
+  </div>
+
+  <!-- En-tête -->
+  <div class="page-header mb-4">
+    <div class="page-header-main">
+      <h1 class="page-title">D&eacute;penses &amp; Validations</h1>
+      <p class="page-subtitle">Contr&ocirc;lez les demandes soumises par les vendeurs. Seules les d&eacute;penses approuv&eacute;es sont d&eacute;duites du solde de caisse.</p>
+    </div>
+  </div>
+
+  <!-- 3 KPIs Grille -->
+  <div class="kpi-grid kpi-grid-3 mb-6">
+    <div class="kpi-card {% if kpi_montant_attente > 0 %}kpi-card--primary{% endif %}">
+      <div class="kpi-label">Montant en attente</div>
+      <div class="kpi-value">{{ kpi_montant_attente|floatformat:0|default:"0" }} FC</div>
+      <div class="kpi-sub">
+        {% if kpi_en_attente > 0 %}
+        {{ kpi_en_attente }} demande{{ kpi_en_attente|pluralize }} &agrave; traiter
+        {% else %}
+        Aucune demande en attente
+        {% endif %}
+      </div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">D&eacute;penses approuv&eacute;es du jour</div>
+      <div class="kpi-value">{{ kpi_approuvees_jour|floatformat:0|default:"0" }} FC</div>
+      <div class="kpi-sub">D&eacute;j&agrave; d&eacute;duites du solde journalier</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Solde net comptabilis&eacute;</div>
+      <div class="kpi-value">{{ kpi_solde_jour|floatformat:0|default:"0" }} FC</div>
+      <div class="kpi-sub">Recettes + Entr&eacute;es &minus; D&eacute;penses</div>
+    </div>
+  </div>
+
+  <!-- Master-Detail Layout -->
+  <div class="master-detail-grid">
+
+    <!-- COLONNE GAUCHE (Liste des demandes + Historique) -->
+    <div class="flex flex-col gap-5">
+
+      <!-- Demandes de dépenses -->
+      <div class="card">
+        <div class="card-header flex items-center justify-between">
+          <div class="card-title">Demandes de d&eacute;penses</div>
+          <span class="text-xs text-muted font-500">{{ depenses|length }} r&eacute;sultat{{ depenses|length|pluralize }}</span>
+        </div>
+
+        <!-- Filtres HTMX -->
+        <div class="filter-bar">
+          <div class="filter-group flex-1">
+            <label class="filter-label">Date</label>
+            <input type="date" name="date" class="filter-control w-full" value="{{ filtre_date|default:'' }}"
+              hx-get="{% url 'depenses_liste' %}" hx-trigger="change" hx-target="#depenses-table-container" hx-include=".filter-control">
+          </div>
+          <div class="filter-group flex-1">
+            <label class="filter-label">Vendeur</label>
+            <select name="vendeur" class="filter-control w-full"
+              hx-get="{% url 'depenses_liste' %}" hx-trigger="change" hx-target="#depenses-table-container" hx-include=".filter-control">
+              <option value="">Tous les vendeurs</option>
+              {% for v in vendeurs %}
+              <option value="{{ v.pk }}" {% if filtre_vendeur == v.pk|stringformat:'s' %}selected{% endif %}>{{ v.get_full_name|default:v.username }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="filter-group flex-1">
+            <label class="filter-label">Statut</label>
+            <select name="statut" class="filter-control w-full"
+              hx-get="{% url 'depenses_liste' %}" hx-trigger="change" hx-target="#depenses-table-container" hx-include=".filter-control">
+              <option value="">Tous les statuts</option>
+              <option value="en_attente" {% if filtre_statut == 'en_attente' %}selected{% endif %}>En attente</option>
+              <option value="approuvee" {% if filtre_statut == 'approuvee' %}selected{% endif %}>Approuv&eacute;e</option>
+              <option value="refusee" {% if filtre_statut == 'refusee' %}selected{% endif %}>Refus&eacute;e</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Tableau des demandes -->
+        <div id="depenses-table-container">
+          {% include 'finances/partials/depenses_table.html' %}
+        </div>
+      </div>
+
+      <!-- Historique des décisions -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">D&eacute;cisions r&eacute;centes</div>
+        </div>
+        <div class="card-body">
+          <div class="flex flex-col gap-3">
+            {% for h in historique_decisions %}
+            <div class="card p-3">
+              <div class="flex items-center justify-between mb-1">
+                <div class="flex items-center gap-2">
+                  {% if h.statut == 'approuvee' %}
+                  <span class="badge badge--green">Approuv&eacute;e</span>
+                  {% else %}
+                  <span class="badge badge--red">Refus&eacute;e</span>
+                  {% endif %}
+                  <span class="font-600 text-sm">{{ h.reference }} &middot; {{ h.get_type_depense_display }} &middot; {{ h.montant_total|floatformat:0 }} FC</span>
+                </div>
+              </div>
+              <div class="text-xs text-muted mb-1">
+                {{ h.date|date:"d F Y à H:i" }} &middot; Par {% if h.approuvee_par %}{{ h.approuvee_par.get_full_name|default:h.approuvee_par.username }}{% else %}Administrateur{% endif %}
+              </div>
+              {% if h.motif_refus %}
+              <div class="text-xs" style="color:var(--sc-status-danger-text, #dc2626);margin-top:4px;">
+                Motif du refus : {{ h.motif_refus }}
+              </div>
+              {% endif %}
+            </div>
+            {% empty %}
+            <p class="text-sm text-muted">Aucune d&eacute;cision ant&eacute;rieure enregistr&eacute;e.</p>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- COLONNE DROITE (Détail de la demande sélectionnée) -->
+    <div class="flex flex-col gap-4" id="depense-detail-card">
+      {% include 'finances/partials/depense_detail.html' %}
+    </div>
+
+  </div>
+
+  <!-- Modal Modification Dépense -->
+  <div id="modal-modifier-depense" class="modal-overlay hidden" style="z-index:9999;">
+    <div class="modal modal--md" id="modal-modifier-content">
+      <div class="p-6 text-center text-muted text-sm">
+        Chargement du formulaire de modification...
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

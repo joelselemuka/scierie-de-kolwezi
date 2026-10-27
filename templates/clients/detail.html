@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+{% block title %}{{ client.nom }}{% endblock %}
+{% block content %}
+<div class="page-content">
+
+<nav class="breadcrumb">
+  <a href="{% url 'clients_liste' %}">Clients</a> <span>›</span>
+  <span>{{ client.nom }}</span>
+</nav>
+<div class="page-header">
+  <div>
+    <h1 class="page-title">{{ client.nom }}</h1>
+    <p class="page-subtitle">{{ client.get_profil_tarifaire_display }} · {{ client.telephone|default:"Pas de téléphone" }}</p>
+  </div>
+  <a href="{% url 'client_modifier' client.pk %}" class="btn btn-outline">Modifier</a>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header"><span class="card-title">Informations</span></div>
+    <div class="card-body">
+      <table style="width:100%;font-size:.875rem">
+        <tr><td style="color:var(--gray-400);padding:.4rem 0;width:40%">Profil tarifaire</td>
+          <td><span class="badge badge-green">{{ client.get_profil_tarifaire_display }}</span></td></tr>
+        <tr><td style="color:var(--gray-400);padding:.4rem 0">Téléphone</td><td>{{ client.telephone|default:"—" }}</td></tr>
+        <tr><td style="color:var(--gray-400);padding:.4rem 0">Email</td><td>{{ client.email|default:"—" }}</td></tr>
+        <tr><td style="color:var(--gray-400);padding:.4rem 0">Adresse</td><td>{{ client.adresse|default:"—" }}</td></tr>
+        <tr><td style="color:var(--gray-400);padding:.4rem 0">Total achats</td>
+          <td class="fw-700" style="font-size:1.1rem">{{ client.total_achats|floatformat:0 }} FC</td></tr>
+        <tr><td style="color:var(--gray-400);padding:.4rem 0">Client depuis</td><td>{{ client.created_at|date:"j N Y" }}</td></tr>
+      </table>
+      {% if client.note %}<div style="margin-top:1rem;padding:.75rem;background:var(--gray-50);border-radius:var(--radius);font-size:.875rem;color:var(--gray-600)">{{ client.note }}</div>{% endif %}
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Dernières ventes</span>
+      <a href="{% url 'historique_ventes' %}?client={{ client.pk }}" class="btn btn-ghost btn-sm">Voir tout</a>
+    </div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Réf.</th><th>Statut</th><th class="text-right">Montant</th><th>Date</th></tr></thead>
+        <tbody>
+          {% for v in ventes %}
+          <tr>
+            <td><a href="{% url 'detail_vente' v.pk %}" class="td-primary">{{ v.reference }}</a></td>
+            <td><span class="badge {% if v.statut == 'validee' %}badge-green{% elif v.statut == 'brouillon' %}badge-amber{% else %}badge-red{% endif %}">{{ v.get_statut_display }}</span></td>
+            <td class="text-right fw-600">{{ v.montant_total|floatformat:0 }} FC</td>
+            <td class="text-muted">{{ v.created_at|date:"j N" }}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="4" class="text-muted text-center" style="padding:1.5rem">Aucune vente.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+</div>
+{% endblock %}

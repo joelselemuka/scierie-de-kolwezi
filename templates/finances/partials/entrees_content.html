@@ -1,0 +1,99 @@
+{% load static %}
+<div id="entrees-content" class="w-full">
+  <!-- 4 KPIs Grid dynamiques -->
+  <div class="kpi-grid kpi-grid-4 mb-6">
+    <div class="kpi-card kpi-card--accent">
+      <div class="kpi-label">Total des entr&eacute;es</div>
+      <div class="kpi-value text-green">{{ kpi_total_entrees|floatformat:0 }} FC</div>
+      <div class="kpi-sub">{{ entrees|length }} entr&eacute;e{{ entrees|length|pluralize }} &middot; selon filtre</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Sciage</div>
+      <div class="kpi-value">{{ kpis_motifs.sciage|floatformat:0 }} FC</div>
+      <div class="kpi-sub">Prestations de sciage</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Charges &amp; Locations</div>
+      <div class="kpi-value">{{ kpis_motifs.vente_charges|add:kpis_motifs.locations|floatformat:0 }} FC</div>
+      <div class="kpi-sub">Charges ({{ kpis_motifs.vente_charges|floatformat:0 }}) + Loc ({{ kpis_motifs.locations|floatformat:0 }})</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Solde net caisse</div>
+      <div class="kpi-value font-700">{{ solde_comptabilise|floatformat:0 }} FC</div>
+      <div class="kpi-sub">Ventes + Entr&eacute;es &minus; D&eacute;penses</div>
+    </div>
+  </div>
+
+  <!-- Master-Detail Grid -->
+  <div class="master-detail-grid">
+    <!-- Left Column: Table of entries & Filters -->
+    <div class="flex flex-col gap-6">
+      <div class="card p-5">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="card-title text-base">
+            Journal des entr&eacute;es
+            {% if filtre_date %}&middot; <span class="text-muted font-normal text-sm">{{ filtre_date }}</span>{% endif %}
+          </h2>
+          {% if filtre_date or filtre_auteur or filtre_motif %}
+          <a href="{% url 'entrees_liste' %}"
+             hx-get="{% url 'entrees_liste' %}"
+             hx-target="#entrees-content"
+             hx-push-url="true"
+             class="btn btn--ghost btn--sm text-xs">
+            R&eacute;initialiser les filtres
+          </a>
+          {% endif %}
+        </div>
+        
+        <!-- Filter bar : Date, Auteur, Motif (Pas de statut car directement validée) -->
+        <form id="entrees-filter-form"
+              class="grid grid-3 gap-3 mb-5"
+              hx-get="{% url 'entrees_liste' %}"
+              hx-trigger="change"
+              hx-target="#entrees-content"
+              hx-push-url="true">
+          <div>
+            <label class="form-label text-xs font-600">Filtrer par date</label>
+            <input type="date" name="date" class="form-control" value="{{ filtre_date|default:'' }}">
+          </div>
+          {% if request.user.est_admin %}
+          <div>
+            <label class="form-label text-xs font-600">Filtrer par auteur</label>
+            <select name="auteur" class="form-control">
+              <option value="">Tous les vendeurs</option>
+              {% for v in vendeurs %}
+              <option value="{{ v.pk }}" {% if filtre_auteur == v.pk|stringformat:"s" %}selected{% endif %}>{{ v.get_full_name|default:v.username }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          {% else %}
+          <input type="hidden" name="auteur" value="{{ request.user.pk }}">
+          <div>
+            <label class="form-label text-xs font-600">Auteur</label>
+            <input type="text" class="form-control" readonly value="{{ request.user.get_full_name|default:request.user.username }}" style="opacity:0.8;">
+          </div>
+          {% endif %}
+          <div>
+            <label class="form-label text-xs font-600">Filtrer par motif</label>
+            <select name="motif" class="form-control">
+              <option value="">Tous les motifs</option>
+              <option value="sciage" {% if filtre_motif == 'sciage' %}selected{% endif %}>Sciage</option>
+              <option value="vente_charges" {% if filtre_motif == 'vente_charges' %}selected{% endif %}>Vente charges</option>
+              <option value="locations" {% if filtre_motif == 'locations' %}selected{% endif %}>Locations</option>
+              <option value="autres" {% if filtre_motif == 'autres' %}selected{% endif %}>Autres</option>
+            </select>
+          </div>
+        </form>
+
+        <div id="entrees-table-container">
+          {% include 'finances/partials/entrees_table.html' %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Column: Detail & Actions Panel -->
+    <div class="flex flex-col gap-6" id="entree-control-panel">
+      {% include 'finances/partials/entree_detail.html' %}
+    </div>
+  </div>
+</div>

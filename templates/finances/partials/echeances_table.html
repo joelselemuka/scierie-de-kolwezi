@@ -1,0 +1,88 @@
+<div class="table-wrap">
+  <table class="table">
+    <thead>
+      <tr>
+        <th>LIBELL&Eacute; / TYPE</th>
+        <th>CYCLE</th>
+        <th>PROCHAINE DATE LIMITE</th>
+        <th class="th-right">MONTANT</th>
+        <th>STATUT</th>
+        <th>RESPONSABLE ADMIN</th>
+        <th class="th-right">ACTION</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for e in echeances %}
+      <tr class="{% if selected_echeance and selected_echeance.pk == e.pk %}is-selected{% endif %}">
+        <td>
+          <div class="font-600 text-xs">{{ e.libelle }} &middot; {{ e.get_type_echeance_display }}</div>
+          <div class="text-xs text-muted">{{ e.note|default:"Obligation de la scierie"|truncatechars:35 }}</div>
+        </td>
+        <td class="text-xs">{{ e.get_cycle_display }}</td>
+        <td>
+          <div class="font-600 text-xs">{{ e.prochaine_echeance|date:"d F Y" }}</div>
+          <div class="text-xs text-muted">
+            {% if e.jours_restants < 0 %}
+            <span style="color:var(--sc-status-danger-text, #dc2626);font-weight:600;">En retard de {{ e.jours_restants|floatformat:0|slice:"1:" }} jours</span>
+            {% elif e.jours_restants == 0 %}
+            <span style="color:var(--sc-status-pending-text, #d97706);font-weight:600;">Aujourd'hui</span>
+            {% else %}
+            Rappel : {{ e.prochaine_echeance|date:"d F" }}
+            {% endif %}
+          </div>
+        </td>
+        <td class="th-right font-700 text-xs">
+          {% if e.montant %}{{ e.montant|floatformat:0 }} FC{% else %}<span class="text-muted font-400">Non d&eacute;fini</span>{% endif %}
+        </td>
+        <td>
+          {% if e.statut_affichage == 'payee' %}
+          <span class="badge badge--green">Pay&eacute;</span>
+          {% elif e.statut_affichage == 'en_retard' %}
+          <span class="badge badge--red">En retard</span>
+          {% elif e.statut_affichage == 'a_regler' %}
+          <span class="badge badge--yellow">&Agrave; r&eacute;gler</span>
+          {% else %}
+          <span class="badge badge--gray">&Agrave; venir</span>
+          {% endif %}
+        </td>
+        <td class="text-xs text-muted">
+          {% if e.responsable %}{{ e.responsable.get_full_name|default:e.responsable.username }}{% else %}Administrateur{% endif %}
+        </td>
+        <td class="th-right">
+          <div class="flex items-center justify-end gap-2">
+            <button type="button" class="btn btn--sm btn--primary btn--icon tooltip"
+                    onclick="openPayerModal({{ e.pk }}, '{{ e.libelle|escapejs }}', '{{ e.montant|default:0 }}')"
+                    data-tip="Payer l'&eacute;ch&eacute;ance"
+                    aria-label="Payer">
+              <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+            </button>
+            <button type="button" class="btn btn--sm btn--secondary btn--icon tooltip"
+                    hx-get="{% url 'echeance_modifier' e.pk %}"
+                    hx-target="#modal-modifier-content"
+                    onclick="openModal('modal-modifier-echeance')"
+                    data-tip="Modifier l'&eacute;ch&eacute;ance"
+                    aria-label="Modifier">
+              <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+            </button>
+            <button type="button" class="btn btn--sm btn--ghost btn--icon tooltip"
+                    onclick="confirmSuppressionEcheance('{{ e.pk }}', '{{ e.libelle|escapejs }}')"
+                    data-tip="Supprimer l'&eacute;ch&eacute;ance"
+                    aria-label="Supprimer"
+                    style="color:var(--red-600);border:1px solid var(--red-100);background:var(--red-50);">
+              <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+            </button>
+          </div>
+        </td>
+      </tr>
+      {% empty %}
+      <tr>
+        <td colspan="7" class="td-center text-muted py-6">&Eacute;ch&eacute;ances non configur&eacute;es pour ce filtre.</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<div class="table-card-footer flex items-center justify-between text-xs text-muted">
+  <span>{{ echeances|length }} &eacute;ch&eacute;ance{{ echeances|length|pluralize }} r&eacute;pertori&eacute;e{{ echeances|length|pluralize }}</span>
+  <span>Alertes d'administration</span>
+</div>

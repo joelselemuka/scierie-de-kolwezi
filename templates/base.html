@@ -1,0 +1,382 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr" data-theme="">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{% endblock %} &mdash; {% if config_entreprise %}{{ config_entreprise.nom }}{% else %}La Scierie{% endif %}</title>
+<meta name="description" content="{% block meta_description %}Gestion professionnelle de scierie{% endblock %}">
+<link rel="stylesheet" href="{% static 'css/app.css' %}?v={% now 'U' %}">
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#1e3a2f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="{% if config_entreprise %}{{ config_entreprise.nom }}{% else %}La Scierie{% endif %}">
+<script>
+(function(){
+  var t = localStorage.getItem('sc-theme') || 'light';
+  if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+})();
+</script>
+</head>
+<body>
+
+
+
+{% if user.is_authenticated and user.est_admin %}
+<!-- ═══ TOPBAR ADMIN ═══ -->
+<header class="topbar">
+  <button class="topbar-hamburger" onclick="toggleMobileNav('topbar-nav-admin')" aria-label="Menu" id="hamburger-admin">
+    <span></span><span></span><span></span>
+  </button>
+
+  <a href="{% url 'dashboard_admin' %}" class="topbar-brand">
+    <div class="topbar-brand-icon">
+      {% if config_entreprise and config_entreprise.logo %}
+      <img src="{{ config_entreprise.logo.url }}" alt="">
+      {% else %}
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="12 2 19 12 14 12 18 19 6 19 10 12 5 12 12 2" />
+        <line x1="12" y1="19" x2="12" y2="22" />
+      </svg>
+      {% endif %}
+    </div>
+    <div class="topbar-brand-text">
+      <div class="topbar-brand-name">{% if config_entreprise %}{{ config_entreprise.nom|upper }}{% else %}LA SCIERIE{% endif %}</div>
+      <div class="topbar-brand-sub">{% if config_entreprise %}{{ config_entreprise.slogan|default:"Atelier de gestion" }}{% else %}Atelier de gestion{% endif %}</div>
+    </div>
+  </a>
+
+  <nav class="topbar-nav" id="topbar-nav-admin" role="navigation">
+    <a href="{% url 'dashboard_admin' %}" class="topbar-nav-link {% if request.resolver_match.url_name == 'dashboard_admin' %}active{% endif %}">Vue globale</a>
+    <a href="{% url 'historique_ventes' %}" class="topbar-nav-link {% if 'ventes' in request.resolver_match.url_name %}active{% endif %}">Ventes</a>
+    <a href="{% url 'clients_liste' %}" class="topbar-nav-link {% if 'client' in request.resolver_match.url_name %}active{% endif %}">Clients</a>
+    <a href="{% url 'catalogue_liste' %}" class="topbar-nav-link {% if 'catalogue' in request.resolver_match.url_name %}active{% endif %}">Produits</a>
+    <a href="{% url 'stock_liste' %}" class="topbar-nav-link {% if 'stock' in request.resolver_match.url_name %}active{% endif %}">Stock</a>
+
+    <a href="{% url 'depenses_liste' %}" class="topbar-nav-link {% if 'depenses' in request.resolver_match.url_name %}active{% endif %}">
+      D&eacute;penses
+      {% if pending_depenses_count %}<span class="topbar-badge">{{ pending_depenses_count }}</span>{% endif %}
+    </a>
+    <a href="{% url 'entrees_liste' %}" class="topbar-nav-link {% if 'entrees' in request.resolver_match.url_name %}active{% endif %}">Entr&eacute;es</a>
+    <a href="{% url 'echeances_liste' %}" class="topbar-nav-link {% if 'echeances' in request.resolver_match.url_name %}active{% endif %}">&Eacute;ch&eacute;ances</a>
+    <a href="{% url 'utilisateurs_liste' %}" class="topbar-nav-link {% if 'utilisateurs' in request.resolver_match.url_name %}active{% endif %}">Utilisateurs</a>
+    <a href="{% url 'configuration' %}" class="topbar-nav-link {% if request.resolver_match.url_name == 'configuration' %}active{% endif %}">Param&egrave;tres</a>
+  </nav>
+
+  <div class="topbar-right">
+    <button class="btn-theme tooltip" data-tip="Changer de th&egrave;me" onclick="toggleTheme()" aria-label="Theme">
+      <svg class="icon-moon" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+      <svg class="icon-sun" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="display:none"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/></svg>
+    </button>
+    <div x-data="{ open: false }" class="dropdown">
+      <div class="topbar-user" @click="open=!open" @click.outside="open=false">
+        <div class="topbar-user-avatar">{{ user.initiales }}</div>
+        <div>
+          <div class="topbar-user-name">{{ user.get_full_name|default:user.username }}</div>
+          <div class="topbar-user-role">Administrateur &middot; connect&eacute;</div>
+        </div>
+        <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+      </div>
+      <div x-show="open" class="dropdown-menu">
+        <a href="{% url 'configuration' %}" class="dropdown-item">
+          <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 010 14.14"/><path d="M4.93 4.93a10 10 0 000 14.14"/></svg>
+          Param&egrave;tres
+        </a>
+        <div class="dropdown-divider"></div>
+        <a href="{% url 'deconnexion' %}" class="dropdown-item dropdown-item--danger">
+          <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          D&eacute;connexion
+        </a>
+      </div>
+    </div>
+  </div>
+</header>
+<div class="subbar">
+  <span class="subbar-left">Gestion r&eacute;serv&eacute;e &agrave; l'administration</span>
+  <span class="subbar-right">{{ "now"|date:"l d F Y" }}</span>
+</div>
+
+{% elif user.is_authenticated %}
+<!-- ═══ TOPBAR VENDEUR ═══ -->
+<header class="topbar">
+  <button class="topbar-hamburger" onclick="toggleMobileNav('topbar-nav-vendeur')" aria-label="Menu" id="hamburger-vendeur">
+    <span></span><span></span><span></span>
+  </button>
+
+  <a href="{% url 'nouvelle_vente' %}" class="topbar-brand">
+    <div class="topbar-brand-icon">
+      {% if config_entreprise and config_entreprise.logo %}
+      <img src="{{ config_entreprise.logo.url }}" alt="">
+      {% else %}
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="12 2 19 12 14 12 18 19 6 19 10 12 5 12 12 2" />
+        <line x1="12" y1="19" x2="12" y2="22" />
+      </svg>
+      {% endif %}
+    </div>
+    <div class="topbar-brand-text">
+      <div class="topbar-brand-name">{% if config_entreprise %}{{ config_entreprise.nom|upper }}{% else %}LA SCIERIE{% endif %}</div>
+      <div class="topbar-brand-sub">Atelier de gestion</div>
+    </div>
+  </a>
+
+  <nav class="topbar-nav" id="topbar-nav-vendeur">
+    <a href="{% url 'nouvelle_vente' %}" class="topbar-nav-link {% if request.resolver_match.url_name == 'nouvelle_vente' %}active{% endif %}">Vente</a>
+    <a href="{% url 'historique_ventes' %}" class="topbar-nav-link {% if request.resolver_match.url_name == 'historique_ventes' %}active{% endif %}">Mes ventes</a>
+    <a href="{% url 'depenses_liste' %}" class="topbar-nav-link {% if 'depenses' in request.resolver_match.url_name %}active{% endif %}">D&eacute;penses</a>
+    <a href="{% url 'entrees_liste' %}" class="topbar-nav-link {% if 'entrees' in request.resolver_match.url_name %}active{% endif %}">Entr&eacute;es</a>
+  </nav>
+
+  <div class="topbar-right">
+    <button class="btn-theme tooltip" data-tip="Changer de th&egrave;me" onclick="toggleTheme()" aria-label="Theme">
+      <svg class="icon-moon" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+      <svg class="icon-sun" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="display:none"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/></svg>
+    </button>
+    <div x-data="{ open: false }" class="dropdown">
+      <div class="topbar-user" @click="open=!open" @click.outside="open=false">
+        <div class="topbar-user-avatar">{{ user.initiales }}</div>
+        <div>
+          <div class="topbar-user-name">{{ user.get_full_name|default:user.username }}</div>
+          <div class="topbar-user-role">Espace vendeur</div>
+        </div>
+      </div>
+      <div x-show="open" class="dropdown-menu">
+        <a href="{% url 'historique_ventes' %}" class="dropdown-item">Mes ventes</a>
+        <a href="{% url 'depenses_liste' %}" class="dropdown-item">Mes d&eacute;penses</a>
+        <div class="dropdown-divider"></div>
+        <a href="{% url 'deconnexion' %}" class="dropdown-item dropdown-item--danger">D&eacute;connexion</a>
+      </div>
+    </div>
+  </div>
+</header>
+<div class="subbar">
+  <span class="subbar-left">
+    <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="display:inline;vertical-align:middle;margin-right:5px;"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+    Espace r&eacute;serv&eacute; au vendeur &mdash; {{ user.get_full_name|default:user.username }}
+  </span>
+  <span class="subbar-right">{{ "now"|date:"l d F Y" }}</span>
+</div>
+{% endif %}
+
+<!-- Messages Django & Dynamic Toasts Container -->
+<div class="toast-stack" id="toast-stack">
+{% if messages %}
+{% for message in messages %}
+<div x-data="{ show: true }" x-show="show" x-init="setTimeout(()=>show=false,4000)"
+  class="toast toast--{% if message.tags == 'error' %}error{% elif message.tags == 'warning' %}warning{% else %}success{% endif %}">
+  <span class="toast-text">{{ message }}</span>
+  <button class="toast-close" @click="show=false">
+    <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+  </button>
+</div>
+{% endfor %}
+{% endif %}
+</div>
+
+<!-- CONTENU -->
+<div class="page-shell page-shell--with-subbar {% block extra_shell_class %}{% endblock %}">
+  {% block content %}{% endblock %}
+</div>
+
+<!-- FOOTER -->
+<footer class="footer">
+  <span>
+    {% if config_entreprise %}
+    <strong>{{ config_entreprise.nom }}</strong>
+    {% if config_entreprise.id_national %} &middot; ID Nat. {{ config_entreprise.id_national }}{% endif %}
+    {% if config_entreprise.rccm %} &middot; RCCM {{ config_entreprise.rccm }}{% endif %}
+    {% else %}
+    LA SCIERIE &middot; Atelier de gestion
+    {% endif %}
+  </span>
+  <span>
+    {% if user.is_authenticated and user.est_admin %}
+    Espace administrateur
+    {% elif user.is_authenticated %}
+    Espace vendeur
+    {% endif %}
+  </span>
+</footer>
+
+<script src="{% static 'js/htmx.min.js' %}"></script>
+<script defer src="{% static 'js/alpine.min.js' %}"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="{% static 'js/app.js' %}"></script>
+<script>
+// Remplacement universel de window.alert par les vrais messages flash / toasts
+window.alert = function(msg) {
+  if (typeof showToast === 'function') {
+    showToast(msg, 'warning');
+  } else {
+    console.warn(msg);
+  }
+};
+function toggleTheme() {
+  var isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  document.documentElement.setAttribute('data-theme', isDark ? '' : 'dark');
+  localStorage.setItem('sc-theme', isDark ? 'light' : 'dark');
+  _updateThemeIcons();
+}
+function _updateThemeIcons() {
+  var isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  document.querySelectorAll('.icon-sun').forEach(function(el){ el.style.display = isDark ? '' : 'none'; });
+  document.querySelectorAll('.icon-moon').forEach(function(el){ el.style.display = isDark ? 'none' : ''; });
+}
+_updateThemeIcons();
+</script>
+{% block extra_js %}{% endblock %}
+<script>
+function toggleMobileNav(navId) {
+  var nav = document.getElementById(navId);
+  if (!nav) return;
+  nav.classList.toggle('is-open');
+}
+
+// Gestionnaire universel et infaillible des modales
+window.openModal = function(id) {
+  var el = typeof id === 'string' ? document.getElementById(id) : id;
+  if (!el) return;
+  el.classList.remove('hidden');
+  el.classList.add('is-open');
+  el.setAttribute('data-open', 'true');
+  el.style.display = 'flex';
+};
+
+window.closeModal = function(id) {
+  var el = typeof id === 'string' ? document.getElementById(id) : id;
+  if (!el) return;
+  el.classList.add('hidden');
+  el.classList.remove('is-open');
+  el.removeAttribute('data-open');
+  el.style.display = 'none';
+};
+
+// Fermeture des modales au clic sur le fond semi-transparent
+document.addEventListener('click', function(e) {
+  if (e.target && e.target.classList && e.target.classList.contains('modal-overlay')) {
+    window.closeModal(e.target);
+  }
+});
+
+// Fermeture des modales à l'appui sur Escape
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') {
+    document.querySelectorAll('.modal-overlay.is-open, .modal-overlay:not(.hidden)').forEach(function(m) {
+      window.closeModal(m);
+    });
+  }
+});
+
+// Fermer le menu en cliquant ailleurs
+document.addEventListener('click', function(e) {
+  ['topbar-nav-admin','topbar-nav-vendeur'].forEach(function(id) {
+    var nav = document.getElementById(id);
+    if (nav && nav.classList.contains('is-open')) {
+      if (!nav.contains(e.target) && !e.target.closest('.topbar-hamburger')) {
+        nav.classList.remove('is-open');
+      }
+    }
+  });
+});
+</script>
+
+<!-- ════ MODAL DE CONFIRMATION UNIVERSEL ════ -->
+<div id="sc-confirm-modal" class="modal-overlay hidden" style="display:none;z-index:99999;">
+  <div class="modal modal--sm" style="max-width:420px;">
+    <div class="modal-header">
+      <div class="modal-title" id="sc-confirm-title" style="display:flex;align-items:center;gap:8px;color:var(--txt);font-weight:700;">
+        <svg id="sc-confirm-icon" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="color:var(--red-600);flex-shrink:0;">
+          <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+        </svg>
+        <span id="sc-confirm-title-text">Confirmation requise</span>
+      </div>
+      <button class="modal-close" onclick="closeConfirmModal()">
+        <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <p id="sc-confirm-message" style="font-size:.88rem;color:var(--txt-2);line-height:1.5;">Voulez-vous vraiment effectuer cette action ?</p>
+    </div>
+    <div class="modal-footer" style="display:flex;justify-content:flex-end;gap:10px;">
+      <button type="button" class="btn btn--secondary" onclick="closeConfirmModal()" id="sc-confirm-cancel-btn">Annuler</button>
+      <button type="button" class="btn btn--danger" id="sc-confirm-action-btn">Confirmer</button>
+    </div>
+  </div>
+</div>
+
+<script>
+var _scConfirmCallback = null;
+
+function scConfirm(opts, callback) {
+  if (typeof opts === 'string') {
+    opts = { message: opts };
+  }
+  opts = opts || {};
+  if (callback && typeof callback === 'function') {
+    opts.onConfirm = callback;
+  }
+  
+  var title = opts.title || 'Confirmation requise';
+  var msg = opts.message || 'Voulez-vous vraiment effectuer cette action ?';
+  var btnText = opts.confirmText || 'Confirmer';
+  var isDanger = opts.danger !== false;
+
+  document.getElementById('sc-confirm-title-text').textContent = title;
+  document.getElementById('sc-confirm-message').innerHTML = msg;
+  
+  var actBtn = document.getElementById('sc-confirm-action-btn');
+  actBtn.textContent = btnText;
+  actBtn.className = 'btn ' + (isDanger ? 'btn--danger' : 'btn--primary');
+  
+  _scConfirmCallback = opts.onConfirm || null;
+  window.openModal('sc-confirm-modal');
+}
+
+function closeConfirmModal() {
+  window.closeModal('sc-confirm-modal');
+  _scConfirmCallback = null;
+}
+
+document.getElementById('sc-confirm-action-btn').addEventListener('click', function() {
+  var cb = _scConfirmCallback;
+  closeConfirmModal();
+  if (cb) cb();
+});
+
+// Intercepteur global data-confirm
+document.addEventListener('click', function(e) {
+  var target = e.target.closest('[data-confirm]');
+  if (!target) return;
+  e.preventDefault();
+  e.stopPropagation();
+
+  var msg = target.getAttribute('data-confirm');
+  var title = target.getAttribute('data-confirm-title') || 'Confirmation';
+  var btnText = target.getAttribute('data-confirm-btn') || 'Confirmer';
+
+  scConfirm({
+    title: title,
+    message: msg,
+    confirmText: btnText,
+    danger: true,
+    onConfirm: function() {
+      if (target.tagName === 'A') {
+        window.location.href = target.href;
+      } else {
+        var form = target.form || target.closest('form');
+        if (form) {
+          form.submit();
+        } else {
+          // Déclencher sans l'attribut pour éviter la boucle
+          target.removeAttribute('data-confirm');
+          target.click();
+          target.setAttribute('data-confirm', msg);
+        }
+      }
+    }
+  });
+});
+</script>
+</body>
+</html>

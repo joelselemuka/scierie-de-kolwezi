@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+{% block title %}Historique des ventes{% endblock %}
+{% block content %}
+<div class="page-content">
+
+<div class="page-header mb-4">
+  <div class="page-header-left">
+    <div class="breadcrumb"><a href="{% url 'dashboard_admin' %}">Administration</a><span class="breadcrumb-sep">&rsaquo;</span> Ventes</div>
+    <h1>Historique des ventes</h1>
+    <p>{{ ventes|length }} vente{{ ventes|length|pluralize }} — tous les statuts</p>
+  </div>
+</div>
+
+<div class="card">
+  <div class="filter-bar" id="histo-filters">
+    <div class="filter-group">
+      <label class="filter-label">Statut</label>
+      <select class="filter-control" name="statut"
+        hx-get="{% url 'historique_ventes' %}" hx-trigger="change"
+        hx-target="#histo-table" hx-include="#histo-filters">
+        <option value="">Tous</option>
+        <option value="validee" {% if filtre_statut == 'validee' %}selected{% endif %}>Validees</option>
+        <option value="brouillon" {% if filtre_statut == 'brouillon' %}selected{% endif %}>Brouillons</option>
+        <option value="annulee" {% if filtre_statut == 'annulee' %}selected{% endif %}>Annulees</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <label class="filter-label">Client</label>
+      <select class="filter-control" name="client"
+        hx-get="{% url 'historique_ventes' %}" hx-trigger="change"
+        hx-target="#histo-table" hx-include="#histo-filters">
+        <option value="">Tous les clients</option>
+        {% for c in clients %}<option value="{{ c.pk }}" {% if filtre_client == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.nom }}</option>{% endfor %}
+      </select>
+    </div>
+    {% if request.user.est_admin %}
+    <div class="filter-group">
+      <label class="filter-label">Vendeur</label>
+      <select class="filter-control" name="vendeur"
+        hx-get="{% url 'historique_ventes' %}" hx-trigger="change"
+        hx-target="#histo-table" hx-include="#histo-filters">
+        <option value="">Tous</option>
+        {% for v in vendeurs %}<option value="{{ v.pk }}" {% if filtre_vendeur == v.pk|stringformat:"s" %}selected{% endif %}>{{ v.get_full_name|default:v.username }}</option>{% endfor %}
+      </select>
+    </div>
+    {% endif %}
+    <div class="filter-group">
+      <label class="filter-label">Date</label>
+      <input type="date" class="filter-control" name="date" value="{{ filtre_date }}"
+        hx-get="{% url 'historique_ventes' %}" hx-trigger="change"
+        hx-target="#histo-table" hx-include="#histo-filters">
+    </div>
+  </div>
+  <div id="histo-table" class="table-wrap">
+    {% include 'ventes/partials/historique_table.html' %}
+  </div>
+</div>
+</div>
+{% endblock %}

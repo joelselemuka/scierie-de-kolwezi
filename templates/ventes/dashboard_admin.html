@@ -1,0 +1,223 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Vue globale{% endblock %}
+{% block content %}
+<div class="page-header mb-4">
+  <div class="page-header-left">
+    <div class="breadcrumb"><a href="#">Administration</a><span class="breadcrumb-sep">&rsaquo;</span> Vue globale</div>
+    <h1>Vue d'ensemble de la scierie</h1>
+    <p>Toute l'activit&eacute; &middot; Tous les vendeurs &middot; {{ date_debut|date:"d M" }} au {{ date_fin|date:"d M Y" }}</p>
+  </div>
+  <div>
+    <a href="{% url 'rapports_ventes' %}" class="btn btn-primary">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      Voir les rapports
+    </a>
+  </div>
+</div>
+
+<!-- KPIs -->
+<div class="kpi-grid mb-6">
+  <div class="kpi-card kpi-primary">
+    <div class="kpi-label">Montant total valid&eacute;</div>
+    <div class="kpi-value">{{ stats.ca_total|floatformat:0 }} FC</div>
+    <div class="kpi-sub">{{ stats.nb_ventes_validees }} ventes &middot; sans devise</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Ventes valid&eacute;es</div>
+    <div class="kpi-value">{{ stats.nb_ventes_validees }}</div>
+    <div class="kpi-sub">{{ stats.nb_total_ventes }} enregistrements, tous statuts</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Vendeurs actifs</div>
+    <div class="kpi-value">{{ stats.nb_vendeurs }}</div>
+    <div class="kpi-sub">{% for v in stats.vendeurs_actifs %}{{ v.get_full_name|default:v.username }}{% if not forloop.last %} &middot; {% endif %}{% endfor %}</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Montant moyen</div>
+    <div class="kpi-value">{{ stats.montant_moyen|floatformat:0 }} FC</div>
+    <div class="kpi-sub">{{ stats.ca_total|floatformat:0 }} FC &divide; {{ stats.nb_ventes_validees }} ventes</div>
+  </div>
+</div>
+
+<div class="layout-split">
+  <div>
+    <!-- Activite vendeurs -->
+    <div class="card mb-4">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Activit&eacute; des vendeurs</div>
+          <div class="card-subtitle">P&eacute;riode s&eacute;lectionn&eacute;e</div>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Vendeur</th>
+              <th class="text-right">Valid&eacute;es</th>
+              <th class="text-right">Montant valid&eacute;</th>
+              <th class="text-right">Brouillons</th>
+              <th class="text-right">Annul&eacute;es</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for v in stats.vendeurs_stats %}
+            <tr>
+              <td><span class="fw-600">{{ v.vendeur__first_name }} {{ v.vendeur__last_name }}</span></td>
+              <td class="text-right">{{ v.nb_validees }}</td>
+              <td class="text-right fw-700">{{ v.ca|floatformat:0 }} FC</td>
+              <td class="text-right text-gray">{{ v.nb_brouillons }}</td>
+              <td class="text-right text-gray">{{ v.nb_annulees }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5" class="text-gray text-center" style="padding:24px">Aucune donn&eacute;e</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Dernieres ventes -->
+    <div class="card mb-4">
+      <div class="card-header">
+        <div class="card-title">Derni&egrave;res ventes valid&eacute;es</div>
+        <a href="{% url 'historique_ventes' %}" class="btn btn-sm btn-secondary">Toutes les ventes &rarr;</a>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>R&eacute;f&eacute;rence</th>
+              <th>Client</th>
+              <th>Vendeur</th>
+              <th class="text-right">Montant</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for v in dernieres_ventes %}
+            <tr>
+              <td><a href="{% url 'detail_vente' v.pk %}" class="text-green fw-600 text-mono">{{ v.reference }}</a></td>
+              <td>{{ v.client.nom }}</td>
+              <td>{{ v.vendeur.get_full_name|default:v.vendeur.username }}</td>
+              <td class="text-right fw-700">{{ v.montant_total|floatformat:0 }} FC</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="4" class="text-gray text-center" style="padding:24px">Aucune vente</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Chart CA par jour -->
+    <div class="card mb-4">
+      <div class="card-header">
+        <div class="card-title">Evolution du chiffre d'affaires</div>
+        <span class="text-xs text-gray">{{ date_debut|date:"d M" }} &mdash; {{ date_fin|date:"d M Y" }}</span>
+      </div>
+      <div class="card-body">
+        <div class="chart-container">
+          <canvas id="chartCA"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Colonne droite -->
+  <div>
+    <!-- Montant par categorie -->
+    <div class="card mb-4">
+      <div class="card-header">
+        <div class="card-title">Montant par cat&eacute;gorie</div>
+        <span class="fw-700">Total&nbsp;: {{ stats.ca_total|floatformat:0 }} FC</span>
+      </div>
+      <div class="card-body">
+        {% for c in stats.ca_par_categorie %}
+        <div class="mb-3">
+          <div class="d-flex justify-between mb-1">
+            <span class="text-small fw-600">{{ c.label }}</span>
+            <span class="text-small fw-700">{{ c.total|floatformat:0 }} FC</span>
+          </div>
+          <div class="progress-bar-wrap">
+            <div class="progress-bar-fill" style="width:{{ c.pct }}%"></div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Chart donut -->
+    <div class="card mb-4">
+      <div class="card-header"><div class="card-title">R&eacute;partition cat&eacute;gories</div></div>
+      <div class="card-body">
+        <div class="chart-container-sm"><canvas id="chartCategories"></canvas></div>
+      </div>
+    </div>
+
+    <!-- Admin info -->
+    <div class="card">
+      <div class="card-body">
+        <div class="card-title mb-2">Administration</div>
+        <p class="text-small text-gray mb-3">{{ stats.nb_categories }} cat&eacute;gories de vente &middot; 3 profils tarifaires<br>{{ stats.nb_users }} comptes actifs, dont {{ stats.nb_admins }} administrateur(s)</p>
+        <div class="d-flex gap-2">
+          <a href="{% url 'catalogue_liste' %}" class="btn btn-sm btn-secondary">G&eacute;rer les tarifs</a>
+          <a href="{% url 'utilisateurs_liste' %}" class="btn btn-sm btn-secondary">Utilisateurs</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const chartCAData = {{ chart_ca_json|safe }};
+const chartCatData = {{ chart_cat_json|safe }};
+
+document.addEventListener('DOMContentLoaded', function() {
+  // Chart CA
+  const ctxCA = document.getElementById('chartCA');
+  if (ctxCA && chartCAData.labels) {
+    new Chart(ctxCA, {
+      type: 'bar',
+      data: {
+        labels: chartCAData.labels,
+        datasets: [{
+          label: 'CA (FCFA)',
+          data: chartCAData.values,
+          backgroundColor: 'rgba(50,99,72,.15)',
+          borderColor: '#326348',
+          borderWidth: 2,
+          borderRadius: 4,
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: { y: { beginAtZero: true, grid: { color: 'rgba(0,0,0,.04)' } }, x: { grid: { display: false } } }
+      }
+    });
+  }
+
+  // Chart categories
+  const ctxCat = document.getElementById('chartCategories');
+  if (ctxCat && chartCatData.labels) {
+    new Chart(ctxCat, {
+      type: 'doughnut',
+      data: {
+        labels: chartCatData.labels,
+        datasets: [{
+          data: chartCatData.values,
+          backgroundColor: ['#1f3d2e','#326348','#3d7a58','#4a9168','#6aad86','#9ecfb2'],
+          borderWidth: 0,
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { position: 'bottom', labels: { padding: 12, font: { size: 11 } } } },
+        cutout: '65%'
+      }
+    });
+  }
+});
+</script>
+{% endblock %}
