@@ -20,4 +20,7 @@ staticfiles/
 .DS_Store
 Thumbs.db
 *.log
+*.bak
 scratch/
+hhh.md
+todo.md
