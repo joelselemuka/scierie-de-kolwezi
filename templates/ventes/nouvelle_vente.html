@@ -1,345 +1,251 @@
 {% extends 'base.html' %}
 {% load static %}
-{% block title %}Nouvelle vente — Caisse{% endblock %}
+{% block title %}Caisse &mdash; Faire une vente{% endblock %}
 
 {% block content %}
 <style>
-/* ════ Bandeau de confirmation & réimpression après vente ════ */
 .pos-sale-banner {
-  background: var(--surface-card, #ffffff);
-  border: 1px solid var(--border-color, #e2e8f0);
-  border-left: 5px solid #22c55e;
-  border-radius: var(--radius-lg, 12px);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 5px solid #10b981;
+  border-radius: 14px;
   padding: 14px 18px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 14px;
   flex-wrap: wrap;
-  box-shadow: 0 4px 14px rgba(0,0,0,0.05);
-  animation: posBannerSlide .25s ease-out;
+  box-shadow: var(--shadow-sm);
 }
-@keyframes posBannerSlide {
-  from { opacity: 0; transform: translateY(-8px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-.pos-sale-banner-info {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
+.pos-sale-banner-info { display: flex; align-items: center; gap: 12px; }
 .pos-sale-badge {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: #eafaf1;
-  color: #22c55e;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 18px;
-  font-weight: 800;
-  flex-shrink: 0;
+  width: 36px; height: 36px; border-radius: 50%;
+  background: var(--green-100); color: var(--green-600);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px; font-weight: 800; flex-shrink: 0;
 }
-[data-theme="dark"] .pos-sale-badge {
-  background: rgba(34, 197, 94, 0.15);
-  color: #4ade80;
-}
-.pos-sale-banner-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
+.pos-sale-banner-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 </style>
 
+<div class="page-content" x-data="posApp()" x-init="initData()" @keydown.escape.window="closeSheet()">
 
-<div class="page-content" x-data="posApp()" x-init="initData()">
-
-  <!-- Fil d'Ariane -->
-  <div class="breadcrumb mb-2">
-
-    <a href="{% url 'historique_ventes' %}">Mes ventes</a>
-    <span class="breadcrumb-sep">&rsaquo;</span>
-    <span>Nouvelle vente</span>
-  </div>
-
-  <!-- En-tête Nouvelle Vente -->
-  <div class="page-header mb-4">
-    <div class="page-header-main">
+  <!-- En-tête ultra-simple -->
+  <div class="pos-simple-header">
+    <div>
       <div class="flex items-center gap-3 flex-wrap">
-        <h1 class="page-title">Faire une vente</h1>
+        <h1 class="page-title">Caisse</h1>
         {% if cloture_aujourdhui %}
-        <span class="badge badge--green">Caisse ferm&eacute;e aujourd'hui</span>
+        <span class="badge badge--green">Journ&eacute;e ferm&eacute;e</span>
         {% else %}
-        <span class="badge badge--yellow">Caisse ouverte</span>
+        <span class="badge badge--yellow">Ouverte</span>
         {% endif %}
       </div>
       <p class="page-subtitle">1. Choisissez le client &rarr; 2. Touchez un bois &rarr; 3. Validez le ticket.</p>
     </div>
-    <div class="page-header-actions">
-      <button type="button" class="btn btn--secondary" onclick="openModal('modal-depenses')" @click="openDepensesModal()">
-        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
-        Noter une d&eacute;pense
+
+    <div class="flex items-center gap-2 flex-wrap">
+      <!-- Bouton compact ouvrant le Sheet Ma Journée (remplace les 4 gros blocs KPI + 2 boutons) -->
+      <button type="button" class="pos-day-pill" @click="openSheet('caisse', 'resume')">
+        <span class="status-dot"></span>
+        <div style="text-align:left;">
+          <div class="text-xs text-muted" style="line-height:1.1;">Ma journ&eacute;e</div>
+          <div class="font-800 text-sm font-tabular" x-text="formatMoney(soldeToday) + ' FC'">{{ solde_today|floatformat:0 }} FC</div>
+        </div>
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="color:var(--txt-3);"><polyline points="9 18 15 12 9 6"/></svg>
       </button>
-      <button type="button" class="btn btn--secondary" onclick="openModal('modal-entrees')" @click="openEntreesModal()">
-        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
-        Autre rentr&eacute;e
+
+      <button type="button" class="btn btn--secondary" @click="openSheet('caisse', 'depense')">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+        D&eacute;pense / Rentr&eacute;e
       </button>
+
       <a href="{% url 'cloture_journaliere' %}" class="btn btn--primary">
         <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
-        {% if cloture_aujourdhui %}Voir ma cl&ocirc;ture{% else %}Cl&ocirc;turer la journ&eacute;e{% endif %}
+        {% if cloture_aujourdhui %}Ma cl&ocirc;ture{% else %}Cl&ocirc;turer{% endif %}
       </a>
     </div>
   </div>
 
   {% if cloture_aujourdhui %}
-  <div class="banner-demo mb-4" style="border-left:4px solid #16a34a;">
-    <span class="banner-demo-icon" style="color:#16a34a;">
+  <div class="banner-demo mb-4" style="border-left:4px solid #10b981;">
+    <span class="banner-demo-icon" style="color:#10b981;">
       <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
     </span>
     <div class="flex-1">
-      <strong>Votre caisse d'aujourd'hui est d&eacute;j&agrave; cl&ocirc;tur&eacute;e.</strong>
-      Vous ne pouvez plus enregistrer de nouvelle vente aujourd'hui. Si vous devez continuer &agrave; vendre, demandez &agrave; l'administrateur de rouvrir la journ&eacute;e.
+      <strong>Votre caisse d'aujourd'hui est ferm&eacute;e.</strong>
+      Vous ne pouvez plus valider de nouvelle vente aujourd'hui. Demandez &agrave; l'administrateur pour rouvrir si besoin.
     </div>
-    <a href="{% url 'cloture_journaliere' %}" class="btn btn--primary btn--sm">Voir la fiche du jour</a>
+    <a href="{% url 'cloture_journaliere' %}" class="btn btn--primary btn--sm">Voir ma fiche</a>
   </div>
   {% endif %}
 
-  <!-- KPIs journaliers -->
-  <div class="kpi-grid kpi-grid--4 mb-4">
-    <div class="kpi-card kpi-card--accent">
-      <div class="kpi-head">
-        <div class="kpi-label">Ventes du jour</div>
-        <span class="kpi-icon-badge" aria-hidden="true">
-          <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 002 1.61h9.72a2 2 0 002-1.61L23 6H6"/></svg>
-        </span>
-      </div>
-      <div class="kpi-value" id="kpi-ventes-today">{{ ventes_today_amount|floatformat:0 }} FC</div>
-      <div class="kpi-meta">{{ ventes_today_count }} vente{{ ventes_today_count|pluralize }} valid&eacute;e{{ ventes_today_count|pluralize }} &middot; hors panier</div>
-    </div>
-    <div class="kpi-card">
-      <div class="kpi-head">
-        <div class="kpi-label">Entr&eacute;es hors ventes</div>
-        <span class="kpi-icon-badge" aria-hidden="true">
-          <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
-        </span>
-      </div>
-      <div class="kpi-value text-green" id="kpi-entrees-value" x-text="formatMoney(entreesTodayAmount) + ' FC'">{{ entrees_today_amount|floatformat:0 }} FC</div>
-      <div class="kpi-meta">Entr&eacute;es directes valid&eacute;es</div>
-    </div>
-    <div class="kpi-card">
-      <div class="kpi-head">
-        <div class="kpi-label">D&eacute;penses</div>
-        <span class="kpi-icon-badge" aria-hidden="true">
-          <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>
-        </span>
-      </div>
-      <div class="kpi-value" id="kpi-depenses-value">{{ depenses_today_amount|floatformat:0 }} FC</div>
-      <div class="kpi-meta">D&eacute;penses approuv&eacute;es du jour</div>
-    </div>
-    <div class="kpi-card">
-      <div class="kpi-head">
-        <div class="kpi-label">Solde</div>
-        <span class="kpi-icon-badge" aria-hidden="true">
-          <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
-        </span>
-      </div>
-      <div class="kpi-value font-700" id="kpi-solde-value" x-text="formatMoney(soldeToday) + ' FC'">{{ solde_today|floatformat:0 }} FC</div>
-      <div class="kpi-meta">Ventes + entr&eacute;es &minus; d&eacute;penses</div>
-    </div>
-  </div>
-
-  <!-- Bandeau de confirmation & réimpression après vente -->
+  <!-- Bandeau confirmation après vente -->
   <div x-show="lastVente" x-cloak class="pos-sale-banner mb-4">
     <div class="pos-sale-banner-info">
       <div class="pos-sale-badge">&check;</div>
       <div>
         <div class="font-700 text-sm">
-          Vente <span class="text-green font-800" x-text="lastVente?.reference"></span> valid&eacute;e avec succ&egrave;s !
+          Vente <span class="text-green font-800" x-text="lastVente?.reference"></span> enregistr&eacute;e !
         </div>
         <div class="text-xs text-muted">
-          Total : <strong class="text-green font-700" x-text="formatMoney(lastVente?.montant_total) + ' FC'"></strong> &middot; Sortie de stock effectu&eacute;e &middot; Pr&ecirc;t pour la prochaine vente
+          Total : <strong class="text-green font-700" x-text="formatMoney(lastVente?.montant_total) + ' FC'"></strong>
         </div>
       </div>
     </div>
     <div class="pos-sale-banner-actions">
       <button type="button" class="btn btn--primary btn--sm" @click="imprimerTicket()">
-        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 01-2-2V7a2 2 0 012-2h16a2 2 0 012 2v9a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
-        R&eacute;imprimer le ticket
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+        R&eacute;imprimer
       </button>
-      <a :href="lastVente?.ticket_url" target="_blank" class="btn btn--secondary btn--sm">
-        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-        Ouvrir la facture
-      </a>
-      <button type="button" class="btn btn--secondary btn--sm" @click="lastVente = null" title="Fermer ce message">&times;</button>
+      <a :href="lastVente?.ticket_url" target="_blank" class="btn btn--secondary btn--sm">Voir le re&ccedil;u</a>
+      <button type="button" class="btn btn--ghost btn--sm" @click="lastVente = null" aria-label="Fermer">&times;</button>
     </div>
   </div>
 
+  <!-- ═══ GRILLE PRINCIPALE ÉPURÉE ═══ -->
   <div class="pos-grid">
 
+    <!-- COLONNE GAUCHE : 1. Client + 2. Bois -->
     <div class="pos-left-col">
 
-      <!-- BLOC CLIENT (Étape 1) -->
-      <div class="card mb-4 p-4">
-        <div class="flex items-center justify-between mb-2">
-          <div class="flex items-center gap-2">
-            <span class="step-number step-number--active">1</span>
-            <span class="font-700 text-sm">Pour quel client ?</span>
-            <template x-if="client">
-              <span class="badge badge--green" x-text="'Tarif ' + getProfilLabel()"></span>
-            </template>
+      <!-- Étape 1 : Bouton Client ouvrant le Client Sheet -->
+      <button type="button"
+              class="pos-client-trigger"
+              :class="client ? 'pos-client-trigger--selected' : ''"
+              @click="openSheet('client')">
+        <div class="flex items-center gap-3" style="min-width:0;">
+          <div class="pos-client-avatar" x-text="client ? getClientInitials() : '1'">1</div>
+          <div style="min-width:0;">
+            <div class="text-xs text-muted font-600">
+              <span x-show="!client">&Eacute;tape 1 &middot; Client</span>
+              <span x-show="client" class="text-green">Client s&eacute;lectionn&eacute;</span>
+            </div>
+            <div class="font-800 text-base" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"
+                 x-text="client ? getClientName() : 'Toucher ici pour choisir le client'"></div>
           </div>
-          <button type="button" class="btn btn--sm btn--secondary" onclick="openModal('modal-client')" @click="openClientModal()">
-            <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
-            Nouveau client
-          </button>
         </div>
-        <div class="pos-client-search">
-          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-          <input type="search" x-model="clientSearch" aria-label="Rechercher un client" class="form-control" placeholder="Tapez le nom du client...">
+        <div class="flex items-center gap-2" style="flex-shrink:0;">
+          <template x-if="client">
+            <span class="badge badge--green" x-text="'Tarif ' + getProfilLabel()"></span>
+          </template>
+          <span class="btn btn--secondary btn--sm" x-text="client ? 'Changer' : 'Choisir'">Choisir</span>
         </div>
-        <div class="form-group mb-0">
-          <select x-model="client" @change="onClientSelect()" class="form-control" id="select-client" aria-label="Choisir le client">
-            <option value="">-- Choisir le client --</option>
-            <template x-for="c in filteredClients()" :key="c.pk">
-              <option :value="c.pk" :data-profil="c.profil" x-text="c.label"></option>
-            </template>
-          </select>
-        </div>
-      </div>
+      </button>
 
-      <!-- BLOC 2 : Sélection de catégorie de bois -->
-      <div class="card">
-        <div class="card-header">
+      <!-- Étape 2 : Grille des 6 catégories de bois -->
+      <div class="card p-4">
+        <div class="flex items-center justify-between mb-3">
           <div class="flex items-center gap-2">
             <span class="step-number step-number--active">2</span>
             <div>
-              <div class="card-title">Quel bois voulez-vous vendre ?</div>
-              <div class="text-xs text-muted mt-0.5">Touchez une image ci-dessous pour mettre la quantit&eacute; et le prix.</div>
+              <div class="font-800 text-base">Toucher un bois &agrave; vendre</div>
+              <div class="text-xs text-muted">Une fiche s'ouvre sur le c&ocirc;t&eacute; pour mettre la quantit&eacute;</div>
             </div>
           </div>
         </div>
-        <div class="card-body">
-          <div class="cat-grid">
 
-            <!-- 1. Dimensions fixes -->
-            <div class="cat-card" :class="showItemModal && activeCat === 'dimension_fixe' ? 'is-active' : ''" @click="selectCategory('dimension_fixe')">
-              <div class="cat-card-check">&check;</div>
-              <div class="cat-card-icon">
-                <svg width="48" height="40" viewBox="0 0 128 108" fill="none">
-                  <path d="M12 70L52 35H112L72 70H12Z" fill="#F5F1E7" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#183F32"/>
-                  <path d="M72 70L112 35V52L72 87V70Z" fill="#E5D7BF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#183F32"/>
-                  <path d="M12 70H72V87H12V70Z" fill="#E5D7BF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#183F32"/>
-                  <path d="M25 64L48 45M55 64L80 45" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke="#B66E43"/>
-                  <path d="M22 79H62" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" stroke="#B66E43"/>
-                </svg>
-              </div>
-              <div class="cat-card-name">Dimensions fixes</div>
-              <div class="cat-card-desc">&Agrave; la pi&egrave;ce &middot; 4&times;8, 5&times;5, 2&times;20, 2&times;15</div>
+        <div class="pos-cat-grid">
+          <!-- 1. Dimensions fixes -->
+          <button type="button" class="pos-cat-tile" @click="selectCategory('dimension_fixe')">
+            <div class="pos-cat-tile-top">
+              <svg width="46" height="38" viewBox="0 0 128 108" fill="none">
+                <path d="M12 70L52 35H112L72 70H12Z" fill="#F5F1E7" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#0F3D33"/>
+                <path d="M72 70L112 35V52L72 87V70Z" fill="#E5D7BF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#0F3D33"/>
+                <path d="M12 70H72V87H12V70Z" fill="#E5D7BF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#0F3D33"/>
+                <path d="M25 64L48 45M55 64L80 45" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke="#C26D2D"/>
+                <path d="M22 79H62" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" stroke="#C26D2D"/>
+              </svg>
+              <span class="badge badge--gray">Pi&egrave;ce</span>
             </div>
+            <div class="pos-cat-tile-title">Dimensions fixes</div>
+            <div class="pos-cat-tile-sub">4&times;8, 5&times;5, 2&times;20, 2&times;15</div>
+          </button>
 
-            <!-- 2. Voluges -->
-            <div class="cat-card" :class="showItemModal && activeCat === 'voluges' ? 'is-active' : ''" @click="selectCategory('voluges')">
-              <div class="cat-card-check">&check;</div>
-              <div class="cat-card-icon">
-                <svg width="48" height="40" viewBox="0 0 128 108" fill="none">
-                  <path d="M18 66L61 29H76L33 66H18ZM33 66L76 29V39L33 76H18V66M48 81L91 44H108L65 81H48ZM65 81L108 44V54L65 91H48V81" fill="#E5D7BF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#183F32"/>
-                  <path d="M30 61L62 34M61 75L92 49" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke="#B66E43"/>
-                </svg>
-              </div>
-              <div class="cat-card-name">Voluges</div>
-              <div class="cat-card-desc">&Agrave; la charge &middot; prix variable</div>
+          <!-- 2. Voluges -->
+          <button type="button" class="pos-cat-tile" @click="selectCategory('voluges')">
+            <div class="pos-cat-tile-top">
+              <svg width="46" height="38" viewBox="0 0 128 108" fill="none">
+                <path d="M18 66L61 29H76L33 66H18ZM33 66L76 29V39L33 76H18V66M48 81L91 44H108L65 81H48ZM65 81L108 44V54L65 91H48V81" fill="#E5D7BF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#0F3D33"/>
+                <path d="M30 61L62 34M61 75L92 49" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke="#C26D2D"/>
+              </svg>
+              <span class="badge badge--gray">Charge</span>
             </div>
+            <div class="pos-cat-tile-title">Voluges</div>
+            <div class="pos-cat-tile-sub">Prix selon la charge</div>
+          </button>
 
-            <!-- 3. Déchets -->
-            <div class="cat-card" :class="showItemModal && activeCat === 'dechets' ? 'is-active' : ''" @click="selectCategory('dechets')">
-              <div class="cat-card-check">&check;</div>
-              <div class="cat-card-icon">
-                <svg width="48" height="40" viewBox="0 0 128 108" fill="none">
-                  <path d="M18 66L39 50L53 59L46 78L28 81L18 66ZM65 36L78 23L99 38L85 51L65 36ZM67 70L86 59L109 76L91 91L71 85L67 70Z" fill="#E5D7BF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#183F32"/>
-                  <path d="M30 66L43 60M77 37L85 40M78 76L91 79M30 34L37 27M53 91L57 86M106 56L111 50" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" stroke="#B66E43"/>
-                </svg>
-              </div>
-              <div class="cat-card-name">D&eacute;chets</div>
-              <div class="cat-card-desc">&Agrave; la charge &middot; prix variable</div>
+          <!-- 3. Déchets -->
+          <button type="button" class="pos-cat-tile" @click="selectCategory('dechets')">
+            <div class="pos-cat-tile-top">
+              <svg width="46" height="38" viewBox="0 0 128 108" fill="none">
+                <path d="M18 66L39 50L53 59L46 78L28 81L18 66ZM65 36L78 23L99 38L85 51L65 36ZM67 70L86 59L109 76L91 91L71 85L67 70Z" fill="#E5D7BF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#0F3D33"/>
+                <path d="M30 66L43 60M77 37L85 40M78 76L91 79M30 34L37 27M53 91L57 86M106 56L111 50" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" stroke="#C26D2D"/>
+              </svg>
+              <span class="badge badge--gray">Charge</span>
             </div>
+            <div class="pos-cat-tile-title">D&eacute;chets</div>
+            <div class="pos-cat-tile-sub">Prix selon la charge</div>
+          </button>
 
-            <!-- 4. Deuxième -->
-            <div class="cat-card" :class="showItemModal && activeCat === 'deuxieme' ? 'is-active' : ''" @click="selectCategory('deuxieme')">
-              <div class="cat-card-check">&check;</div>
-              <div class="cat-card-icon">
-                <svg width="48" height="40" viewBox="0 0 128 108" fill="none">
-                  <path d="M16 62L54 38H108L70 62H16Z" fill="#F5F1E7" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#183F32"/>
-                  <path d="M70 62L108 38V55L70 79V62Z" fill="#E5D7BF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#183F32"/>
-                  <path d="M16 62H70V79H16V62Z" fill="#E5D7BF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#183F32"/>
-                  <path d="M28 57L49 43M57 56L79 42" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" stroke="#B66E43"/>
-                  <path d="M23 74C36.3333 67.3333 49.6667 67.3333 63 74" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" stroke="#B66E43"/>
-                  <path d="M57 48C64.3333 39.3333 71.3333 37.3333 78 42C82.6667 46.6667 79.6667 51 69 55C62.3333 56.3333 58.3333 54 57 48ZM65 48C68.3333 44.6667 71.3333 44 74 46C74.6667 48 73 49.3333 69 50L65 48Z" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke="#B66E43"/>
-                  <path d="M34 66L40 70L35 74L43 78" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke="#B66E43"/>
-                </svg>
-              </div>
-              <div class="cat-card-name">Deuxi&egrave;me</div>
-              <div class="cat-card-desc">&Agrave; la pi&egrave;ce &middot; selon qualit&eacute; et client</div>
+          <!-- 4. Deuxième -->
+          <button type="button" class="pos-cat-tile" @click="selectCategory('deuxieme')">
+            <div class="pos-cat-tile-top">
+              <svg width="46" height="38" viewBox="0 0 128 108" fill="none">
+                <path d="M16 62L54 38H108L70 62H16Z" fill="#F5F1E7" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#0F3D33"/>
+                <path d="M70 62L108 38V55L70 79V62Z" fill="#E5D7BF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#0F3D33"/>
+                <path d="M16 62H70V79H16V62Z" fill="#E5D7BF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#0F3D33"/>
+                <path d="M28 57L49 43M57 56L79 42" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" stroke="#C26D2D"/>
+              </svg>
+              <span class="badge badge--gray">Pi&egrave;ce</span>
             </div>
+            <div class="pos-cat-tile-title">Deuxi&egrave;me</div>
+            <div class="pos-cat-tile-sub">Selon qualit&eacute; et client</div>
+          </button>
 
-            <!-- 5. Relaves -->
-            <div class="cat-card" :class="showItemModal && activeCat === 'relaves' ? 'is-active' : ''" @click="selectCategory('relaves')">
-              <div class="cat-card-check">&check;</div>
-              <div class="cat-card-icon">
-                <svg width="48" height="40" viewBox="0 0 128 108" fill="none">
-                  <path d="M18 67C21.3333 59.6667 27.6667 55.6667 37 55L67 30C73 30.6667 78.3333 29.3333 83 26C90.3333 29.3333 99 29.6667 109 27L106 47L68 83C62.6667 85 56.6667 84.3333 50 81C40 84.3333 29.3333 84 18 80V67Z" fill="#E5D7BF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#183F32"/>
-                  <path d="M18 67C28 68.3333 37.3333 67.6667 46 65C54 67 61 65.6667 67 61M67 61L109 27M67 61L68 83" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#183F32"/>
-                  <path d="M41 60C51 56.6667 60.3333 51.3333 69 44M64 56L88 35" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke="#B66E43"/>
-                </svg>
-              </div>
-              <div class="cat-card-name">Relaves</div>
-              <div class="cat-card-desc">&Agrave; la charge &middot; selon le client</div>
+          <!-- 5. Relaves -->
+          <button type="button" class="pos-cat-tile" @click="selectCategory('relaves')">
+            <div class="pos-cat-tile-top">
+              <svg width="46" height="38" viewBox="0 0 128 108" fill="none">
+                <path d="M18 67C21.3333 59.6667 27.6667 55.6667 37 55L67 30C73 30.6667 78.3333 29.3333 83 26C90.3333 29.3333 99 29.6667 109 27L106 47L68 83C62.6667 85 56.6667 84.3333 50 81C40 84.3333 29.3333 84 18 80V67Z" fill="#E5D7BF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#0F3D33"/>
+                <path d="M41 60C51 56.6667 60.3333 51.3333 69 44M64 56L88 35" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke="#C26D2D"/>
+              </svg>
+              <span class="badge badge--gray">Charge</span>
             </div>
+            <div class="pos-cat-tile-title">Relaves</div>
+            <div class="pos-cat-tile-sub">Prix selon le client</div>
+          </button>
 
-            <!-- 6. Commandes spéciales -->
-            <div class="cat-card" :class="showItemModal && activeCat === 'special' ? 'is-active' : ''" @click="selectCategory('special')">
-              <div class="cat-card-check">&check;</div>
-              <div class="cat-card-icon">
-                <svg width="48" height="40" viewBox="0 0 128 108" fill="none">
-                  <path d="M14 63L48 42H98L64 63H14Z" fill="#F5F1E7" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#183F32"/>
-                  <path d="M64 63L98 42V58L64 79V63Z" fill="#E5D7BF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#183F32"/>
-                  <path d="M14 63H64V79H14V63Z" fill="#E5D7BF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#183F32"/>
-                  <path d="M26 58L43 47M51 57L69 46" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" stroke="#B66E43"/>
-                  <path d="M21 74C33 68 45 68 57 74" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" stroke="#B66E43"/>
-                  <circle cx="94" cy="76" r="15" fill="#183F32"/>
-                  <path d="M94 69V83M87 76H101" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#F5F1E7"/>
-                  <path d="M25 34L65 14M33 30L36 36M43 25L46 31M53 20L56 26M63 15L66 21" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#B66E43"/>
-                </svg>
-              </div>
-              <div class="cat-card-name">Commandes sp&eacute;ciales</div>
-              <div class="cat-card-desc">Prix selon les dimensions du client</div>
+          <!-- 6. Commandes spéciales -->
+          <button type="button" class="pos-cat-tile" @click="selectCategory('special')">
+            <div class="pos-cat-tile-top">
+              <svg width="46" height="38" viewBox="0 0 128 108" fill="none">
+                <path d="M14 63L48 42H98L64 63H14Z" fill="#F5F1E7" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#0F3D33"/>
+                <path d="M64 63L98 42V58L64 79V63Z" fill="#E5D7BF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#0F3D33"/>
+                <path d="M14 63H64V79H14V63Z" fill="#E5D7BF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#0F3D33"/>
+                <circle cx="94" cy="76" r="15" fill="#0F3D33"/>
+                <path d="M94 69V83M87 76H101" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#F5F1E7"/>
+              </svg>
+              <span class="badge badge--gray">Sur mesure</span>
             </div>
-
-          </div>
+            <div class="pos-cat-tile-title">Commande sp&eacute;ciale</div>
+            <div class="pos-cat-tile-sub">Dimensions sur demande</div>
+          </button>
         </div>
       </div>
 
     </div>
 
-    <!-- ═══ COLONNE DROITE (~42%) — PANIER DE VENTE ═══ -->
-    <div class="pos-right-col">
-
+    <!-- COLONNE DROITE (DESKTOP) : 3. Ticket du client -->
+    <div class="pos-right-col pos-right-col--desktop">
       <div class="cart-card">
-
-        <!-- En-tête du panier -->
         <div class="cart-header">
           <div class="cart-title">
-            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/>
-              <path d="M1 1h4l2.68 13.39a2 2 0 002 1.61h9.72a2 2 0 002-1.61L23 6H6"/>
-            </svg>
-            Panier de vente
+            <span class="step-number step-number--active">3</span>
+            Ticket du client
           </div>
           <span class="cart-badge" x-text="cart.length + ' article' + (cart.length > 1 ? 's' : '')">0 article</span>
         </div>
 
-        <!-- État vide du panier -->
         <div x-show="cart.length === 0" class="empty-state" style="padding:26px 12px;">
           <div class="empty-state-icon">
             <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
@@ -347,17 +253,16 @@
               <path d="M1 1h4l2.68 13.39a2 2 0 002 1.61h9.72a2 2 0 002-1.61L23 6H6"/>
             </svg>
           </div>
-          <div class="empty-state-title">Votre panier est vide</div>
-          <div class="empty-state-desc">Cliquez sur une cat&eacute;gorie de bois &agrave; gauche pour ajouter un article.</div>
+          <div class="empty-state-title">Aucun bois ajout&eacute;</div>
+          <div class="empty-state-desc">Touchez un bois &agrave; gauche pour le mettre sur le ticket.</div>
         </div>
 
-        <!-- Tableau des articles du panier -->
         <table class="cart-table" x-show="cart.length > 0" x-cloak>
           <thead>
             <tr>
-              <th>ARTICLE</th>
+              <th>BOIS</th>
               <th class="th-right">QT&Eacute;</th>
-              <th class="th-right">PRIX/U.</th>
+              <th class="th-right">PRIX</th>
               <th class="th-right">TOTAL</th>
               <th></th>
             </tr>
@@ -367,38 +272,41 @@
               <tr>
                 <td>
                   <div class="cart-item-name" x-text="item.nom"></div>
-                  <div class="cart-item-cat" x-text="item.cat_label + (item.detail ? ' &middot; ' + item.detail : '')"></div>
-                  <span class="cart-item-edit" @click="editItem(idx)">Modifier l'article</span>
+                  <div class="cart-item-cat" x-text="item.cat_label + (item.detail ? ' · ' + item.detail : '')"></div>
+                  <span class="cart-item-edit" @click="editItem(idx)">Modifier</span>
                 </td>
                 <td class="td-right">
-                  <div class="font-600" x-text="item.qte"></div>
+                  <div class="font-700 font-tabular" x-text="item.qte"></div>
                   <div class="text-xs text-muted" x-text="item.unite"></div>
                 </td>
-                <td class="td-right" x-text="formatMoney(item.prix)"></td>
-                <td class="td-right font-700" x-text="formatMoney(item.total)"></td>
+                <td class="td-right font-tabular" x-text="formatMoney(item.prix)"></td>
+                <td class="td-right font-700 font-tabular" x-text="formatMoney(item.total)"></td>
                 <td class="td-right">
-                  <button type="button" class="cart-item-remove" @click="removeItem(idx)" title="Retirer">
-                    &times;
-                  </button>
+                  <button type="button" class="cart-item-remove" @click="removeItem(idx)" aria-label="Retirer">&times;</button>
                 </td>
               </tr>
             </template>
           </tbody>
         </table>
 
-        <!-- Note de vente (facultatif) -->
-        <div class="form-group mb-4">
-          <label for="pos-sale-note" class="form-label">Note de vente (facultatif)</label>
-          <textarea id="pos-sale-note" x-model="note" class="form-control form-control--textarea" placeholder="Ajouter une pr&eacute;cision sur cette vente..."></textarea>
+        <!-- Note repliable (n'encombre pas la vue par défaut) -->
+        <div class="mb-3" x-data="{ showNote: false }">
+          <button type="button" class="btn btn--ghost btn--sm text-xs" @click="showNote = !showNote" style="padding-left:0;">
+            <span x-text="showNote ? '− Masquer la remarque' : '+ Ajouter une remarque (facultatif)'"></span>
+          </button>
+          <textarea x-show="showNote" x-cloak x-model="note" aria-label="Remarque sur la vente"
+                    class="form-control form-control--textarea mt-1"
+                    placeholder="Ex: Livraison prévue demain matin..."></textarea>
         </div>
 
-        <!-- Bloc Total Vert Forêt -->
         <div class="cart-total-box">
           <div class="cart-total-label">Total &agrave; payer</div>
           <div class="cart-total-amount" x-text="formatMoney(totalCart()) + ' FC'">0 FC</div>
-          <div class="cart-total-sub" x-text="cart.length + ' article' + (cart.length > 1 ? 's' : '') + ' dans le ticket'"></div>
+          <div class="cart-total-sub" x-text="cart.length + ' article' + (cart.length > 1 ? 's' : '') + ' sur le ticket'"></div>
 
-          <button type="button" class="cart-submit-btn" :disabled="cart.length === 0 || !client || isSubmitting || {% if cloture_aujourdhui %}true{% else %}false{% endif %}" @click="submitVente(false)">
+          <button type="button" class="cart-submit-btn"
+                  :disabled="cart.length === 0 || !client || isSubmitting || {% if cloture_aujourdhui %}true{% else %}false{% endif %}"
+                  @click="submitVente(false)">
             <template x-if="!isSubmitting">
               <span>&check; Valider et imprimer le re&ccedil;u &rarr;</span>
             </template>
@@ -407,199 +315,77 @@
             </template>
           </button>
 
-          <div x-show="cart.length === 0 || !client" class="text-xs mt-2" style="color:rgba(255,255,255,0.82);text-align:center;">
+          <div x-show="cart.length === 0 || !client" class="text-xs mt-2" style="color:rgba(255,255,255,0.85);text-align:center;">
             {% if cloture_aujourdhui %}
-            La caisse est ferm&eacute;e pour aujourd'hui.
+            Caisse ferm&eacute;e pour aujourd'hui.
             {% else %}
-            Pour valider : choisissez d'abord un client et ajoutez un bois.
+            <span x-show="!client && cart.length === 0">Choisissez un client et touchez un bois pour commencer.</span>
+            <span x-show="!client && cart.length > 0">Il manque juste le client (&Eacute;tape 1).</span>
+            <span x-show="client && cart.length === 0">Touchez un bois (&Eacute;tape 2) pour l'ajouter.</span>
             {% endif %}
           </div>
 
           <div class="cart-footer-actions">
-            <button type="button" class="cart-footer-btn" @click="submitVente(true)">
-              Mettre de c&ocirc;t&eacute;
-            </button>
-            <button type="button" class="cart-footer-btn cart-footer-btn--danger" @click="resetCart()">
-              Vider le ticket
-            </button>
+            <button type="button" class="cart-footer-btn" @click="submitVente(true)">Mettre de c&ocirc;t&eacute;</button>
+            <button type="button" class="cart-footer-btn cart-footer-btn--danger" @click="resetCart()">Vider</button>
           </div>
         </div>
+      </div>
+    </div>
 
-        <!-- Encadré d'aide simple -->
-        <div class="banner-demo mb-0" style="margin-bottom:0;">
-          <span class="banner-demo-icon">
-            <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
-          </span>
-          <span class="text-xs">
-            <strong>Avant d'encaisser :</strong> v&eacute;rifiez bien le nom du client et le total ci-dessus.
-          </span>
+  </div>
+
+  <!-- Barre flottante Ticket sur mobile/tablette -->
+  <div class="pos-mobile-cart-bar" @click="openSheet('cart')">
+    <div>
+      <div class="text-xs" style="opacity:0.8;" x-text="cart.length + ' article' + (cart.length > 1 ? 's' : '') + (client ? ' · ' + getClientName() : ' · Sans client')"></div>
+      <div class="font-800 text-lg font-tabular" x-text="formatMoney(totalCart()) + ' FC'">0 FC</div>
+    </div>
+    <span class="btn btn--sm" style="background:#ffffff;color:#0f3d33;font-weight:800;">
+      Voir le ticket &rarr;
+    </span>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════════
+       BACKDROP UNIVERSEL POUR TOUS LES SHEETS
+       ══════════════════════════════════════════════════════════════════ -->
+  <div class="sc-sheet-backdrop" :class="activeSheet ? 'is-open' : ''" @click="closeSheet()"></div>
+
+  <!-- ══════════════════════════════════════════════════════════════════
+       SHEET 1 : CHOISIR OU CRÉER UN CLIENT
+       ══════════════════════════════════════════════════════════════════ -->
+  <aside class="sc-sheet" :class="activeSheet === 'client' ? 'is-open' : ''" aria-label="Choisir un client">
+    <div class="sc-sheet-handle"></div>
+    <div class="sc-sheet-header">
+      <div>
+        <div class="sc-sheet-kicker">&Eacute;tape 1</div>
+        <div class="sc-sheet-title">Choisir le client</div>
+      </div>
+      <button type="button" class="modal-close" @click="closeSheet()" aria-label="Fermer">&times;</button>
+    </div>
+
+    <div class="sc-sheet-body">
+      <div class="flex items-center gap-2 mb-4">
+        <div class="pos-client-search flex-1 mb-0">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="search" x-model="clientSearch" class="form-control" placeholder="Rechercher par nom ou num&eacute;ro...">
         </div>
-
+        <button type="button" class="btn btn--primary" @click="showNewClientForm = !showNewClientForm">
+          <span x-text="showNewClientForm ? 'Annuler' : '+ Nouveau'"></span>
+        </button>
       </div>
 
-    </div>
-
-  </div>
-
-  <!-- ══════════════════════════════════════════════════════════════════
-       MODALE SAISIE DÉPENSES
-       ══════════════════════════════════════════════════════════════════ -->
-  <div id="modal-depenses" class="modal-overlay" x-show="showDepensesModal" x-cloak @click.self="closeDepensesModal()">
-    <div class="modal modal--lg">
-      <form method="POST" action="{% url 'depense_creer' %}">
+      <!-- Création rapide intégrée dans le sheet -->
+      <form x-show="showNewClientForm" x-cloak @submit.prevent="submitNouveauClient($event)" class="card-subtle mb-4">
         {% csrf_token %}
-        <div class="modal-header">
-          <div>
-            <div class="modal-meta">SAISIE VENDEUR &middot; {% now "d F Y" %}</div>
-            <div class="modal-title flex items-center gap-2">
-              D&eacute;penses
-              <span class="badge badge--yellow">Brouillon vendeur</span>
-            </div>
-          </div>
-          <button type="button" class="modal-close" onclick="closeModal('modal-depenses')" @click="closeDepensesModal()">&times;</button>
+        <div class="font-700 text-sm mb-3">Ajouter un nouveau client</div>
+        <div class="form-group mb-3">
+          <label class="form-label form-label--required">Nom du client / Entreprise</label>
+          <input type="text" name="nom" class="form-control" placeholder="Ex: Menuiserie Centrale" required>
         </div>
-
-        <div class="modal-body">
-          <!-- Lignes de dépenses dynamiques -->
-          <div class="flex-col gap-3 mb-4">
-            <template x-for="(d, i) in depensesLignes" :key="i">
-              <div class="grid gap-3 items-end" style="grid-template-columns: 2fr 1fr auto;">
-                <div class="form-group mb-0">
-                  <label class="form-label" x-show="i === 0">Motif libre *</label>
-                  <input type="text" name="motif[]" x-model="d.motif" class="form-control" placeholder="ex: Carburant du groupe &eacute;lectrog&egrave;ne" required>
-                </div>
-                <div class="form-group mb-0">
-                  <label class="form-label" x-show="i === 0">Montant *</label>
-                  <input type="number" step="any" min="0" name="montant[]" x-model.number="d.montant" class="form-control" placeholder="0.00" required>
-                </div>
-                <div class="form-group mb-0">
-                  <button type="button" class="btn btn--ghost btn--icon" @click="removeDepenseLigne(i)" x-show="depensesLignes.length > 1" title="Retirer">
-                    <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-                  </button>
-                </div>
-              </div>
-            </template>
-          </div>
-
-          <button type="button" class="btn btn--sm btn--secondary mb-4" @click="addDepenseLigne()">
-            <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
-            Ajouter une ligne
-          </button>
-
-          <!-- Total dépenses -->
-          <div class="flex items-center justify-between p-3 rounded bg-subtle" style="background:var(--surface-subtle);border-radius:10px;padding:16px;">
-            <div>
-              <div class="font-700">Total des d&eacute;penses</div>
-              <div class="text-xs text-muted" x-text="depensesLignes.length + ' ligne' + (depensesLignes.length > 1 ? 's' : '') + ' &middot; Sans devise'"></div>
-            </div>
-            <div class="kpi-value text-green" x-text="formatMoney(totalDepenses()) + ' FC'">0 FC</div>
-          </div>
-        </div>
-
-        <div class="modal-footer">
-          <button type="button" class="btn btn--secondary" onclick="closeModal('modal-depenses')" @click="closeDepensesModal()">Fermer et conserver</button>
-          <button type="submit" class="btn btn--primary">Valider les d&eacute;penses</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- ══════════════════════════════════════════════════════════════════
-       MODALE SAISIE ENTRÉES
-       ══════════════════════════════════════════════════════════════════ -->
-  <div id="modal-entrees" class="modal-overlay" x-show="showEntreesModal" x-cloak @click.self="closeEntreesModal()">
-    <div class="modal modal--lg">
-      <form @submit.prevent="submitEntrees($event)">
-        {% csrf_token %}
-        <div class="modal-header">
-          <div>
-            <div class="modal-meta">SAISIE VENDEUR &middot; {% now "d F Y" %}</div>
-            <div class="modal-title flex items-center gap-2">
-              Entr&eacute;es compl&eacute;mentaires
-              <span class="badge badge--green">Directement valid&eacute;e</span>
-            </div>
-          </div>
-          <button type="button" class="modal-close" onclick="closeModal('modal-entrees')" @click="closeEntreesModal()">&times;</button>
-        </div>
-
-        <div class="modal-body">
-          <!-- Lignes d'entrées dynamiques -->
-          <div class="flex-col gap-3 mb-4">
-            <template x-for="(e, i) in entreesLignes" :key="i">
-              <div class="p-3 mb-2 rounded" style="background:var(--surface-subtle);border:1px solid var(--border);border-radius:10px;padding:14px;">
-                <div class="flex items-center justify-between mb-2">
-                  <span class="text-xs font-600 text-muted" x-text="'Ligne #' + (i + 1)"></span>
-                  <button type="button" class="btn btn--ghost btn--sm text-red" @click="removeEntreeLigne(i)" x-show="entreesLignes.length > 1" title="Enlever cette ligne" style="color:var(--red-600);padding:2px 8px;font-size:12px;">
-                    &times; Enlever
-                  </button>
-                </div>
-                <div class="grid grid-2 gap-3 mb-2">
-                  <div class="form-group mb-0">
-                    <label class="form-label">Motif *</label>
-                    <select name="motif[]" x-model="e.motif" class="form-control" required>
-                      <option value="sciage">Sciage</option>
-                      <option value="vente_charges">Vente charges</option>
-                      <option value="locations">Locations</option>
-                      <option value="autres">Autres</option>
-                    </select>
-                  </div>
-                  <div class="form-group mb-0">
-                    <label class="form-label">Montant *</label>
-                    <input type="number" step="any" min="0" name="montant[]" x-model.number="e.montant" class="form-control" placeholder="0.00" required>
-                  </div>
-                </div>
-                <div class="form-group mb-0" x-show="e.motif === 'autres'">
-                  <label class="form-label">Pr&eacute;ciser le motif *</label>
-                  <input type="text" name="motif_detail[]" x-model="e.motif_detail" class="form-control" placeholder="ex: Remboursement d'une avance de transport">
-                </div>
-              </div>
-            </template>
-          </div>
-
-          <button type="button" class="btn btn--sm btn--secondary mb-4" @click="addEntreeLigne()">
-            <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
-            Ajouter une ligne
-          </button>
-
-          <!-- Total entrées -->
-          <div class="flex items-center justify-between p-3 rounded" style="background:var(--surface-subtle);border-radius:10px;padding:16px;">
-            <div>
-              <div class="font-700">Total des entr&eacute;es</div>
-              <div class="text-xs text-muted" x-text="entreesLignes.length + ' ligne' + (entreesLignes.length > 1 ? 's' : '') + ' &middot; Directement ajout&eacute;e au solde'"></div>
-            </div>
-            <div class="kpi-value text-green" x-text="formatMoney(totalEntrees()) + ' FC'">0 FC</div>
-          </div>
-        </div>
-
-        <div class="modal-footer">
-          <button type="button" class="btn btn--secondary" onclick="closeModal('modal-entrees')" @click="closeEntreesModal()">Fermer et conserver</button>
-          <button type="submit" class="btn btn--primary">Enregistrer les entr&eacute;es</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- ══════════════════════════════════════════════════════════════════
-       MODALE NOUVEAU CLIENT (HTMX / AJAX sans rechargement de page)
-       ══════════════════════════════════════════════════════════════════ -->
-  <div id="modal-client" class="modal-overlay" x-show="showClientModal" x-cloak @click.self="closeClientModal()">
-    <div class="modal">
-      <form @submit.prevent="submitNouveauClient($event)">
-        {% csrf_token %}
-        <div class="modal-header">
-          <div class="modal-title flex items-center gap-2">
-            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
-            Nouveau client
-          </div>
-          <button type="button" class="modal-close" onclick="closeModal('modal-client')" @click="closeClientModal()">&times;</button>
-        </div>
-        <div class="modal-body">
-          <div class="form-group">
-            <label class="form-label form-label--required">Nom du client / Entreprise *</label>
-            <input type="text" name="nom" class="form-control" placeholder="ex: Menuiserie Centrale" required>
-          </div>
-          <div class="form-group">
-            <label class="form-label">Profil tarifaire</label>
+        <div class="grid grid-2 gap-3 mb-3">
+          <div class="form-group mb-0">
+            <label class="form-label">Type de tarif</label>
             <select name="profil_tarifaire" class="form-control">
               <option value="detail">D&eacute;tail</option>
               <option value="fidele">Fid&egrave;le</option>
@@ -607,134 +393,294 @@
             </select>
           </div>
           <div class="form-group mb-0">
-            <label class="form-label">T&eacute;l&eacute;phone / Contact</label>
+            <label class="form-label">T&eacute;l&eacute;phone</label>
             <input type="text" name="telephone" class="form-control" placeholder="+243...">
           </div>
         </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn--secondary" onclick="closeModal('modal-client')" @click="closeClientModal()">Annuler</button>
-          <button type="submit" class="btn btn--primary">
-            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg>
-            Enregistrer et s&eacute;lectionner
-          </button>
-        </div>
+        <button type="submit" class="btn btn--primary btn-block">Enregistrer et choisir ce client</button>
       </form>
+
+      <!-- Liste simple cliquable des clients -->
+      <div class="pos-client-list">
+        <template x-for="c in filteredClients()" :key="c.pk">
+          <button type="button" class="pos-client-row"
+                  :class="String(client) === String(c.pk) ? 'is-selected' : ''"
+                  @click="pickClient(c)">
+            <div>
+              <div class="font-700 text-sm" x-text="c.nom"></div>
+              <div class="text-xs text-muted" x-text="c.tel || 'Aucun numéro'"></div>
+            </div>
+            <span class="badge badge--green" x-text="c.profilLabel"></span>
+          </button>
+        </template>
+        <div x-show="filteredClients().length === 0" class="empty-state" style="padding:24px 10px;">
+          <div class="empty-state-title">Aucun client trouv&eacute;</div>
+          <div class="empty-state-desc">Cliquez sur « + Nouveau » ci-dessus pour l'ajouter en quelques secondes.</div>
+        </div>
+      </div>
     </div>
-  </div>
+  </aside>
 
   <!-- ══════════════════════════════════════════════════════════════════
-       MODALE AJOUT ARTICLE PAR CATÉGORIE (Bloc de saisie pop-in)
+       SHEET 2 : AJOUTER UN BOIS AU TICKET
        ══════════════════════════════════════════════════════════════════ -->
-  <div id="modal-article" class="modal-overlay" x-show="showItemModal" x-cloak @click.self="closeItemModal()">
-    <div class="modal modal--md">
-      <div class="modal-header">
-        <div>
-          <div class="modal-meta" x-text="'CATÉGORIE &middot; ' + getCategoryTitle().toUpperCase()"></div>
-          <div class="modal-title flex items-center gap-2">
-            <span x-text="getCategoryTitle()"></span>
-          </div>
-        </div>
-        <button type="button" class="modal-close" onclick="closeModal('modal-article')" @click="closeItemModal()">&times;</button>
+  <aside class="sc-sheet" :class="activeSheet === 'item' ? 'is-open' : ''" aria-label="Ajouter un bois">
+    <div class="sc-sheet-handle"></div>
+    <div class="sc-sheet-header">
+      <div>
+        <div class="sc-sheet-kicker">&Eacute;tape 2 &middot; Ajouter au ticket</div>
+        <div class="sc-sheet-title" x-text="getCategoryTitle()">Bois</div>
+      </div>
+      <button type="button" class="modal-close" @click="closeSheet()" aria-label="Fermer">&times;</button>
+    </div>
+
+    <div class="sc-sheet-body">
+      <!-- Tarif appliqué -->
+      <div class="card-subtle mb-4 flex items-center justify-between gap-2">
+        <span class="text-xs text-muted">Tarif utilis&eacute; :</span>
+        <span class="badge badge--green" x-text="getProfilLabel()"></span>
       </div>
 
-      <div class="modal-body">
-        <!-- Badge informatif profil client actif -->
-        <div class="p-3 mb-3 rounded flex items-center justify-between" style="background:var(--surface-subtle);border:1px solid var(--border);border-radius:10px;">
-          <div class="text-xs">
-            <span class="text-muted">Profil client appliqu&eacute; :</span>
-            <strong class="font-600 text-green" x-text="getProfilLabel()"></strong>
-            <template x-if="!client">
-              <span class="text-xs text-muted">(aucun client s&eacute;lectionn&eacute; &rarr; tarif standard)</span>
-            </template>
+      <!-- Dimensions fixes -->
+      <template x-if="activeCat === 'dimension_fixe'">
+        <div class="form-group mb-4">
+          <label class="form-label font-700">Choisissez la dimension *</label>
+          <div class="grid grid-2 gap-2">
+            <button type="button" class="btn" :class="activeDim === '4×8' ? 'btn--primary' : 'btn--secondary'" @click="selectDimension('4×8')">4&times;8 &middot; Planche</button>
+            <button type="button" class="btn" :class="activeDim === '5×5' ? 'btn--primary' : 'btn--secondary'" @click="selectDimension('5×5')">5&times;5 &middot; Chevron</button>
+            <button type="button" class="btn" :class="activeDim === '2×20' ? 'btn--primary' : 'btn--secondary'" @click="selectDimension('2×20')">2&times;20 &middot; Volige</button>
+            <button type="button" class="btn" :class="activeDim === '2×15' ? 'btn--primary' : 'btn--secondary'" @click="selectDimension('2×15')">2&times;15 &middot; Planchette</button>
           </div>
-          <template x-if="client">
-            <span class="badge badge--green">Tarif adapt&eacute;</span>
-          </template>
         </div>
+      </template>
 
-        <!-- 1. Si Dimension Fixe : Choix des dimensions -->
-        <template x-if="activeCat === 'dimension_fixe'">
-          <div class="form-group">
-            <label class="form-label font-600">Choisir la dimension *</label>
-            <div class="grid grid-2 gap-2">
-              <button type="button" class="btn" :class="activeDim === '4×8' ? 'btn--primary' : 'btn--secondary'" @click="selectDimension('4×8')">
-                4&times;8 &middot; Planche
-              </button>
-              <button type="button" class="btn" :class="activeDim === '5×5' ? 'btn--primary' : 'btn--secondary'" @click="selectDimension('5×5')">
-                5&times;5 &middot; Chevron
-              </button>
-              <button type="button" class="btn" :class="activeDim === '2×20' ? 'btn--primary' : 'btn--secondary'" @click="selectDimension('2×20')">
-                2&times;20 &middot; Volige
-              </button>
-              <button type="button" class="btn" :class="activeDim === '2×15' ? 'btn--primary' : 'btn--secondary'" @click="selectDimension('2×15')">
-                2&times;15 &middot; Planchette
-              </button>
-            </div>
-          </div>
-        </template>
+      <!-- Deuxième choix -->
+      <template x-if="activeCat === 'deuxieme'">
+        <div class="form-group mb-4">
+          <label class="form-label font-700">Pr&eacute;cision qualit&eacute; (facultatif)</label>
+          <input type="text" x-model="deuxiemeQualite" class="form-control" placeholder="Ex: Deuxième choix standard">
+        </div>
+      </template>
 
-        <!-- 2. Si Deuxième choix : Précision qualité -->
-        <template x-if="activeCat === 'deuxieme'">
-          <div class="form-group">
-            <label class="form-label font-600">Qualit&eacute; / Choix</label>
-            <input type="text" x-model="deuxiemeQualite" class="form-control" placeholder="ex: Deuxième choix standard, légers défauts">
-          </div>
-        </template>
-
-        <!-- 3. Si Commande spéciale : Dimensions et repère -->
-        <template x-if="activeCat === 'special'">
-          <div class="grid grid-2 gap-3 mb-3">
-            <div class="form-group mb-0">
-              <label class="form-label font-600">Dimensions demand&eacute;es *</label>
-              <input type="text" x-model="specialDimensions" class="form-control" placeholder="ex: 3×12×240">
-            </div>
-            <div class="form-group mb-0">
-              <label class="form-label font-600">Rep&egrave;re / Note</label>
-              <input type="text" x-model="specialRepere" class="form-control" placeholder="ex: Raboté 4 faces">
-            </div>
-          </div>
-        </template>
-
-        <!-- Quantité et Prix unitaire -->
+      <!-- Commande spéciale -->
+      <template x-if="activeCat === 'special'">
         <div class="grid grid-2 gap-3 mb-4">
           <div class="form-group mb-0">
-            <label class="form-label font-600" x-text="getQuantiteLabel() + ' *'"></label>
-            <div class="flex items-center gap-2">
-              <button type="button" class="btn btn--secondary" style="min-width:38px;padding:0 12px;font-weight:700;" @click="if (quantite > 1) quantite--">&minus;</button>
-              <input type="number" min="1" step="1" x-model.number="quantite" class="form-control text-center font-700" style="font-size:1.15rem;" required>
-              <button type="button" class="btn btn--secondary" style="min-width:38px;padding:0 12px;font-weight:700;" @click="quantite++">&#43;</button>
-            </div>
-            <span class="form-hint" x-text="getUniteHint()"></span>
+            <label class="form-label font-700">Dimensions demand&eacute;es *</label>
+            <input type="text" x-model="specialDimensions" class="form-control" placeholder="Ex: 3×12×240">
           </div>
-
           <div class="form-group mb-0">
-            <label class="form-label font-600" x-text="getPrixLabel() + ' (FC) *'"></label>
-            <input type="number" step="any" min="0" x-model.number="prix" class="form-control font-700" style="font-size:1.15rem;" required>
-            <span class="form-hint" x-text="'Prix adapté : ' + getProfilLabel()"></span>
+            <label class="form-label font-700">Remarque</label>
+            <input type="text" x-model="specialRepere" class="form-control" placeholder="Ex: Raboté">
           </div>
         </div>
+      </template>
 
-        <!-- Récapitulatif Total Ligne -->
-        <div class="flex items-center justify-between p-3 rounded" style="background:var(--surface-subtle);border-radius:10px;padding:14px 18px;">
-          <div>
-            <div class="text-xs text-muted">Total de cette ligne</div>
-            <div class="font-600 text-sm" x-text="quantite + ' ' + getUniteName(quantite) + ' × ' + formatMoney(prix) + ' FC'"></div>
-          </div>
-          <div class="kpi-value text-green" x-text="formatMoney(montantLigne()) + ' FC'">0 FC</div>
+      <!-- Quantité avec gros boutons - / + -->
+      <div class="form-group mb-4">
+        <label class="form-label font-700" x-text="getQuantiteLabel() + ' *'"></label>
+        <div class="flex items-center gap-2">
+          <button type="button" class="btn btn--secondary" style="width:52px;height:48px;font-size:1.3rem;font-weight:800;" @click="if (quantite > 1) quantite--">&minus;</button>
+          <input type="number" min="1" step="1" x-model.number="quantite" class="form-control text-center font-800 font-tabular" style="height:48px !important;font-size:1.3rem !important;" required>
+          <button type="button" class="btn btn--secondary" style="width:52px;height:48px;font-size:1.3rem;font-weight:800;" @click="quantite++">&#43;</button>
         </div>
       </div>
 
-      <div class="modal-footer">
-        <button type="button" class="btn btn--secondary" onclick="closeModal('modal-article')" @click="closeItemModal()">Annuler</button>
-        <button type="button" class="btn btn--primary" @click="validerAjoutItem()">
-          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
-          Ajouter au panier
-        </button>
+      <!-- Prix unitaire -->
+      <div class="form-group mb-4">
+        <label class="form-label font-700" x-text="getPrixLabel() + ' (FC) *'"></label>
+        <input type="number" step="any" min="0" x-model.number="prix" class="form-control font-800 font-tabular" style="height:48px !important;font-size:1.2rem !important;" required>
+      </div>
+
+      <!-- Sous-total -->
+      <div class="card-subtle flex items-center justify-between">
+        <div>
+          <div class="text-xs text-muted">Total pour cet article</div>
+          <div class="font-600 text-sm" x-text="quantite + ' ' + getUniteName(quantite) + ' × ' + formatMoney(prix) + ' FC'"></div>
+        </div>
+        <div class="font-800 text-xl text-green font-tabular" x-text="formatMoney(montantLigne()) + ' FC'"></div>
       </div>
     </div>
-  </div>
 
-  <!-- Formulaire invisible de validation de la vente -->
+    <div class="sc-sheet-footer">
+      <button type="button" class="btn btn--secondary" @click="closeSheet()">Annuler</button>
+      <button type="button" class="btn btn--primary" style="flex:1;height:44px;" @click="validerAjoutItem()">
+        Ajouter au ticket
+      </button>
+    </div>
+  </aside>
+
+  <!-- ══════════════════════════════════════════════════════════════════
+       SHEET 3 : MA JOURNÉE (RÉSUMÉ + DÉPENSE + AUTRE RENTRÉE)
+       ══════════════════════════════════════════════════════════════════ -->
+  <aside class="sc-sheet sc-sheet--wide" :class="activeSheet === 'caisse' ? 'is-open' : ''" aria-label="Ma journée et mouvements">
+    <div class="sc-sheet-handle"></div>
+    <div class="sc-sheet-header">
+      <div>
+        <div class="sc-sheet-kicker">Ma journ&eacute;e &middot; {% now "d F Y" %}</div>
+        <div class="sc-sheet-title">Caisse, d&eacute;penses &amp; rentr&eacute;es</div>
+      </div>
+      <button type="button" class="modal-close" @click="closeSheet()" aria-label="Fermer">&times;</button>
+    </div>
+
+    <div class="sc-sheet-body">
+      <div class="sc-tab-pills">
+        <button type="button" class="sc-tab-pill" :class="caisseTab === 'resume' ? 'is-active' : ''" @click="caisseTab = 'resume'">R&eacute;sum&eacute;</button>
+        <button type="button" class="sc-tab-pill" :class="caisseTab === 'depense' ? 'is-active' : ''" @click="caisseTab = 'depense'">D&eacute;pense</button>
+        <button type="button" class="sc-tab-pill" :class="caisseTab === 'entree' ? 'is-active' : ''" @click="caisseTab = 'entree'">Autre rentr&eacute;e</button>
+      </div>
+
+      <!-- Onglet 1 : Résumé du jour -->
+      <div x-show="caisseTab === 'resume'">
+        <div class="grid grid-2 gap-3 mb-4">
+          <div class="card-subtle">
+            <div class="text-xs text-muted">Ventes du jour</div>
+            <div class="font-800 text-lg font-tabular mt-1" id="kpi-ventes-today">{{ ventes_today_amount|floatformat:0 }} FC</div>
+            <div class="text-xs text-muted">{{ ventes_today_count }} vente{{ ventes_today_count|pluralize }}</div>
+          </div>
+          <div class="card-subtle">
+            <div class="text-xs text-muted">Autres rentr&eacute;es</div>
+            <div class="font-800 text-lg font-tabular text-green mt-1" id="kpi-entrees-value" x-text="formatMoney(entreesTodayAmount) + ' FC'">{{ entrees_today_amount|floatformat:0 }} FC</div>
+            <div class="text-xs text-muted">Sciage, charges, loc.</div>
+          </div>
+          <div class="card-subtle">
+            <div class="text-xs text-muted">D&eacute;penses accept&eacute;es</div>
+            <div class="font-800 text-lg font-tabular mt-1" id="kpi-depenses-value">{{ depenses_today_amount|floatformat:0 }} FC</div>
+            <div class="text-xs text-muted">Valid&eacute;es par l'admin</div>
+          </div>
+          <div class="card-subtle" style="border-color:var(--green-600);background:var(--green-50);">
+            <div class="text-xs font-700 text-green">Solde en caisse</div>
+            <div class="font-800 text-lg font-tabular text-green mt-1" id="kpi-solde-value" x-text="formatMoney(soldeToday) + ' FC'">{{ solde_today|floatformat:0 }} FC</div>
+            <div class="text-xs text-muted">Argent attendu</div>
+          </div>
+        </div>
+
+        <a href="{% url 'cloture_journaliere' %}" class="btn btn--primary btn-block" style="height:48px;">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+          {% if cloture_aujourdhui %}Voir ma cl&ocirc;ture du jour{% else %}Cl&ocirc;turer ma journ&eacute;e{% endif %}
+        </a>
+      </div>
+
+      <!-- Onglet 2 : Dépense -->
+      <form x-show="caisseTab === 'depense'" x-cloak method="POST" action="{% url 'depense_creer' %}">
+        {% csrf_token %}
+        <p class="text-xs text-muted mb-3">Notez une d&eacute;pense (carburant, transport, achat...). L'administrateur devra la valider.</p>
+        <div class="flex-col gap-3 mb-4">
+          <template x-for="(d, i) in depensesLignes" :key="i">
+            <div class="card-subtle mb-2">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-700 text-muted" x-text="'Dépense #' + (i + 1)"></span>
+                <button type="button" class="btn btn--ghost btn--sm" @click="removeDepenseLigne(i)" x-show="depensesLignes.length > 1" style="color:var(--red-600);">Enlever</button>
+              </div>
+              <div class="form-group mb-2">
+                <label class="form-label">Pourquoi ? *</label>
+                <input type="text" name="motif[]" x-model="d.motif" class="form-control" placeholder="Ex: Carburant du groupe" required>
+              </div>
+              <div class="form-group mb-0">
+                <label class="form-label">Montant (FC) *</label>
+                <input type="number" step="any" min="0" name="montant[]" x-model.number="d.montant" class="form-control" placeholder="0" required>
+              </div>
+            </div>
+          </template>
+        </div>
+        <button type="button" class="btn btn--secondary btn--sm mb-4" @click="addDepenseLigne()">+ Ajouter une autre d&eacute;pense</button>
+        <button type="submit" class="btn btn--primary btn-block" style="height:46px;">Envoyer la d&eacute;pense</button>
+      </form>
+
+      <!-- Onglet 3 : Autre rentrée -->
+      <form x-show="caisseTab === 'entree'" x-cloak @submit.prevent="submitEntrees($event)">
+        {% csrf_token %}
+        <p class="text-xs text-muted mb-3">Argent re&ccedil;u hors vente de bois (sciage, vente de charges, location...).</p>
+        <div class="flex-col gap-3 mb-4">
+          <template x-for="(e, i) in entreesLignes" :key="i">
+            <div class="card-subtle mb-2">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-700 text-muted" x-text="'Rentrée #' + (i + 1)"></span>
+                <button type="button" class="btn btn--ghost btn--sm" @click="removeEntreeLigne(i)" x-show="entreesLignes.length > 1" style="color:var(--red-600);">Enlever</button>
+              </div>
+              <div class="grid grid-2 gap-3 mb-2">
+                <div class="form-group mb-0">
+                  <label class="form-label">Motif *</label>
+                  <select name="motif[]" x-model="e.motif" class="form-control" required>
+                    <option value="sciage">Sciage</option>
+                    <option value="vente_charges">Vente charges</option>
+                    <option value="locations">Locations</option>
+                    <option value="autres">Autres</option>
+                  </select>
+                </div>
+                <div class="form-group mb-0">
+                  <label class="form-label">Montant (FC) *</label>
+                  <input type="number" step="any" min="0" name="montant[]" x-model.number="e.montant" class="form-control" placeholder="0" required>
+                </div>
+              </div>
+              <div class="form-group mb-0" x-show="e.motif === 'autres'">
+                <label class="form-label">Pr&eacute;ciser *</label>
+                <input type="text" name="motif_detail[]" x-model="e.motif_detail" class="form-control" placeholder="Ex: Remboursement transport">
+              </div>
+            </div>
+          </template>
+        </div>
+        <button type="button" class="btn btn--secondary btn--sm mb-4" @click="addEntreeLigne()">+ Ajouter une autre rentr&eacute;e</button>
+        <button type="submit" class="btn btn--primary btn-block" style="height:46px;">Enregistrer la rentr&eacute;e</button>
+      </form>
+    </div>
+  </aside>
+
+  <!-- ══════════════════════════════════════════════════════════════════
+       SHEET 4 (MOBILE) : TICKET DU CLIENT
+       ══════════════════════════════════════════════════════════════════ -->
+  <aside class="sc-sheet" :class="activeSheet === 'cart' ? 'is-open' : ''" aria-label="Ticket du client">
+    <div class="sc-sheet-handle"></div>
+    <div class="sc-sheet-header">
+      <div>
+        <div class="sc-sheet-kicker">&Eacute;tape 3</div>
+        <div class="sc-sheet-title">Ticket du client</div>
+      </div>
+      <button type="button" class="modal-close" @click="closeSheet()" aria-label="Fermer">&times;</button>
+    </div>
+    <div class="sc-sheet-body">
+      <div x-show="cart.length === 0" class="empty-state">
+        <div class="empty-state-title">Aucun bois ajout&eacute;</div>
+        <div class="empty-state-desc">Fermez ce ticket et touchez un bois pour l'ajouter.</div>
+      </div>
+
+      <table class="cart-table" x-show="cart.length > 0">
+        <thead>
+          <tr><th>BOIS</th><th class="th-right">QT&Eacute;</th><th class="th-right">TOTAL</th><th></th></tr>
+        </thead>
+        <tbody>
+          <template x-for="(item, idx) in cart" :key="idx">
+            <tr>
+              <td>
+                <div class="cart-item-name" x-text="item.nom"></div>
+                <span class="cart-item-edit" @click="editItem(idx)">Modifier</span>
+              </td>
+              <td class="td-right font-tabular" x-text="item.qte + ' ' + item.unite"></td>
+              <td class="td-right font-700 font-tabular" x-text="formatMoney(item.total) + ' FC'"></td>
+              <td class="td-right"><button type="button" class="cart-item-remove" @click="removeItem(idx)">&times;</button></td>
+            </tr>
+          </template>
+        </tbody>
+      </table>
+
+      <div class="cart-total-box mt-4">
+        <div class="cart-total-label">Total &agrave; payer</div>
+        <div class="cart-total-amount" x-text="formatMoney(totalCart()) + ' FC'">0 FC</div>
+        <div class="cart-total-sub" x-text="cart.length + ' article' + (cart.length > 1 ? 's' : '')"></div>
+        <button type="button" class="cart-submit-btn"
+                :disabled="cart.length === 0 || !client || isSubmitting || {% if cloture_aujourdhui %}true{% else %}false{% endif %}"
+                @click="submitVente(false)">
+          &check; Valider et imprimer le re&ccedil;u &rarr;
+        </button>
+        <div class="cart-footer-actions">
+          <button type="button" class="cart-footer-btn" @click="submitVente(true)">Mettre de c&ocirc;t&eacute;</button>
+          <button type="button" class="cart-footer-btn cart-footer-btn--danger" @click="resetCart()">Vider</button>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Formulaire invisible de validation (brouillon) -->
   <form id="vente-form" method="POST" action="{% url 'vente_valider' %}" style="display:none;">
     {% csrf_token %}
     <input type="hidden" name="client" :value="client">
@@ -744,19 +690,22 @@
     <input type="hidden" name="panier" id="form-panier" value="">
   </form>
 
-
-
 </div>
 {% endblock %}
 
 {% block extra_js %}
 <script>
-// Données injectées depuis Django
 const PRODUITS_DATA = {{ produits_json|safe }};
 const TARIFS_DATA = {{ tarifs_json|safe }};
 const CLIENTS_INIT = [
   {% for c in clients %}
-  { pk: "{{ c.pk }}", nom: "{{ c.nom|escapejs }}", tel: "{{ c.telephone|default:''|escapejs }}", profil: "{{ c.profil_tarifaire|escapejs }}", label: "{{ c.nom|escapejs }}{% if c.telephone %} · {{ c.telephone|escapejs }}{% endif %}" }{% if not forloop.last %},{% endif %}
+  {
+    pk: "{{ c.pk }}",
+    nom: "{{ c.nom|escapejs }}",
+    tel: "{{ c.telephone|default:''|escapejs }}",
+    profil: "{{ c.profil_tarifaire|escapejs }}",
+    profilLabel: "{{ c.get_profil_tarifaire_display|escapejs }}"
+  }{% if not forloop.last %},{% endif %}
   {% endfor %}
 ];
 
@@ -778,21 +727,36 @@ function posApp() {
     isSubmitting: false,
     lastVente: null,
 
-    // Modales
-    showDepensesModal: false,
-    showEntreesModal: false,
-    showClientModal: false,
-    showItemModal: false,
+    // Contrôle des Sheets
+    activeSheet: '',
+    caisseTab: 'resume',
+    showNewClientForm: false,
 
     entreesTodayAmount: {{ entrees_today_amount|default:0 }},
     soldeToday: {{ solde_today|default:0 }},
 
-    depensesLignes: [
-      { motif: '', montant: '' }
-    ],
-    entreesLignes: [
-      { motif: 'sciage', motif_detail: '', montant: '' }
-    ],
+    depensesLignes: [{ motif: '', montant: '' }],
+    entreesLignes: [{ motif: 'sciage', motif_detail: '', montant: '' }],
+
+    initData() {
+      try {
+        const p = new URLSearchParams(window.location.search);
+        const printId = p.get('print_ticket');
+        if (printId) {
+          setTimeout(() => {
+            if (this.imprimerTicket) this.imprimerTicket('', '/ventes/' + printId + '/ticket/');
+          }, 350);
+        }
+      } catch (e) {}
+    },
+
+    openSheet(name, tab) {
+      if (tab) this.caisseTab = tab;
+      this.activeSheet = name;
+    },
+    closeSheet() {
+      this.activeSheet = '';
+    },
 
     filteredClients() {
       const q = (this.clientSearch || '').trim().toLowerCase();
@@ -802,56 +766,27 @@ function posApp() {
       );
     },
 
-    initData() {
-      this.updatePriceForCurrentSelection();
-      try {
-        const p = new URLSearchParams(window.location.search);
-        const printId = p.get('print_ticket');
-        if (printId) {
-          setTimeout(() => {
-            if (this.imprimerTicket) {
-              this.imprimerTicket('', '/ventes/' + printId + '/ticket/');
-            }
-          }, 350);
-        }
-      } catch (e) {}
+    pickClient(c) {
+      this.client = String(c.pk);
+      this.setProfil(c.profil);
+      this.closeSheet();
     },
 
-
-    openDepensesModal() {
-      this.showDepensesModal = true;
-      if (window.openModal) window.openModal('modal-depenses');
-    },
-    closeDepensesModal() {
-      this.showDepensesModal = false;
-      if (window.closeModal) window.closeModal('modal-depenses');
+    getClientObj() {
+      return this.clientsList.find(c => String(c.pk) === String(this.client)) || null;
     },
 
-    openEntreesModal() {
-      this.showEntreesModal = true;
-      if (window.openModal) window.openModal('modal-entrees');
-    },
-    closeEntreesModal() {
-      this.showEntreesModal = false;
-      if (window.closeModal) window.closeModal('modal-entrees');
+    getClientName() {
+      const c = this.getClientObj();
+      return c ? c.nom : '';
     },
 
-    openClientModal() {
-      this.showClientModal = true;
-      if (window.openModal) window.openModal('modal-client');
-    },
-    closeClientModal() {
-      this.showClientModal = false;
-      if (window.closeModal) window.closeModal('modal-client');
-    },
-
-    openItemModal() {
-      this.showItemModal = true;
-      if (window.openModal) window.openModal('modal-article');
-    },
-    closeItemModal() {
-      this.showItemModal = false;
-      if (window.closeModal) window.closeModal('modal-article');
+    getClientInitials() {
+      const n = this.getClientName().trim();
+      if (!n) return '?';
+      const parts = n.split(/\s+/);
+      if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+      return n.slice(0, 2).toUpperCase();
     },
 
     selectCategory(cat) {
@@ -862,7 +797,7 @@ function posApp() {
       } else {
         this.updatePriceForCurrentSelection();
       }
-      this.openItemModal();
+      this.openSheet('item');
     },
 
     selectDimension(dim) {
@@ -870,21 +805,9 @@ function posApp() {
       this.updatePriceForCurrentSelection();
     },
 
-    onClientSelect() {
-      const select = document.getElementById('select-client');
-      if (select && select.selectedOptions.length > 0) {
-        const option = select.selectedOptions[0];
-        const p = option.getAttribute('data-profil');
-        if (p) {
-          this.setProfil(p);
-        }
-      }
-    },
-
     setProfil(newProfil) {
       this.profil = newProfil || 'detail';
       this.updatePriceForCurrentSelection();
-      // Mettre à jour les prix des articles dans le panier si applicables
       this.cart.forEach(item => {
         if (item.prod_id) {
           const tarifKey = item.prod_id + '_' + this.profil;
@@ -903,9 +826,7 @@ function posApp() {
         const res = await fetch("{% url 'client_creer_htmx' %}", {
           method: 'POST',
           body: formData,
-          headers: {
-            'X-Requested-With': 'XMLHttpRequest'
-          }
+          headers: { 'X-Requested-With': 'XMLHttpRequest' }
         });
         if (res.ok) {
           const html = await res.text();
@@ -914,27 +835,29 @@ function posApp() {
           const newOpt = temp.firstElementChild;
           if (newOpt && newOpt.value) {
             const profil = newOpt.getAttribute('data-profil') || 'detail';
-            this.clientsList.unshift({
+            const profilMap = { 'fidele': 'Fidèle', 'detail': 'Détail', 'gros': 'Gros' };
+            const newClient = {
               pk: String(newOpt.value),
               nom: newOpt.textContent.trim(),
-              tel: '',
+              tel: formData.get('telephone') || '',
               profil: profil,
-              label: newOpt.textContent.trim()
-            });
+              profilLabel: profilMap[profil] || 'Détail'
+            };
+            this.clientsList.unshift(newClient);
             this.clientSearch = '';
-            this.client = String(newOpt.value);
-            this.setProfil(profil);
-            this.closeClientModal();
+            this.showNewClientForm = false;
+            this.pickClient(newClient);
             form.reset();
+            showToast('Client ajouté et sélectionné.', 'success');
           } else {
-            showToast('Le nom du client est requis.', 'warning');
+            showToast('Le nom du client est obligatoire.', 'warning');
           }
         } else {
-          showToast('Erreur lors de la création du client.', 'error');
+          showToast("Impossible d'ajouter ce client.", 'error');
         }
       } catch (err) {
         console.error(err);
-        showToast("Impossible d'enregistrer le client.", 'error');
+        showToast("Erreur réseau lors de l'ajout du client.", 'error');
       }
     },
 
@@ -945,7 +868,7 @@ function posApp() {
         'dechets': 'Déchets',
         'deuxieme': 'Deuxième',
         'relaves': 'Relaves',
-        'special': 'Commandes spéciales'
+        'special': 'Commande spéciale'
       };
       return titles[this.activeCat] || this.activeCat;
     },
@@ -956,17 +879,7 @@ function posApp() {
     },
 
     getQuantiteLabel() {
-      if (['voluges', 'dechets', 'relaves'].includes(this.activeCat)) {
-        return 'Nombre de charges';
-      }
-      return 'Quantité de pièces';
-    },
-
-    getUniteHint() {
-      if (['voluges', 'dechets', 'relaves'].includes(this.activeCat)) {
-        return 'Unité : charge';
-      }
-      return 'Unité de vente : pièce';
+      return ['voluges', 'dechets', 'relaves'].includes(this.activeCat) ? 'Nombre de charges' : 'Nombre de pièces';
     },
 
     getUniteName(qte) {
@@ -979,10 +892,7 @@ function posApp() {
     },
 
     getPrixLabel() {
-      if (['voluges', 'dechets', 'relaves'].includes(this.activeCat)) {
-        return 'Prix par charge';
-      }
-      return 'Prix par pièce';
+      return ['voluges', 'dechets', 'relaves'].includes(this.activeCat) ? 'Prix par charge' : 'Prix par pièce';
     },
 
     getCurrentProduct() {
@@ -1014,28 +924,22 @@ function posApp() {
 
     validerAjoutItem() {
       const qte = Number(this.quantite);
-      const px = Number(this.prix);
       if (!qte || qte <= 0) {
-        showToast('Veuillez saisir une quantité supérieure à 0.', 'warning');
+        showToast('Mettez une quantité supérieure à 0.', 'warning');
         return;
       }
       const prod = this.getCurrentProduct();
       if (!prod || !prod.pk) {
-        showToast("Aucun produit actif n'est associé à cette catégorie.", 'error');
+        showToast("Aucun produit n'est encore configuré dans cette catégorie.", 'error');
         return;
       }
       this.ajouterAuPanier();
-      this.closeItemModal();
+      this.closeSheet();
     },
 
     ajouterAuPanier() {
       const qte = Number(this.quantite);
-      const px = Number(this.prix);
-      if (!qte || qte <= 0) {
-        showToast('Veuillez saisir une quantité supérieure à 0.', 'warning');
-        return;
-      }
-
+      const px = Number(this.prix) || 0;
       const prod = this.getCurrentProduct();
       let nom = this.getCategoryTitle();
       let detail = '';
@@ -1045,7 +949,7 @@ function posApp() {
         detail = 'Dimensions fixes';
       } else if (this.activeCat === 'deuxieme') {
         nom = 'Deuxième';
-        detail = this.deuxiemeQualite || 'Qualité standard';
+        detail = this.deuxiemeQualite || 'Standard';
       } else if (this.activeCat === 'special') {
         nom = 'Commande spéciale';
         detail = (this.specialDimensions || '') + (this.specialRepere ? ' · ' + this.specialRepere : '');
@@ -1064,7 +968,7 @@ function posApp() {
         dimensions: this.activeCat === 'special' ? this.specialDimensions : '',
         qualite: this.activeCat === 'deuxieme' ? this.deuxiemeQualite : ''
       });
-      showToast('Article ajouté au panier : ' + nom + ' (' + qte + ' ' + this.getUniteName(qte) + ')', 'success');
+      showToast('Ajouté au ticket : ' + nom, 'success');
     },
 
     editItem(idx) {
@@ -1072,15 +976,11 @@ function posApp() {
       this.activeCat = item.cat;
       this.quantite = item.qte;
       this.prix = item.prix;
-      if (item.cat === 'dimension_fixe') {
-        this.activeDim = item.nom;
-      } else if (item.cat === 'deuxieme') {
-        this.deuxiemeQualite = item.qualite || '';
-      } else if (item.cat === 'special') {
-        this.specialDimensions = item.dimensions || '';
-      }
+      if (item.cat === 'dimension_fixe') this.activeDim = item.nom;
+      else if (item.cat === 'deuxieme') this.deuxiemeQualite = item.qualite || '';
+      else if (item.cat === 'special') this.specialDimensions = item.dimensions || '';
       this.cart.splice(idx, 1);
-      this.openItemModal();
+      this.openSheet('item');
     },
 
     removeItem(idx) {
@@ -1089,51 +989,25 @@ function posApp() {
 
     resetCart() {
       if (this.cart.length === 0) return;
-      if (typeof scConfirm === 'function') {
-        scConfirm({
-          title: 'Vider le panier',
-          message: 'Voulez-vous vraiment vider tous les articles du panier ?',
-          confirmText: 'Vider le panier',
-          danger: true,
-          onConfirm: () => {
-            this.cart = [];
-            showToast('Le panier a été vidé.', 'info');
-          }
-        });
-      } else {
-        this.cart = [];
-        showToast('Le panier a été vidé.', 'info');
-      }
+      scConfirm({
+        title: 'Vider le ticket',
+        message: 'Voulez-vous vraiment enlever tous les articles du ticket ?',
+        confirmText: 'Oui, vider',
+        danger: true,
+        onConfirm: () => {
+          this.cart = [];
+          this.closeSheet();
+          showToast('Ticket vidé.', 'info');
+        }
+      });
     },
 
-    resetForm() {
-      this.cart = [];
-      this.note = '';
-      this.quantite = 1;
-      this.updatePriceForCurrentSelection();
-    },
+    addDepenseLigne() { this.depensesLignes.push({ motif: '', montant: '' }); },
+    removeDepenseLigne(i) { this.depensesLignes.splice(i, 1); },
 
-    addDepenseLigne() {
-      this.depensesLignes.push({ motif: '', montant: 0 });
-    },
-    removeDepenseLigne(i) {
-      this.depensesLignes.splice(i, 1);
-    },
-    totalDepenses() {
-      return this.depensesLignes.reduce((sum, d) => sum + (Number(d.montant) || 0), 0);
-    },
+    addEntreeLigne() { this.entreesLignes.push({ motif: 'autres', motif_detail: '', montant: '' }); },
+    removeEntreeLigne(i) { if (this.entreesLignes.length > 1) this.entreesLignes.splice(i, 1); },
 
-    addEntreeLigne() {
-      this.entreesLignes.push({ motif: 'autres', motif_detail: '', montant: '' });
-    },
-    removeEntreeLigne(i) {
-      if (this.entreesLignes.length > 1) {
-        this.entreesLignes.splice(i, 1);
-      }
-    },
-    totalEntrees() {
-      return this.entreesLignes.reduce((sum, e) => sum + (Number(e.montant) || 0), 0);
-    },
     async submitEntrees(event) {
       const form = event.target;
       const formData = new FormData(form);
@@ -1150,36 +1024,29 @@ function posApp() {
         if (res.ok && data.success) {
           this.entreesTodayAmount = data.entrees_today_amount;
           this.soldeToday = data.solde_today;
-          const kpiEntrees = document.getElementById('kpi-entrees-value');
-          if (kpiEntrees) kpiEntrees.textContent = this.formatMoney(data.entrees_today_amount) + ' FC';
-          const kpiSolde = document.getElementById('kpi-solde-value');
-          if (kpiSolde) kpiSolde.textContent = this.formatMoney(data.solde_today) + ' FC';
-
-          this.closeEntreesModal();
+          this.closeSheet();
           this.entreesLignes = [{ motif: 'sciage', motif_detail: '', montant: '' }];
-          if (window.showToast) {
-            window.showToast(data.message || "✓ Entrée enregistrée et solde mis à jour.", "success");
-          }
+          showToast(data.message || "Rentrée enregistrée.", "success");
         } else {
-          showToast(data.error || "Erreur lors de l'enregistrement de l'entrée.", "error");
+          showToast(data.error || "Impossible d'enregistrer la rentrée.", "error");
         }
       } catch (err) {
         console.error(err);
-        showToast("Erreur de connexion lors de l'enregistrement.", "error");
+        showToast("Erreur de connexion.", "error");
       }
     },
 
     async submitVente(isBrouillon) {
       if (!this.client) {
-        showToast('Veuillez sélectionner un client.', 'warning');
+        showToast("Choisissez d'abord un client.", 'warning');
+        this.openSheet('client');
         return;
       }
       if (this.cart.length === 0) {
-        showToast('Votre panier est vide. Ajoutez au moins un article.', 'warning');
+        showToast('Ajoutez au moins un bois au ticket.', 'warning');
         return;
       }
 
-      // Construire le payload panier attendu par ventes/views.py
       const payload = this.cart.map(item => ({
         produit_pk: item.prod_id,
         cat: item.cat,
@@ -1197,9 +1064,7 @@ function posApp() {
         return;
       }
 
-      // Enregistrement et impression directe du ticket (sans ouvrir la page ticket)
       this.isSubmitting = true;
-
       const formData = new FormData();
       formData.append('client', this.client);
       formData.append('profil_tarifaire', this.profil);
@@ -1207,58 +1072,34 @@ function posApp() {
       formData.append('action', 'valider');
       formData.append('panier', JSON.stringify(payload));
       formData.append('ajax', '1');
-
       const csrfInput = document.querySelector('#vente-form input[name="csrfmiddlewaretoken"]');
-      if (csrfInput) {
-        formData.append('csrfmiddlewaretoken', csrfInput.value);
-      }
+      if (csrfInput) formData.append('csrfmiddlewaretoken', csrfInput.value);
 
       try {
         const res = await fetch("{% url 'vente_valider' %}", {
           method: 'POST',
           body: formData,
-          headers: {
-            'X-Requested-With': 'XMLHttpRequest'
-          }
+          headers: { 'X-Requested-With': 'XMLHttpRequest' }
         });
-
         const data = await res.json();
-
         if (res.ok && data.success) {
-          // 1. Stocker la dernière vente pour le bandeau et la réimpression
           this.lastVente = data;
-
-          // 2. Déclencher l'impression directe et instantanée
+          this.closeSheet();
           this.imprimerTicket(data.ticket_html, data.ticket_url);
-
-          if (window.showToast) {
-            window.showToast("✓ Vente " + data.reference + " validée ! Boîte d'impression ouverte.", "success");
-          }
-
-          // 3. Réinitialiser le panier pour la prochaine vente sans quitter l'écran
+          showToast("Vente " + data.reference + " validée !", "success");
           this.cart = [];
           this.client = '';
           this.note = '';
           this.quantite = 1;
-          this.updatePriceForCurrentSelection();
-
-          // 4. Mettre à jour visuellement les KPIs du jour
           if (data.montant_total) {
-            const kpiVal = document.querySelector('.kpi-card--accent .kpi-value');
-            if (kpiVal) {
-              const current = parseFloat(kpiVal.textContent.replace(/[^\d.-]/g, '')) || 0;
-              kpiVal.textContent = (current + data.montant_total).toLocaleString('fr-FR') + ' FC';
-            }
             this.soldeToday = (Number(this.soldeToday) || 0) + Number(data.montant_total);
-            const kpiSolde = document.getElementById('kpi-solde-value');
-            if (kpiSolde) kpiSolde.textContent = this.formatMoney(this.soldeToday) + ' FC';
           }
         } else {
-          showToast(data.error || "Une erreur est survenue lors de l'enregistrement de la vente.", "error");
+          showToast(data.error || "Erreur lors de l'enregistrement.", "error");
         }
       } catch (err) {
         console.error(err);
-        showToast("Erreur réseau lors de l'enregistrement de la vente.", "error");
+        showToast("Erreur réseau.", "error");
       } finally {
         this.isSubmitting = false;
       }
@@ -1267,27 +1108,14 @@ function posApp() {
     imprimerTicket(ticketHtml, ticketUrl) {
       const html = ticketHtml || (this.lastVente ? this.lastVente.ticket_html : '');
       const url = ticketUrl || (this.lastVente ? this.lastVente.ticket_url : '');
-
       if (!html && !url) return;
 
-      // 1. Supprimer l'ancien iframe dédié s'il existe déjà
       const oldFrame = document.getElementById('pos-print-frame');
-      if (oldFrame) {
-        oldFrame.remove();
-      }
+      if (oldFrame) oldFrame.remove();
 
-      // 2. Créer un iframe propre attaché directement au body
       const iframe = document.createElement('iframe');
       iframe.id = 'pos-print-frame';
-      iframe.style.position = 'fixed';
-      iframe.style.right = '0';
-      iframe.style.bottom = '0';
-      iframe.style.width = '360px';
-      iframe.style.height = '600px';
-      iframe.style.opacity = '0.01';
-      iframe.style.border = 'none';
-      iframe.style.pointerEvents = 'none';
-      iframe.style.zIndex = '-99999';
+      iframe.style.cssText = 'position:fixed;right:0;bottom:0;width:360px;height:600px;opacity:0.01;border:none;pointer-events:none;z-index:-99999';
       document.body.appendChild(iframe);
 
       const triggerPrint = (targetWin) => {
@@ -1295,7 +1123,6 @@ function posApp() {
           targetWin.focus();
           targetWin.print();
         } catch (e) {
-          console.warn("Erreur impression iframe, recours popup :", e);
           if (url) {
             const popup = window.open(url + '?autoprint=1', '_blank', 'width=400,height=600');
             if (popup) popup.focus();
@@ -1304,26 +1131,14 @@ function posApp() {
       };
 
       if (html) {
-        // Injection directe du document HTML complet du ticket
         const doc = iframe.contentWindow.document;
-        doc.open();
-        doc.write(html);
-        doc.close();
-
-        // Délai court pour finaliser le rendu des polices et images
-        setTimeout(() => {
-          triggerPrint(iframe.contentWindow);
-        }, 200);
+        doc.open(); doc.write(html); doc.close();
+        setTimeout(() => triggerPrint(iframe.contentWindow), 200);
       } else if (url) {
-        iframe.onload = () => {
-          setTimeout(() => {
-            triggerPrint(iframe.contentWindow);
-          }, 200);
-        };
+        iframe.onload = () => setTimeout(() => triggerPrint(iframe.contentWindow), 200);
         iframe.src = url;
       }
     },
-
 
     formatMoney(val) {
       return Number(val || 0).toLocaleString('fr-FR', {
@@ -1335,9 +1150,7 @@ function posApp() {
 }
 window.posApp = posApp;
 document.addEventListener('alpine:init', () => {
-  if (window.Alpine) {
-    window.Alpine.data('posApp', posApp);
-  }
+  if (window.Alpine) window.Alpine.data('posApp', posApp);
 });
 </script>
 {% endblock %}

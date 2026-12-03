@@ -147,7 +147,7 @@ def dashboard_admin(request):
     # Données graphiques — donut catégories
     labels_cat_chart = [c["nom"] for c in stats_categories]
     data_cat_chart = [float(c["total"]) for c in stats_categories]
-    palette = ["#1e3a2b", "#2d5a41", "#447e5b", "#6fa985", "#98c7ab", "#c4a378", "#8b5e34"]
+    palette = ["#0f3d33", "#165446", "#10b981", "#c26d2d", "#34d399", "#e59a5c", "#0b2e26"]
     colors_cat = palette[:len(stats_categories)]
 
     ctx = {

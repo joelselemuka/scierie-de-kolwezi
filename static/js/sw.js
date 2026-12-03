@@ -1,17 +1,17 @@
-﻿/**
+/**
  * SERVICE WORKER — Sciellerie PWA v3
  * Cache First pour les assets statiques
  * Network First avec fallback offline pour les pages HTML
  * Queue POST hors ligne + Background Sync
  */
 
-const APP_VERSION  = 'sciellerie-v4';
+const APP_VERSION  = 'sciellerie-v5';
 const STATIC_CACHE = `${APP_VERSION}-static`;
 const PAGES_CACHE  = `${APP_VERSION}-pages`;
 const SYNC_TAG     = 'bg-sync-queue';
 
 const STATIC_ASSETS = [
-  '/static/css/app.css?v=20261203',
+  '/static/css/app.css?v=20261204',
   '/static/js/app.js',
   '/static/js/htmx.min.js',
   '/static/js/alpine.min.js',
@@ -22,7 +22,7 @@ const STATIC_ASSETS = [
 ];
 
 const CDN_ASSETS = [
-  'https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap',
+  'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap',
   'https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js',
 ];
 

@@ -9,12 +9,14 @@
 <link rel="icon" type="image/x-icon" href="{% static 'icons/favicon.ico' %}">
 <link rel="apple-touch-icon" href="{% static 'icons/icon-192.png' %}">
 <link rel="manifest" href="/manifest.json">
-<meta name="theme-color" content="#173828">
+<meta name="theme-color" content="#0f3d33">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="{% if config_entreprise %}{{ config_entreprise.nom }}{% else %}La Scierie{% endif %}">
-<link rel="stylesheet" href="{% static 'css/app.css' %}?v=20261203">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'css/app.css' %}?v=20261204">
 <script>
 (function(){
   var t = localStorage.getItem('sc-theme') || 'light';
