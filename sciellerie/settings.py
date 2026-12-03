@@ -24,6 +24,10 @@ DEBUG = os.getenv('DEBUG', 'True' if 'runserver' in sys.argv else 'False').lower
 allowed_hosts_raw = os.getenv('ALLOWED_HOSTS', '*' if DEBUG else 'localhost,127.0.0.1')
 ALLOWED_HOSTS = [h.strip() for h in allowed_hosts_raw.split(',') if h.strip()]
 
+render_hostname = os.getenv('RENDER_EXTERNAL_HOSTNAME')
+if render_hostname and render_hostname not in ALLOWED_HOSTS and '*' not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append(render_hostname)
+
 # CSRF_TRUSTED_ORIGINS (requis en HTTPS pour Django 4.0+)
 csrf_origins_raw = os.getenv('CSRF_TRUSTED_ORIGINS', '')
 if csrf_origins_raw:

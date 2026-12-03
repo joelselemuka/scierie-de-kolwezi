@@ -1,0 +1,33 @@
+databases:
+  - name: scierie-db
+    databaseName: scierie_db
+    user: scierie_user
+    plan: free
+
+services:
+  - type: web
+    name: scierie-de-kolwezi
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DEBUG
+        value: "False"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: scierie-db
+          property: connectionString
+      - key: TIME_ZONE
+        value: Africa/Lubumbashi
+      - key: SCIELLERIE_NOM
+        value: La Scierie de Kolwezi
+      - key: SCIELLERIE_SOUS_TITRE
+        value: Atelier de gestion
+      - key: SESSION_COOKIE_SECURE
+        value: "True"
+      - key: CSRF_COOKIE_SECURE
+        value: "True"
+      - key: SECURE_SSL_REDIRECT
+        value: "False"
