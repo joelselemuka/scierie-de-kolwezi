@@ -1,0 +1,301 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Clôture de la journée{% endblock %}
+
+{% block content %}
+<div class="page-content" x-data="clotureApp()">
+
+  <div class="page-header mb-4">
+    <div class="page-header-main">
+      <div class="flex items-center gap-3 flex-wrap">
+        <h1 class="page-title">Cl&ocirc;ture de ma journ&eacute;e</h1>
+        {% if cloture %}
+        <span class="badge badge--green">Caisse ferm&eacute;e aujourd'hui</span>
+        {% else %}
+        <span class="badge badge--yellow">Journ&eacute;e ouverte</span>
+        {% endif %}
+      </div>
+      <p class="page-subtitle">Faites le point sur vos ventes du {{ today|date:"d F Y" }} et fermez votre caisse en fin de journ&eacute;e.</p>
+    </div>
+    <div class="page-header-actions">
+      <a href="{% url 'nouvelle_vente' %}" class="btn btn--secondary">
+        <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+        Retour &agrave; la caisse
+      </a>
+      {% if cloture %}
+      <button type="button" class="btn btn--primary" onclick="window.print()">
+        <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+        Imprimer la fiche du jour
+      </button>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Avertissements simples s'il reste des choses en attente -->
+  {% if not cloture and resume.nb_brouillons or not cloture and resume.nb_depenses_attente %}
+  <div class="banner-demo mb-4">
+    <span class="banner-demo-icon">
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+    </span>
+    <div>
+      <strong>Petit rappel avant de fermer :</strong>
+      {% if resume.nb_brouillons %}Vous avez {{ resume.nb_brouillons }} vente{{ resume.nb_brouillons|pluralize }} mise{{ resume.nb_brouillons|pluralize }} de c&ocirc;t&eacute; (non encaiss&eacute;e{{ resume.nb_brouillons|pluralize }}). {% endif %}
+      {% if resume.nb_depenses_attente %}{{ resume.nb_depenses_attente }} d&eacute;pense{{ resume.nb_depenses_attente|pluralize }} attend{{ resume.nb_depenses_attente|pluralize:"ent" }} encore l'accord de l'administrateur.{% endif %}
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- 1. Résumé en 4 grands chiffres faciles à lire -->
+  <div class="kpi-grid kpi-grid--4 mb-6">
+    <div class="kpi-card">
+      <div class="kpi-head">
+        <div class="kpi-label">1. Ventes du jour</div>
+        <span class="kpi-icon-badge" aria-hidden="true">
+          <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 002 1.61h9.72a2 2 0 002-1.61L23 6H6"/></svg>
+        </span>
+      </div>
+      <div class="kpi-value">{% if cloture %}{{ cloture.total_ventes|floatformat:0 }}{% else %}{{ resume.total_ventes|floatformat:0 }}{% endif %} FC</div>
+      <div class="kpi-meta">{% if cloture %}{{ cloture.nb_ventes }}{% else %}{{ resume.nb_ventes }}{% endif %} vente{% if cloture %}{{ cloture.nb_ventes|pluralize }}{% else %}{{ resume.nb_ventes|pluralize }}{% endif %} termin&eacute;e{% if cloture %}{{ cloture.nb_ventes|pluralize }}{% else %}{{ resume.nb_ventes|pluralize }}{% endif %}</div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-head">
+        <div class="kpi-label">2. Autres rentr&eacute;es</div>
+        <span class="kpi-icon-badge" aria-hidden="true">
+          <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
+        </span>
+      </div>
+      <div class="kpi-value text-green">+ {% if cloture %}{{ cloture.total_entrees|floatformat:0 }}{% else %}{{ resume.total_entrees|floatformat:0 }}{% endif %} FC</div>
+      <div class="kpi-meta">Sciage, charges ou locations</div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-head">
+        <div class="kpi-label">3. D&eacute;penses accept&eacute;es</div>
+        <span class="kpi-icon-badge" aria-hidden="true">
+          <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>
+        </span>
+      </div>
+      <div class="kpi-value">&minus; {% if cloture %}{{ cloture.total_depenses|floatformat:0 }}{% else %}{{ resume.total_depenses|floatformat:0 }}{% endif %} FC</div>
+      <div class="kpi-meta">Argent sorti de la caisse</div>
+    </div>
+
+    <div class="kpi-card kpi-card--primary">
+      <div class="kpi-head">
+        <div class="kpi-label">Total attendu en caisse</div>
+        <span class="kpi-icon-badge" aria-hidden="true">
+          <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+        </span>
+      </div>
+      <div class="kpi-value">{% if cloture %}{{ cloture.solde_theorique|floatformat:0 }}{% else %}{{ resume.solde_theorique|floatformat:0 }}{% endif %} FC</div>
+      <div class="kpi-meta">Ce que vous devez avoir</div>
+    </div>
+  </div>
+
+  <!-- 2. Zone d'action principale : Formulaire OU Fiche de clôture effectuée -->
+  <div class="grid grid-cols-12 gap-6 mb-6">
+    <div class="col-span-12 md:col-span-7">
+      {% if cloture %}
+      <div class="card p-6">
+        <div class="flex items-center justify-between gap-3 mb-4 flex-wrap">
+          <div class="flex items-center gap-3">
+            <div class="kpi-icon-badge" style="width:42px;height:42px;background:var(--green-900);color:#fff;">
+              <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+            <div>
+              <h2 class="card-title">Journ&eacute;e cl&ocirc;tur&eacute;e avec succ&egrave;s</h2>
+              <div class="text-xs text-muted">Enregistr&eacute;e le {{ cloture.cloturee_at|date:"d/m/Y à H:i" }}</div>
+            </div>
+          </div>
+          {% if cloture.validee_par_admin %}
+          <span class="badge badge--green">V&eacute;rifi&eacute;e par l'admin</span>
+          {% else %}
+          <span class="badge badge--yellow">En attente de v&eacute;rification</span>
+          {% endif %}
+        </div>
+
+        <div class="grid grid-cols-3 gap-4 mb-4">
+          <div class="card-subtle">
+            <div class="text-xs text-muted mb-1">Montant attendu</div>
+            <div class="font-700 text-lg font-tabular">{{ cloture.solde_theorique|floatformat:0 }} FC</div>
+          </div>
+          <div class="card-subtle">
+            <div class="text-xs text-muted mb-1">Argent compt&eacute;</div>
+            <div class="font-700 text-lg font-tabular text-green">{{ cloture.montant_compte|floatformat:0 }} FC</div>
+          </div>
+          <div class="card-subtle">
+            <div class="text-xs text-muted mb-1">Diff&eacute;rence</div>
+            <div class="font-700 text-lg font-tabular {% if cloture.ecart < 0 %}text-red{% elif cloture.ecart > 0 %}text-green{% endif %}">
+              {% if cloture.ecart == 0 %}0 FC (Exact){% elif cloture.ecart > 0 %}+{{ cloture.ecart|floatformat:0 }} FC{% else %}{{ cloture.ecart|floatformat:0 }} FC{% endif %}
+            </div>
+          </div>
+        </div>
+
+        {% if cloture.note %}
+        <div class="card-subtle mb-4">
+          <div class="text-xs font-600 text-muted mb-1">Votre remarque :</div>
+          <div class="text-sm">{{ cloture.note }}</div>
+        </div>
+        {% endif %}
+
+        <div class="notice notice--success">
+          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+          <span>Votre caisse est ferm&eacute;e pour aujourd'hui. Si vous devez refaire une vente, demandez &agrave; l'administrateur de rouvrir la journ&eacute;e.</span>
+        </div>
+      </div>
+      {% else %}
+      <div class="card p-6">
+        <h2 class="card-title mb-1">Compter l'argent et fermer la caisse</h2>
+        <p class="text-xs text-muted mb-5">Comptez les billets dans votre caisse, inscrivez le total ci-dessous, puis cliquez sur le bouton vert.</p>
+
+        <form method="post" id="form-cloture">
+          {% csrf_token %}
+
+          <div class="form-group mb-4">
+            <div class="flex items-center justify-between mb-1.5 gap-2 flex-wrap">
+              <label for="id_montant_compte" class="form-label form-label--required mb-0" style="font-size:0.86rem !important;font-weight:700 !important;">
+                Combien d'argent avez-vous compt&eacute; ? (FC)
+              </label>
+              <button type="button" class="btn btn--secondary btn--sm" @click="montantCompte = soldeTheorique">
+                C'est exact ({{ resume.solde_theorique|floatformat:0 }} FC)
+              </button>
+            </div>
+            <input id="id_montant_compte" name="montant_compte" type="number" step="1" min="0"
+                   x-model.number="montantCompte"
+                   class="form-control font-800 font-tabular"
+                   style="height:54px !important;font-size:1.4rem !important;"
+                   placeholder="Ex: {{ resume.solde_theorique|floatformat:0 }}" required>
+          </div>
+
+          <!-- Aperçu instantané et rassurant de l'écart -->
+          <div class="p-4 rounded mb-4" style="border-radius:12px;border:1px solid var(--border);background:var(--surface-subtle);">
+            <div class="flex items-center justify-between gap-3 flex-wrap">
+              <div>
+                <div class="text-xs text-muted">V&eacute;rification automatique</div>
+                <div class="font-700 text-base mt-0.5" x-text="messageEcart()"></div>
+              </div>
+              <span class="badge"
+                    :class="ecart() === 0 ? 'badge--green' : (ecart() < 0 ? 'badge--red' : 'badge--yellow')"
+                    x-text="badgeEcart()"
+                    style="font-size:0.82rem !important;padding:6px 12px !important;">
+              </span>
+            </div>
+          </div>
+
+          <div class="form-group mb-5">
+            <label for="id_note_cloture" class="form-label">Remarque (facultatif)</label>
+            <textarea id="id_note_cloture" name="note" class="form-control form-control--textarea" rows="2"
+                      placeholder="Ex: Tout s'est bien pass&eacute;, ou expliquer s'il manque un peu de monnaie..."></textarea>
+          </div>
+
+          <button type="button" class="btn btn--primary btn--lg btn-block"
+                  style="height:52px;font-size:0.96rem;"
+                  onclick="scConfirm({title:'Fermer la caisse du jour ?', message:'Une fois ferm&eacute;e, vous ne pourrez plus ajouter de nouvelles ventes aujourd\'hui sans l\'accord de l\'administrateur.', confirmText:'Oui, fermer ma caisse', danger:false}, function(){ document.getElementById('form-cloture').submit(); })">
+            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+            Cl&ocirc;turer ma journ&eacute;e maintenant
+          </button>
+        </form>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Colonne droite : Mes ventes du jour + Mes dernières clôtures -->
+    <div class="col-span-12 md:col-span-5 flex flex-col gap-6">
+      <div class="card p-5">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="card-title text-base">Ventes d'aujourd'hui</h3>
+          <span class="badge badge--gray">{{ resume.nb_ventes }} vente{{ resume.nb_ventes|pluralize }}</span>
+        </div>
+        {% if resume.ventes_validees %}
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Re&ccedil;u</th>
+                <th>Client</th>
+                <th class="th-right">Montant</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for v in resume.ventes_validees|slice:":8" %}
+              <tr>
+                <td><a href="{% url 'detail_vente' v.pk %}" class="font-600 text-green">{{ v.reference }}</a></td>
+                <td>{{ v.client.nom|default:"Client de passage" }}</td>
+                <td class="td-right font-700 font-tabular">{{ v.montant_total|floatformat:0 }} FC</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <div class="empty-state" style="padding:20px 10px;">
+          <div class="empty-state-title">Aucune vente aujourd'hui</div>
+          <div class="empty-state-desc">Vos ventes valid&eacute;es de la journ&eacute;e s'afficheront ici.</div>
+        </div>
+        {% endif %}
+      </div>
+
+      <div class="card p-5">
+        <h3 class="card-title text-base mb-3">Mes journ&eacute;es pr&eacute;c&eacute;dentes</h3>
+        {% if historique_clotures %}
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th class="th-right">Compt&eacute;</th>
+                <th class="th-right">&Eacute;tat</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for c in historique_clotures %}
+              <tr>
+                <td class="font-600">{{ c.date|date:"d/m/Y" }}</td>
+                <td class="td-right font-tabular font-700">{{ c.montant_compte|floatformat:0 }} FC</td>
+                <td class="td-right">
+                  {% if c.validee_par_admin %}
+                  <span class="badge badge--green">V&eacute;rifi&eacute;e</span>
+                  {% else %}
+                  <span class="badge badge--yellow">&Agrave; v&eacute;rifier</span>
+                  {% endif %}
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <p class="text-xs text-muted">Aucune cl&ocirc;ture enregistr&eacute;e auparavant.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function clotureApp() {
+  return {
+    soldeTheorique: {{ resume.solde_theorique|floatformat:0|default:0 }},
+    montantCompte: {{ resume.solde_theorique|floatformat:0|default:0 }},
+    ecart() {
+      return (Number(this.montantCompte) || 0) - (Number(this.soldeTheorique) || 0);
+    },
+    messageEcart() {
+      const e = this.ecart();
+      if (e === 0) return 'Tout correspond parfaitement à ce qui est attendu.';
+      if (e < 0) return 'Il manque ' + Math.abs(e).toLocaleString('fr-FR') + ' FC par rapport au calcul.';
+      return 'Il y a ' + e.toLocaleString('fr-FR') + ' FC en plus par rapport au calcul.';
+    },
+    badgeEcart() {
+      const e = this.ecart();
+      if (e === 0) return 'Exact (0 FC)';
+      if (e < 0) return 'Manque ' + Math.abs(e).toLocaleString('fr-FR') + ' FC';
+      return '+' + e.toLocaleString('fr-FR') + ' FC';
+    }
+  };
+}
+</script>
+{% endblock %}

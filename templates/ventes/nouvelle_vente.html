@@ -67,23 +67,44 @@
   <!-- En-tête Nouvelle Vente -->
   <div class="page-header mb-4">
     <div class="page-header-main">
-      <div class="flex items-center gap-3">
-        <h1 class="page-title">Nouvelle vente</h1>
-        <span class="badge badge--yellow">Brouillon</span>
+      <div class="flex items-center gap-3 flex-wrap">
+        <h1 class="page-title">Faire une vente</h1>
+        {% if cloture_aujourdhui %}
+        <span class="badge badge--green">Caisse ferm&eacute;e aujourd'hui</span>
+        {% else %}
+        <span class="badge badge--yellow">Caisse ouverte</span>
+        {% endif %}
       </div>
-      <p class="page-subtitle">Saisie directe au comptoir &middot; Enregistrement en caisse &middot; Suivi des flux journaliers</p>
+      <p class="page-subtitle">1. Choisissez le client &rarr; 2. Touchez un bois &rarr; 3. Validez le ticket.</p>
     </div>
     <div class="page-header-actions">
-      <button type="button" class="btn btn--primary" onclick="openModal('modal-depenses')" @click="openDepensesModal()">
+      <button type="button" class="btn btn--secondary" onclick="openModal('modal-depenses')" @click="openDepensesModal()">
         <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
-        D&eacute;penses
+        Noter une d&eacute;pense
       </button>
-      <button type="button" class="btn btn--primary" onclick="openModal('modal-entrees')" @click="openEntreesModal()">
+      <button type="button" class="btn btn--secondary" onclick="openModal('modal-entrees')" @click="openEntreesModal()">
         <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
-        Entr&eacute;es
+        Autre rentr&eacute;e
       </button>
+      <a href="{% url 'cloture_journaliere' %}" class="btn btn--primary">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+        {% if cloture_aujourdhui %}Voir ma cl&ocirc;ture{% else %}Cl&ocirc;turer la journ&eacute;e{% endif %}
+      </a>
     </div>
   </div>
+
+  {% if cloture_aujourdhui %}
+  <div class="banner-demo mb-4" style="border-left:4px solid #16a34a;">
+    <span class="banner-demo-icon" style="color:#16a34a;">
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+    </span>
+    <div class="flex-1">
+      <strong>Votre caisse d'aujourd'hui est d&eacute;j&agrave; cl&ocirc;tur&eacute;e.</strong>
+      Vous ne pouvez plus enregistrer de nouvelle vente aujourd'hui. Si vous devez continuer &agrave; vendre, demandez &agrave; l'administrateur de rouvrir la journ&eacute;e.
+    </div>
+    <a href="{% url 'cloture_journaliere' %}" class="btn btn--primary btn--sm">Voir la fiche du jour</a>
+  </div>
+  {% endif %}
 
   <!-- KPIs journaliers -->
   <div class="kpi-grid kpi-grid--4 mb-4">
@@ -159,12 +180,12 @@
 
     <div class="pos-left-col">
 
-      <!-- BLOC CLIENT (En tête de sélection) -->
+      <!-- BLOC CLIENT (Étape 1) -->
       <div class="card mb-4 p-4">
         <div class="flex items-center justify-between mb-2">
           <div class="flex items-center gap-2">
-            <span class="step-number step-number--active">01</span>
-            <span class="font-700 text-sm">Client</span>
+            <span class="step-number step-number--active">1</span>
+            <span class="font-700 text-sm">Pour quel client ?</span>
             <template x-if="client">
               <span class="badge badge--green" x-text="'Tarif ' + getProfilLabel()"></span>
             </template>
@@ -176,11 +197,11 @@
         </div>
         <div class="pos-client-search">
           <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-          <input type="search" x-model="clientSearch" aria-label="Filtrer les clients" class="form-control" placeholder="Filtrer rapidement un client par nom ou t&eacute;l&eacute;phone...">
+          <input type="search" x-model="clientSearch" aria-label="Rechercher un client" class="form-control" placeholder="Tapez le nom du client...">
         </div>
         <div class="form-group mb-0">
-          <select x-model="client" @change="onClientSelect()" class="form-control" id="select-client" aria-label="Sélectionner un client">
-            <option value="">S&eacute;lectionner un client...</option>
+          <select x-model="client" @change="onClientSelect()" class="form-control" id="select-client" aria-label="Choisir le client">
+            <option value="">-- Choisir le client --</option>
             <template x-for="c in filteredClients()" :key="c.pk">
               <option :value="c.pk" :data-profil="c.profil" x-text="c.label"></option>
             </template>
@@ -191,9 +212,12 @@
       <!-- BLOC 2 : Sélection de catégorie de bois -->
       <div class="card">
         <div class="card-header">
-          <div>
-            <div class="card-title">Choisir une cat&eacute;gorie de bois</div>
-            <div class="text-xs text-muted mt-0.5">Cliquez sur une cat&eacute;gorie pour saisir la quantit&eacute; et l'ajouter au panier</div>
+          <div class="flex items-center gap-2">
+            <span class="step-number step-number--active">2</span>
+            <div>
+              <div class="card-title">Quel bois voulez-vous vendre ?</div>
+              <div class="text-xs text-muted mt-0.5">Touchez une image ci-dessous pour mettre la quantit&eacute; et le prix.</div>
+            </div>
           </div>
         </div>
         <div class="card-body">
@@ -370,36 +394,44 @@
 
         <!-- Bloc Total Vert Forêt -->
         <div class="cart-total-box">
-          <div class="cart-total-label">Total de la vente</div>
+          <div class="cart-total-label">Total &agrave; payer</div>
           <div class="cart-total-amount" x-text="formatMoney(totalCart()) + ' FC'">0 FC</div>
-          <div class="cart-total-sub" x-text="cart.length + ' ligne' + (cart.length > 1 ? 's' : '') + ' &middot; Montants en francs congolais'"></div>
+          <div class="cart-total-sub" x-text="cart.length + ' article' + (cart.length > 1 ? 's' : '') + ' dans le ticket'"></div>
 
-          <button type="button" class="cart-submit-btn" :disabled="cart.length === 0 || !client || isSubmitting" @click="submitVente(false)">
+          <button type="button" class="cart-submit-btn" :disabled="cart.length === 0 || !client || isSubmitting || {% if cloture_aujourdhui %}true{% else %}false{% endif %}" @click="submitVente(false)">
             <template x-if="!isSubmitting">
-              <span>&check; Enregistrer &amp; Imprimer le ticket &rarr;</span>
+              <span>&check; Valider et imprimer le re&ccedil;u &rarr;</span>
             </template>
             <template x-if="isSubmitting">
               <span>Impression en cours&hellip;</span>
             </template>
           </button>
 
+          <div x-show="cart.length === 0 || !client" class="text-xs mt-2" style="color:rgba(255,255,255,0.82);text-align:center;">
+            {% if cloture_aujourdhui %}
+            La caisse est ferm&eacute;e pour aujourd'hui.
+            {% else %}
+            Pour valider : choisissez d'abord un client et ajoutez un bois.
+            {% endif %}
+          </div>
+
           <div class="cart-footer-actions">
             <button type="button" class="cart-footer-btn" @click="submitVente(true)">
-              Garder en brouillon
+              Mettre de c&ocirc;t&eacute;
             </button>
             <button type="button" class="cart-footer-btn cart-footer-btn--danger" @click="resetCart()">
-              Vider / Annuler
+              Vider le ticket
             </button>
           </div>
         </div>
 
-        <!-- Encadré d'aide Kraft -->
+        <!-- Encadré d'aide simple -->
         <div class="banner-demo mb-0" style="margin-bottom:0;">
           <span class="banner-demo-icon">
             <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
           </span>
           <span class="text-xs">
-            <strong>Un dernier coup d'&oelig;il :</strong> V&eacute;rifiez le client, les quantit&eacute;s et les prix ajust&eacute;s avant d'enregistrer la vente.
+            <strong>Avant d'encaisser :</strong> v&eacute;rifiez bien le nom du client et le total ci-dessus.
           </span>
         </div>
 

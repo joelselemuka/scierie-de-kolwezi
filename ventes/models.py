@@ -73,3 +73,36 @@ class LigneVente(models.Model):
 
     def __str__(self):
         return f"{self.produit} x {self.quantite}"
+
+
+class ClotureJournaliere(models.Model):
+    """Clôture de caisse journalière effectuée par un vendeur."""
+    date = models.DateField(default=datetime.date.today)
+    vendeur = models.ForeignKey(User, on_delete=models.PROTECT, related_name="clotures")
+    nb_ventes = models.PositiveIntegerField(default=0)
+    total_ventes = models.DecimalField(max_digits=14, decimal_places=2, default=0)
+    total_entrees = models.DecimalField(max_digits=14, decimal_places=2, default=0)
+    total_depenses = models.DecimalField(max_digits=14, decimal_places=2, default=0)
+    solde_theorique = models.DecimalField(max_digits=14, decimal_places=2, default=0)
+    montant_compte = models.DecimalField(max_digits=14, decimal_places=2, default=0)
+    ecart = models.DecimalField(max_digits=14, decimal_places=2, default=0)
+    note = models.TextField(blank=True)
+    cloturee_at = models.DateTimeField(auto_now_add=True)
+    validee_par_admin = models.BooleanField(default=False)
+    validee_at = models.DateTimeField(null=True, blank=True)
+    validee_par = models.ForeignKey(
+        User,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="clotures_validees",
+    )
+
+    class Meta:
+        unique_together = [("date", "vendeur")]
+        ordering = ["-date", "-cloturee_at"]
+        verbose_name = "Clôture journalière"
+        verbose_name_plural = "Clôtures journalières"
+
+    def __str__(self):
+        return f"Clôture {self.vendeur} — {self.date}"

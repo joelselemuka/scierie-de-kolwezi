@@ -329,8 +329,8 @@ body{
       </div>
     </div>
 
-    <h1 class="title">Connexion</h1>
-    <p class="subtitle">Entrez vos identifiants pour acc&eacute;der &agrave; votre espace.</p>
+    <h1 class="title">Bienvenue</h1>
+    <p class="subtitle">Connectez-vous pour commencer votre journ&eacute;e.</p>
 
     {% if messages %}
     {% for message in messages %}
@@ -347,10 +347,10 @@ body{
       {% csrf_token %}
 
       <div class="field">
-        <label for="id_username">Identifiant</label>
+        <label for="id_username">Nom d'utilisateur</label>
         <div class="input-wrap">
           <input id="id_username" name="username" type="text"
-                 placeholder="Votre identifiant" autocomplete="username" autofocus required>
+                 placeholder="Ex : vendeur ou admin" autocomplete="username" autofocus required>
         </div>
       </div>
 
@@ -368,10 +368,10 @@ body{
 
       <div class="row">
         <label class="remember">
-          <input type="checkbox" name="remember"> M&eacute;moriser la session
+          <input type="checkbox" name="remember"> Rester connect&eacute;
         </label>
         <button type="button" class="link-btn" onclick="document.getElementById('help-drawer').classList.toggle('is-open')">
-          Besoin d'aide ?
+          Mot de passe oubli&eacute; ?
         </button>
       </div>
 

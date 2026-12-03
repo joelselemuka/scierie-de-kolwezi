@@ -9,7 +9,7 @@ from django.template.loader import render_to_string
 import datetime
 import json
 
-from .models import Vente, LigneVente
+from .models import Vente, LigneVente, ClotureJournaliere
 from catalogue.models import Produit, Tarif, CategorieVente
 from clients.models import Client
 from accounts.decorators import admin_required, vendeur_required
@@ -154,6 +154,8 @@ def nouvelle_vente(request):
             "categorie": cat,
         })
 
+    cloture_aujourdhui = ClotureJournaliere.objects.filter(vendeur=user, date=today).first()
+
     ctx = {
         "clients": clients,
         "produits": produits,
@@ -165,6 +167,7 @@ def nouvelle_vente(request):
         "depenses_today_amount": depenses_today_amount,
         "solde_today": solde_today,
         "categories": CategorieVente.choices,
+        "cloture_aujourdhui": cloture_aujourdhui,
     }
     return render(request, "ventes/nouvelle_vente.html", ctx)
 
@@ -199,6 +202,15 @@ def vente_valider(request):
         note = request.POST.get("note", "")
         is_brouillon = request.POST.get("action") == "brouillon"
         brouillon_id = request.POST.get("brouillon_id", "")
+
+        if not is_brouillon and ClotureJournaliere.objects.filter(
+            vendeur=request.user, date=timezone.now().date()
+        ).exists():
+            msg = "Votre caisse d'aujourd'hui est déjà clôturée. Demandez à l'administrateur pour rouvrir la journée."
+            if request.headers.get("x-requested-with") == "XMLHttpRequest" or request.POST.get("ajax") == "1":
+                return JsonResponse({"success": False, "error": msg}, status=400)
+            messages.error(request, msg)
+            return redirect("cloture_journaliere")
 
         try:
             client = Client.objects.get(pk=int(client_id))
@@ -576,6 +588,151 @@ def vente_supprimer(request, pk):
         msg += "."
     messages.success(request, msg)
     return redirect("historique_ventes")
+
+
+def _resume_jour_vendeur(user, date_cible):
+    """Calcule le résumé de caisse d'un vendeur pour une date donnée."""
+    from finances.models import EntreeCaisse, Depense
+    from decimal import Decimal
+
+    ventes_validees = Vente.objects.filter(
+        vendeur=user, statut="validee", validee_at__date=date_cible
+    ).select_related("client").order_by("-validee_at")
+
+    total_ventes = ventes_validees.aggregate(t=Sum("montant_total"))["t"] or Decimal("0")
+    nb_ventes = ventes_validees.count()
+
+    total_entrees = (
+        EntreeCaisse.objects.filter(auteur=user, statut="validee", date__date=date_cible)
+        .aggregate(t=Sum("montant"))["t"] or Decimal("0")
+    )
+    total_depenses = (
+        Depense.objects.filter(auteur=user, statut="approuvee", approuvee_at__date=date_cible)
+        .aggregate(t=Sum("montant_total"))["t"] or Decimal("0")
+    )
+    nb_depenses_attente = Depense.objects.filter(
+        auteur=user, statut="en_attente", date__date=date_cible
+    ).count()
+    nb_brouillons = Vente.objects.filter(
+        vendeur=user, statut="brouillon", updated_at__date=date_cible
+    ).count()
+
+    solde_theorique = Decimal(total_ventes) + Decimal(total_entrees) - Decimal(total_depenses)
+    return {
+        "ventes_validees": ventes_validees,
+        "nb_ventes": nb_ventes,
+        "total_ventes": Decimal(total_ventes),
+        "total_entrees": Decimal(total_entrees),
+        "total_depenses": Decimal(total_depenses),
+        "nb_depenses_attente": nb_depenses_attente,
+        "nb_brouillons": nb_brouillons,
+        "solde_theorique": solde_theorique,
+    }
+
+
+@vendeur_required
+def cloture_journaliere(request):
+    from decimal import Decimal, InvalidOperation
+    today = timezone.now().date()
+    user = request.user
+    cloture = ClotureJournaliere.objects.filter(vendeur=user, date=today).first()
+    resume = _resume_jour_vendeur(user, today)
+
+    if request.method == "POST":
+        if cloture:
+            messages.info(request, "Votre journée est déjà clôturée.")
+            return redirect("cloture_journaliere")
+
+        raw_montant = (request.POST.get("montant_compte") or "").replace(" ", "").replace(",", ".").strip()
+        try:
+            montant_compte = Decimal(raw_montant) if raw_montant else resume["solde_theorique"]
+            if montant_compte < 0:
+                raise InvalidOperation()
+        except (InvalidOperation, ValueError):
+            messages.error(request, "Veuillez saisir un montant valide (chiffre positif ou zéro).")
+            return redirect("cloture_journaliere")
+
+        note = (request.POST.get("note") or "").strip()
+        ecart = montant_compte - resume["solde_theorique"]
+
+        ClotureJournaliere.objects.create(
+            date=today,
+            vendeur=user,
+            nb_ventes=resume["nb_ventes"],
+            total_ventes=resume["total_ventes"],
+            total_entrees=resume["total_entrees"],
+            total_depenses=resume["total_depenses"],
+            solde_theorique=resume["solde_theorique"],
+            montant_compte=montant_compte,
+            ecart=ecart,
+            note=note,
+        )
+        messages.success(request, "Votre caisse du jour a bien été clôturée.")
+        return redirect("cloture_journaliere")
+
+    historique_clotures = ClotureJournaliere.objects.filter(vendeur=user).order_by("-date")[:10]
+    return render(request, "ventes/cloture_journaliere.html", {
+        "today": today,
+        "cloture": cloture,
+        "resume": resume,
+        "historique_clotures": historique_clotures,
+    })
+
+
+@admin_required
+def clotures_liste(request):
+    from accounts.models import User
+    today = timezone.now().date()
+    date_filtre = request.GET.get("date", "")
+    vendeur_filtre = request.GET.get("vendeur", "")
+
+    clotures = ClotureJournaliere.objects.select_related("vendeur", "validee_par").all()
+    if date_filtre:
+        clotures = clotures.filter(date=date_filtre)
+    if vendeur_filtre:
+        clotures = clotures.filter(vendeur_id=vendeur_filtre)
+
+    clotures_jour = ClotureJournaliere.objects.filter(date=date_filtre or today)
+    nb_clotures_jour = clotures_jour.count()
+    total_declare_jour = clotures_jour.aggregate(t=Sum("montant_compte"))["t"] or 0
+    ecart_total_jour = clotures_jour.aggregate(t=Sum("ecart"))["t"] or 0
+    nb_a_verifier = ClotureJournaliere.objects.filter(validee_par_admin=False).count()
+
+    vendeurs = User.objects.filter(role="vendeur").order_by("first_name", "username")
+    return render(request, "ventes/clotures_liste.html", {
+        "clotures": clotures[:100],
+        "vendeurs": vendeurs,
+        "date_filtre": date_filtre,
+        "vendeur_filtre": vendeur_filtre,
+        "today": today,
+        "nb_clotures_jour": nb_clotures_jour,
+        "total_declare_jour": total_declare_jour,
+        "ecart_total_jour": ecart_total_jour,
+        "nb_a_verifier": nb_a_verifier,
+    })
+
+
+@admin_required
+def cloture_valider_admin(request, pk):
+    if request.method == "POST":
+        cloture = get_object_or_404(ClotureJournaliere, pk=pk)
+        cloture.validee_par_admin = True
+        cloture.validee_at = timezone.now()
+        cloture.validee_par = request.user
+        cloture.save(update_fields=["validee_par_admin", "validee_at", "validee_par"])
+        messages.success(request, f"Clôture de {cloture.vendeur} ({cloture.date}) confirmée.")
+    return redirect("clotures_liste")
+
+
+@admin_required
+def cloture_rouvrir(request, pk):
+    if request.method == "POST":
+        cloture = get_object_or_404(ClotureJournaliere, pk=pk)
+        vendeur_nom = str(cloture.vendeur)
+        date_str = cloture.date.strftime("%d/%m/%Y")
+        cloture.delete()
+        messages.success(request, f"La caisse de {vendeur_nom} du {date_str} a été rouverte.")
+    return redirect("clotures_liste")
 
 
 def offline(request):
