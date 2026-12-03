@@ -169,3 +169,58 @@ document.addEventListener('DOMContentLoaded', () => {
     el.remove();
   });
 });
+
+/* ── 7. PWA : Installation "Install as App" ── */
+(function initPwaInstall() {
+  let deferredPrompt = null;
+
+  function isStandalone() {
+    return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  }
+
+  function isIosSafari() {
+    const ua = window.navigator.userAgent || '';
+    return /iPad|iPhone|iPod/.test(ua) && !window.MSStream;
+  }
+
+  function toggleInstallButtons(visible) {
+    document.querySelectorAll('[data-pwa-install]').forEach(btn => {
+      btn.style.display = visible ? 'inline-flex' : 'none';
+    });
+  }
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    if (!isStandalone()) toggleInstallButtons(true);
+  });
+
+  window.addEventListener('appinstalled', () => {
+    deferredPrompt = null;
+    toggleInstallButtons(false);
+    showToast('Application installée sur votre appareil.', 'success');
+  });
+
+  document.addEventListener('DOMContentLoaded', () => {
+    if (isStandalone()) {
+      toggleInstallButtons(false);
+    } else if (isIosSafari()) {
+      toggleInstallButtons(true);
+    }
+  });
+
+  window.triggerPwaInstall = async function() {
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      const choice = await deferredPrompt.userChoice;
+      if (choice && choice.outcome === 'accepted') {
+        toggleInstallButtons(false);
+      }
+      deferredPrompt = null;
+    } else if (isIosSafari() && !isStandalone()) {
+      showToast("Sur iPhone/iPad : appuyez sur Partager puis « Sur l'écran d'accueil ».", 'info');
+    } else {
+      showToast("Utilisez l'icône d'installation dans la barre d'adresse du navigateur.", 'info');
+    }
+  };
+})();

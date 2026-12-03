@@ -105,10 +105,10 @@
     </div>
     
     <!-- Filtres -->
-    <div class="grid grid-cols-4 gap-3 mb-5">
-      <div>
-        <label class="form-label text-xs font-600">Type</label>
-        <select name="type" class="form-control"
+    <div class="filter-bar mb-5">
+      <div class="filter-group flex-1">
+        <label for="ech-type" class="filter-label">Type</label>
+        <select id="ech-type" name="type" class="filter-control w-full"
                 hx-get="{% url 'echeances_liste' %}" hx-trigger="change" hx-target="#echeances-table-container" hx-include="[name]">
           <option value="">Tous les types</option>
           <option value="taxes" {% if filtre_type == 'taxes' %}selected{% endif %}>Taxes</option>
@@ -117,18 +117,18 @@
           <option value="autres" {% if filtre_type == 'autres' %}selected{% endif %}>Autres</option>
         </select>
       </div>
-      <div>
-        <label class="form-label text-xs font-600">Cycle</label>
-        <select name="cycle" class="form-control"
+      <div class="filter-group flex-1">
+        <label for="ech-cycle" class="filter-label">Cycle</label>
+        <select id="ech-cycle" name="cycle" class="filter-control w-full"
                 hx-get="{% url 'echeances_liste' %}" hx-trigger="change" hx-target="#echeances-table-container" hx-include="[name]">
           <option value="">Mensuel et Annuel</option>
           <option value="mensuel">Mensuel</option>
           <option value="annuel">Annuel</option>
         </select>
       </div>
-      <div>
-        <label class="form-label text-xs font-600">Statut</label>
-        <select name="statut" class="form-control"
+      <div class="filter-group flex-1">
+        <label for="ech-statut" class="filter-label">Statut</label>
+        <select id="ech-statut" name="statut" class="filter-control w-full"
                 hx-get="{% url 'echeances_liste' %}" hx-trigger="change" hx-target="#echeances-table-container" hx-include="[name]">
           <option value="">Tous les statuts</option>
           <option value="a_regler" {% if filtre_statut == 'a_regler' %}selected{% endif %}>&Agrave; r&eacute;gler</option>
@@ -136,9 +136,9 @@
           <option value="payee" {% if filtre_statut == 'payee' %}selected{% endif %}>Pay&eacute;</option>
         </select>
       </div>
-      <div>
-        <label class="form-label text-xs font-600">Mois</label>
-        <select name="mois" class="form-control"
+      <div class="filter-group flex-1">
+        <label for="ech-mois" class="filter-label">Mois</label>
+        <select id="ech-mois" name="mois" class="filter-control w-full"
                 hx-get="{% url 'echeances_liste' %}" hx-trigger="change" hx-target="#echeances-table-container" hx-include="[name]">
           <option value="">Tous les mois</option>
           {% for num, nom in mois_list %}

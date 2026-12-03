@@ -6,12 +6,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}{% endblock %} &mdash; {% if config_entreprise %}{{ config_entreprise.nom }}{% else %}La Scierie{% endif %}</title>
 <meta name="description" content="{% block meta_description %}Gestion professionnelle de scierie{% endblock %}">
-<link rel="stylesheet" href="{% static 'css/app.css' %}?v={% now 'U' %}">
+<link rel="icon" type="image/x-icon" href="{% static 'icons/favicon.ico' %}">
+<link rel="apple-touch-icon" href="{% static 'icons/icon-192.png' %}">
 <link rel="manifest" href="/manifest.json">
-<meta name="theme-color" content="#1e3a2f">
+<meta name="theme-color" content="#173828">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="{% if config_entreprise %}{{ config_entreprise.nom }}{% else %}La Scierie{% endif %}">
+<link rel="stylesheet" href="{% static 'css/app.css' %}?v=20261203">
 <script>
 (function(){
   var t = localStorage.getItem('sc-theme') || 'light';
@@ -19,66 +22,142 @@
 })();
 </script>
 </head>
-<body>
-
-
+<body class="{% if user.is_authenticated and user.est_admin %}has-admin-sidebar{% elif user.is_authenticated %}has-vendeur-topbar{% endif %}">
 
 {% if user.is_authenticated and user.est_admin %}
-<!-- ═══ TOPBAR ADMIN ═══ -->
-<header class="topbar">
-  <button class="topbar-hamburger" onclick="toggleMobileNav('topbar-nav-admin')" aria-label="Menu" id="hamburger-admin">
+<!-- ═══ SIDEBAR ADMIN MODERNE ═══ -->
+<div class="sidebar-backdrop" id="sidebar-backdrop" onclick="closeAdminSidebar()"></div>
+<aside class="admin-sidebar" id="admin-sidebar" aria-label="Navigation administration">
+  <div class="sidebar-brand">
+    <a href="{% url 'dashboard_admin' %}" class="topbar-brand">
+      <div class="topbar-brand-icon">
+        {% if config_entreprise and config_entreprise.logo %}
+        <img src="{{ config_entreprise.logo.url }}" alt="{{ config_entreprise.nom }}">
+        {% else %}
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="12 2 19 12 14 12 18 19 6 19 10 12 5 12 12 2" />
+          <line x1="12" y1="19" x2="12" y2="22" />
+        </svg>
+        {% endif %}
+      </div>
+      <div class="topbar-brand-text">
+        <div class="topbar-brand-name">{% if config_entreprise %}{{ config_entreprise.nom|upper }}{% else %}LA SCIERIE{% endif %}</div>
+        <div class="topbar-brand-sub">{% if config_entreprise %}{{ config_entreprise.slogan|default:"Atelier de gestion" }}{% else %}Atelier de gestion{% endif %}</div>
+      </div>
+    </a>
+    <button type="button" class="sidebar-close-btn" onclick="closeAdminSidebar()" aria-label="Fermer le menu">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+  </div>
+
+  <nav class="sidebar-nav" role="navigation">
+    <div class="sidebar-section-label">Pilotage</div>
+    <a href="{% url 'dashboard_admin' %}" class="sidebar-link {% if request.resolver_match.url_name == 'dashboard_admin' %}active{% endif %}">
+      <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+      <span>Vue globale</span>
+    </a>
+    <a href="{% url 'rapport_imprimable' %}?periode=7" target="_blank" class="sidebar-link {% if 'rapport' in request.resolver_match.url_name %}active{% endif %}">
+      <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+      <span>Rapport officiel (A4)</span>
+    </a>
+
+    <div class="sidebar-section-label">Commercial</div>
+    <a href="{% url 'historique_ventes' %}" class="sidebar-link {% if 'ventes' in request.resolver_match.url_name or 'vente' in request.resolver_match.url_name %}active{% endif %}">
+      <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+      <span>Ventes &amp; Factures</span>
+    </a>
+    <a href="{% url 'clients_liste' %}" class="sidebar-link {% if 'client' in request.resolver_match.url_name %}active{% endif %}">
+      <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
+      <span>Clients</span>
+    </a>
+
+    <div class="sidebar-section-label">Catalogue &amp; Stock</div>
+    <a href="{% url 'catalogue_liste' %}" class="sidebar-link {% if 'catalogue' in request.resolver_match.url_name %}active{% endif %}">
+      <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+      <span>Produits &amp; Tarifs</span>
+    </a>
+    <a href="{% url 'stock_liste' %}" class="sidebar-link {% if request.resolver_match.url_name == 'stock_liste' %}active{% endif %}">
+      <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      <span>Stock</span>
+    </a>
+    <a href="{% url 'mouvements_liste' %}" class="sidebar-link {% if request.resolver_match.url_name == 'mouvements_liste' %}active{% endif %}">
+      <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 014-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 01-4 4H3"/></svg>
+      <span>Mouvements</span>
+    </a>
+
+    <div class="sidebar-section-label">Finances</div>
+    <a href="{% url 'depenses_liste' %}" class="sidebar-link {% if 'depenses' in request.resolver_match.url_name %}active{% endif %}">
+      <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      <span>D&eacute;penses</span>
+      {% if pending_depenses_count %}<span class="sidebar-badge">{{ pending_depenses_count }}</span>{% endif %}
+    </a>
+    <a href="{% url 'entrees_liste' %}" class="sidebar-link {% if 'entrees' in request.resolver_match.url_name %}active{% endif %}">
+      <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
+      <span>Entr&eacute;es</span>
+    </a>
+    <a href="{% url 'echeances_liste' %}" class="sidebar-link {% if 'echeances' in request.resolver_match.url_name %}active{% endif %}">
+      <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      <span>&Eacute;ch&eacute;ances</span>
+    </a>
+
+    <div class="sidebar-section-label">Administration</div>
+    <a href="{% url 'utilisateurs_liste' %}" class="sidebar-link {% if 'utilisateurs' in request.resolver_match.url_name %}active{% endif %}">
+      <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      <span>Utilisateurs</span>
+    </a>
+    <a href="{% url 'configuration' %}" class="sidebar-link {% if request.resolver_match.url_name == 'configuration' %}active{% endif %}">
+      <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+      <span>Param&egrave;tres</span>
+    </a>
+  </nav>
+
+  <div class="sidebar-footer">
+    <div class="sidebar-user-pill">
+      <div class="topbar-user-avatar">{{ user.initiales }}</div>
+      <div class="sidebar-user-meta">
+        <div class="topbar-user-name">{{ user.get_full_name|default:user.username }}</div>
+        <div class="topbar-user-role">Administrateur</div>
+      </div>
+      <a href="{% url 'deconnexion' %}" class="btn btn--ghost btn--icon tooltip tooltip--top" data-tip="D&eacute;connexion" aria-label="D&eacute;connexion" style="color:var(--red-600);">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      </a>
+    </div>
+  </div>
+</aside>
+
+<!-- ═══ TOPBAR ADMIN ÉPURÉE ═══ -->
+<header class="topbar topbar--admin">
+  <button class="topbar-hamburger" onclick="openAdminSidebar()" aria-label="Menu" id="hamburger-admin">
     <span></span><span></span><span></span>
   </button>
 
-  <a href="{% url 'dashboard_admin' %}" class="topbar-brand">
-    <div class="topbar-brand-icon">
-      {% if config_entreprise and config_entreprise.logo %}
-      <img src="{{ config_entreprise.logo.url }}" alt="">
-      {% else %}
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <polygon points="12 2 19 12 14 12 18 19 6 19 10 12 5 12 12 2" />
-        <line x1="12" y1="19" x2="12" y2="22" />
-      </svg>
-      {% endif %}
-    </div>
-    <div class="topbar-brand-text">
-      <div class="topbar-brand-name">{% if config_entreprise %}{{ config_entreprise.nom|upper }}{% else %}LA SCIERIE{% endif %}</div>
-      <div class="topbar-brand-sub">{% if config_entreprise %}{{ config_entreprise.slogan|default:"Atelier de gestion" }}{% else %}Atelier de gestion{% endif %}</div>
-    </div>
-  </a>
-
-  <nav class="topbar-nav" id="topbar-nav-admin" role="navigation">
-    <a href="{% url 'dashboard_admin' %}" class="topbar-nav-link {% if request.resolver_match.url_name == 'dashboard_admin' %}active{% endif %}">Vue globale</a>
-    <a href="{% url 'historique_ventes' %}" class="topbar-nav-link {% if 'ventes' in request.resolver_match.url_name %}active{% endif %}">Ventes</a>
-    <a href="{% url 'clients_liste' %}" class="topbar-nav-link {% if 'client' in request.resolver_match.url_name %}active{% endif %}">Clients</a>
-    <a href="{% url 'catalogue_liste' %}" class="topbar-nav-link {% if 'catalogue' in request.resolver_match.url_name %}active{% endif %}">Produits</a>
-    <a href="{% url 'stock_liste' %}" class="topbar-nav-link {% if 'stock' in request.resolver_match.url_name %}active{% endif %}">Stock</a>
-
-    <a href="{% url 'depenses_liste' %}" class="topbar-nav-link {% if 'depenses' in request.resolver_match.url_name %}active{% endif %}">
-      D&eacute;penses
-      {% if pending_depenses_count %}<span class="topbar-badge">{{ pending_depenses_count }}</span>{% endif %}
-    </a>
-    <a href="{% url 'entrees_liste' %}" class="topbar-nav-link {% if 'entrees' in request.resolver_match.url_name %}active{% endif %}">Entr&eacute;es</a>
-    <a href="{% url 'echeances_liste' %}" class="topbar-nav-link {% if 'echeances' in request.resolver_match.url_name %}active{% endif %}">&Eacute;ch&eacute;ances</a>
-    <a href="{% url 'utilisateurs_liste' %}" class="topbar-nav-link {% if 'utilisateurs' in request.resolver_match.url_name %}active{% endif %}">Utilisateurs</a>
-    <a href="{% url 'configuration' %}" class="topbar-nav-link {% if request.resolver_match.url_name == 'configuration' %}active{% endif %}">Param&egrave;tres</a>
-  </nav>
+  <div class="topbar-context">
+    <span class="topbar-context-pill">
+      <span class="status-dot"></span>
+      Espace Administration
+    </span>
+    <span class="topbar-date-label">{% now "l d F Y" %}</span>
+  </div>
 
   <div class="topbar-right">
-    <button class="btn-theme tooltip" data-tip="Changer de th&egrave;me" onclick="toggleTheme()" aria-label="Theme">
+    <button type="button" class="btn-pwa-install" data-pwa-install onclick="triggerPwaInstall()" style="display:none;">
+      <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      <span>Installer l'app</span>
+    </button>
+    <button class="btn-theme tooltip tooltip--bottom" data-tip="Changer de th&egrave;me" onclick="toggleTheme()" aria-label="Changer de th&egrave;me">
       <svg class="icon-moon" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
       <svg class="icon-sun" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="display:none"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/></svg>
     </button>
     <div x-data="{ open: false }" class="dropdown">
       <div class="topbar-user" @click="open=!open" @click.outside="open=false">
         <div class="topbar-user-avatar">{{ user.initiales }}</div>
-        <div>
+        <div class="topbar-user-info">
           <div class="topbar-user-name">{{ user.get_full_name|default:user.username }}</div>
           <div class="topbar-user-role">Administrateur &middot; connect&eacute;</div>
         </div>
         <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
       </div>
-      <div x-show="open" class="dropdown-menu">
+      <div x-show="open" x-cloak class="dropdown-menu">
         <a href="{% url 'configuration' %}" class="dropdown-item">
           <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 010 14.14"/><path d="M4.93 4.93a10 10 0 000 14.14"/></svg>
           Param&egrave;tres
@@ -92,14 +171,10 @@
     </div>
   </div>
 </header>
-<div class="subbar">
-  <span class="subbar-left">Gestion r&eacute;serv&eacute;e &agrave; l'administration</span>
-  <span class="subbar-right">{{ "now"|date:"l d F Y" }}</span>
-</div>
 
 {% elif user.is_authenticated %}
-<!-- ═══ TOPBAR VENDEUR ═══ -->
-<header class="topbar">
+<!-- ═══ TOPBAR VENDEUR (POS COMPTOIR) ═══ -->
+<header class="topbar topbar--vendeur">
   <button class="topbar-hamburger" onclick="toggleMobileNav('topbar-nav-vendeur')" aria-label="Menu" id="hamburger-vendeur">
     <span></span><span></span><span></span>
   </button>
@@ -107,7 +182,7 @@
   <a href="{% url 'nouvelle_vente' %}" class="topbar-brand">
     <div class="topbar-brand-icon">
       {% if config_entreprise and config_entreprise.logo %}
-      <img src="{{ config_entreprise.logo.url }}" alt="">
+      <img src="{{ config_entreprise.logo.url }}" alt="{{ config_entreprise.nom }}">
       {% else %}
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <polygon points="12 2 19 12 14 12 18 19 6 19 10 12 5 12 12 2" />
@@ -117,31 +192,48 @@
     </div>
     <div class="topbar-brand-text">
       <div class="topbar-brand-name">{% if config_entreprise %}{{ config_entreprise.nom|upper }}{% else %}LA SCIERIE{% endif %}</div>
-      <div class="topbar-brand-sub">Atelier de gestion</div>
+      <div class="topbar-brand-sub">{% if config_entreprise %}{{ config_entreprise.slogan|default:"Atelier de gestion" }}{% else %}Atelier de gestion{% endif %}</div>
     </div>
   </a>
 
-  <nav class="topbar-nav" id="topbar-nav-vendeur">
-    <a href="{% url 'nouvelle_vente' %}" class="topbar-nav-link {% if request.resolver_match.url_name == 'nouvelle_vente' %}active{% endif %}">Vente</a>
-    <a href="{% url 'historique_ventes' %}" class="topbar-nav-link {% if request.resolver_match.url_name == 'historique_ventes' %}active{% endif %}">Mes ventes</a>
-    <a href="{% url 'depenses_liste' %}" class="topbar-nav-link {% if 'depenses' in request.resolver_match.url_name %}active{% endif %}">D&eacute;penses</a>
-    <a href="{% url 'entrees_liste' %}" class="topbar-nav-link {% if 'entrees' in request.resolver_match.url_name %}active{% endif %}">Entr&eacute;es</a>
+  <nav class="topbar-nav topbar-nav--pills" id="topbar-nav-vendeur" role="navigation">
+    <a href="{% url 'nouvelle_vente' %}" class="topbar-nav-link {% if request.resolver_match.url_name == 'nouvelle_vente' %}active{% endif %}">
+      <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 002 1.61h9.72a2 2 0 002-1.61L23 6H6"/></svg>
+      <span>Nouvelle vente</span>
+    </a>
+    <a href="{% url 'historique_ventes' %}" class="topbar-nav-link {% if request.resolver_match.url_name == 'historique_ventes' or request.resolver_match.url_name == 'detail_vente' %}active{% endif %}">
+      <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+      <span>Mes ventes</span>
+    </a>
+    <a href="{% url 'depenses_liste' %}" class="topbar-nav-link {% if 'depenses' in request.resolver_match.url_name %}active{% endif %}">
+      <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      <span>D&eacute;penses</span>
+    </a>
+    <a href="{% url 'entrees_liste' %}" class="topbar-nav-link {% if 'entrees' in request.resolver_match.url_name %}active{% endif %}">
+      <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
+      <span>Entr&eacute;es</span>
+    </a>
   </nav>
 
   <div class="topbar-right">
-    <button class="btn-theme tooltip" data-tip="Changer de th&egrave;me" onclick="toggleTheme()" aria-label="Theme">
+    <button type="button" class="btn-pwa-install" data-pwa-install onclick="triggerPwaInstall()" style="display:none;">
+      <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      <span>Installer l'app</span>
+    </button>
+    <button class="btn-theme tooltip tooltip--bottom" data-tip="Changer de th&egrave;me" onclick="toggleTheme()" aria-label="Changer de th&egrave;me">
       <svg class="icon-moon" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
       <svg class="icon-sun" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="display:none"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/></svg>
     </button>
     <div x-data="{ open: false }" class="dropdown">
       <div class="topbar-user" @click="open=!open" @click.outside="open=false">
         <div class="topbar-user-avatar">{{ user.initiales }}</div>
-        <div>
+        <div class="topbar-user-info">
           <div class="topbar-user-name">{{ user.get_full_name|default:user.username }}</div>
           <div class="topbar-user-role">Espace vendeur</div>
         </div>
+        <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
       </div>
-      <div x-show="open" class="dropdown-menu">
+      <div x-show="open" x-cloak class="dropdown-menu">
         <a href="{% url 'historique_ventes' %}" class="dropdown-item">Mes ventes</a>
         <a href="{% url 'depenses_liste' %}" class="dropdown-item">Mes d&eacute;penses</a>
         <div class="dropdown-divider"></div>
@@ -150,12 +242,12 @@
     </div>
   </div>
 </header>
-<div class="subbar">
+<div class="subbar subbar--vendeur">
   <span class="subbar-left">
-    <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="display:inline;vertical-align:middle;margin-right:5px;"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-    Espace r&eacute;serv&eacute; au vendeur &mdash; {{ user.get_full_name|default:user.username }}
+    <span class="status-dot"></span>
+    Espace vendeur &mdash; <strong>{{ user.get_full_name|default:user.username }}</strong>
   </span>
-  <span class="subbar-right">{{ "now"|date:"l d F Y" }}</span>
+  <span class="subbar-right">{% now "l d F Y" %}</span>
 </div>
 {% endif %}
 
@@ -166,7 +258,7 @@
 <div x-data="{ show: true }" x-show="show" x-init="setTimeout(()=>show=false,4000)"
   class="toast toast--{% if message.tags == 'error' %}error{% elif message.tags == 'warning' %}warning{% else %}success{% endif %}">
   <span class="toast-text">{{ message }}</span>
-  <button class="toast-close" @click="show=false">
+  <button class="toast-close" @click="show=false" aria-label="Fermer">
     <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
   </button>
 </div>
@@ -175,36 +267,35 @@
 </div>
 
 <!-- CONTENU -->
-<div class="page-shell page-shell--with-subbar {% block extra_shell_class %}{% endblock %}">
+<div class="page-shell {% if user.is_authenticated and user.est_admin %}page-shell--admin{% else %}page-shell--with-subbar{% endif %} {% block extra_shell_class %}{% endblock %}">
   {% block content %}{% endblock %}
-</div>
 
-<!-- FOOTER -->
-<footer class="footer">
-  <span>
-    {% if config_entreprise %}
-    <strong>{{ config_entreprise.nom }}</strong>
-    {% if config_entreprise.id_national %} &middot; ID Nat. {{ config_entreprise.id_national }}{% endif %}
-    {% if config_entreprise.rccm %} &middot; RCCM {{ config_entreprise.rccm }}{% endif %}
-    {% else %}
-    LA SCIERIE &middot; Atelier de gestion
-    {% endif %}
-  </span>
-  <span>
-    {% if user.is_authenticated and user.est_admin %}
-    Espace administrateur
-    {% elif user.is_authenticated %}
-    Espace vendeur
-    {% endif %}
-  </span>
-</footer>
+  <!-- FOOTER -->
+  <footer class="footer">
+    <span>
+      {% if config_entreprise %}
+      <strong>{{ config_entreprise.nom }}</strong>
+      {% if config_entreprise.id_national %} &middot; ID Nat. {{ config_entreprise.id_national }}{% endif %}
+      {% if config_entreprise.rccm %} &middot; RCCM {{ config_entreprise.rccm }}{% endif %}
+      {% else %}
+      <strong>LA SCIERIE</strong> &middot; Atelier de gestion
+      {% endif %}
+    </span>
+    <span>
+      {% if user.is_authenticated and user.est_admin %}
+      Espace administrateur &middot; {% now "Y" %}
+      {% elif user.is_authenticated %}
+      Espace vendeur &middot; {% now "Y" %}
+      {% endif %}
+    </span>
+  </footer>
+</div>
 
 <script src="{% static 'js/htmx.min.js' %}"></script>
 <script defer src="{% static 'js/alpine.min.js' %}"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <script src="{% static 'js/app.js' %}"></script>
 <script>
-// Remplacement universel de window.alert par les vrais messages flash / toasts
 window.alert = function(msg) {
   if (typeof showToast === 'function') {
     showToast(msg, 'warning');
@@ -214,9 +305,11 @@ window.alert = function(msg) {
 };
 function toggleTheme() {
   var isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  var next = isDark ? 'light' : 'dark';
   document.documentElement.setAttribute('data-theme', isDark ? '' : 'dark');
-  localStorage.setItem('sc-theme', isDark ? 'light' : 'dark');
+  localStorage.setItem('sc-theme', next);
   _updateThemeIcons();
+  window.dispatchEvent(new CustomEvent('sc:themechange', { detail: { theme: next } }));
 }
 function _updateThemeIcons() {
   var isDark = document.documentElement.getAttribute('data-theme') === 'dark';
@@ -224,6 +317,19 @@ function _updateThemeIcons() {
   document.querySelectorAll('.icon-moon').forEach(function(el){ el.style.display = isDark ? 'none' : ''; });
 }
 _updateThemeIcons();
+
+function openAdminSidebar() {
+  var sb = document.getElementById('admin-sidebar');
+  var bd = document.getElementById('sidebar-backdrop');
+  if (sb) sb.classList.add('is-open');
+  if (bd) bd.classList.add('is-open');
+}
+function closeAdminSidebar() {
+  var sb = document.getElementById('admin-sidebar');
+  var bd = document.getElementById('sidebar-backdrop');
+  if (sb) sb.classList.remove('is-open');
+  if (bd) bd.classList.remove('is-open');
+}
 </script>
 {% block extra_js %}{% endblock %}
 <script>
@@ -233,7 +339,6 @@ function toggleMobileNav(navId) {
   nav.classList.toggle('is-open');
 }
 
-// Gestionnaire universel et infaillible des modales
 window.openModal = function(id) {
   var el = typeof id === 'string' ? document.getElementById(id) : id;
   if (!el) return;
@@ -252,25 +357,23 @@ window.closeModal = function(id) {
   el.style.display = 'none';
 };
 
-// Fermeture des modales au clic sur le fond semi-transparent
 document.addEventListener('click', function(e) {
   if (e.target && e.target.classList && e.target.classList.contains('modal-overlay')) {
     window.closeModal(e.target);
   }
 });
 
-// Fermeture des modales à l'appui sur Escape
 document.addEventListener('keydown', function(e) {
   if (e.key === 'Escape') {
     document.querySelectorAll('.modal-overlay.is-open, .modal-overlay:not(.hidden)').forEach(function(m) {
       window.closeModal(m);
     });
+    closeAdminSidebar();
   }
 });
 
-// Fermer le menu en cliquant ailleurs
 document.addEventListener('click', function(e) {
-  ['topbar-nav-admin','topbar-nav-vendeur'].forEach(function(id) {
+  ['topbar-nav-vendeur'].forEach(function(id) {
     var nav = document.getElementById(id);
     if (nav && nav.classList.contains('is-open')) {
       if (!nav.contains(e.target) && !e.target.closest('.topbar-hamburger')) {
@@ -291,7 +394,7 @@ document.addEventListener('click', function(e) {
         </svg>
         <span id="sc-confirm-title-text">Confirmation requise</span>
       </div>
-      <button class="modal-close" onclick="closeConfirmModal()">
+      <button class="modal-close" onclick="closeConfirmModal()" aria-label="Fermer">
         <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
       </button>
     </div>
@@ -309,26 +412,17 @@ document.addEventListener('click', function(e) {
 var _scConfirmCallback = null;
 
 function scConfirm(opts, callback) {
-  if (typeof opts === 'string') {
-    opts = { message: opts };
-  }
+  if (typeof opts === 'string') opts = { message: opts };
   opts = opts || {};
-  if (callback && typeof callback === 'function') {
-    opts.onConfirm = callback;
-  }
-  
-  var title = opts.title || 'Confirmation requise';
-  var msg = opts.message || 'Voulez-vous vraiment effectuer cette action ?';
-  var btnText = opts.confirmText || 'Confirmer';
-  var isDanger = opts.danger !== false;
+  if (callback && typeof callback === 'function') opts.onConfirm = callback;
 
-  document.getElementById('sc-confirm-title-text').textContent = title;
-  document.getElementById('sc-confirm-message').innerHTML = msg;
-  
+  document.getElementById('sc-confirm-title-text').textContent = opts.title || 'Confirmation requise';
+  document.getElementById('sc-confirm-message').innerHTML = opts.message || 'Voulez-vous vraiment effectuer cette action ?';
+
   var actBtn = document.getElementById('sc-confirm-action-btn');
-  actBtn.textContent = btnText;
-  actBtn.className = 'btn ' + (isDanger ? 'btn--danger' : 'btn--primary');
-  
+  actBtn.textContent = opts.confirmText || 'Confirmer';
+  actBtn.className = 'btn ' + (opts.danger !== false ? 'btn--danger' : 'btn--primary');
+
   _scConfirmCallback = opts.onConfirm || null;
   window.openModal('sc-confirm-modal');
 }
@@ -344,7 +438,6 @@ document.getElementById('sc-confirm-action-btn').addEventListener('click', funct
   if (cb) cb();
 });
 
-// Intercepteur global data-confirm
 document.addEventListener('click', function(e) {
   var target = e.target.closest('[data-confirm]');
   if (!target) return;
@@ -368,7 +461,6 @@ document.addEventListener('click', function(e) {
         if (form) {
           form.submit();
         } else {
-          // Déclencher sans l'attribut pour éviter la boucle
           target.removeAttribute('data-confirm');
           target.click();
           target.setAttribute('data-confirm', msg);
@@ -379,4 +471,4 @@ document.addEventListener('click', function(e) {
 });
 </script>
 </body>
-</html>
+</html>

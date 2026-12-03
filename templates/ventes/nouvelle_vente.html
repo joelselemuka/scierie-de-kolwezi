@@ -85,25 +85,45 @@
     </div>
   </div>
 
-  <!-- KPIs journaliers (placés APRÈS le titre Nouvelle Vente) -->
+  <!-- KPIs journaliers -->
   <div class="kpi-grid kpi-grid--4 mb-4">
     <div class="kpi-card kpi-card--accent">
-      <div class="kpi-label">Ventes du jour</div>
-      <div class="kpi-value">{{ ventes_today_amount|floatformat:0 }} FC</div>
+      <div class="kpi-head">
+        <div class="kpi-label">Ventes du jour</div>
+        <span class="kpi-icon-badge" aria-hidden="true">
+          <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 002 1.61h9.72a2 2 0 002-1.61L23 6H6"/></svg>
+        </span>
+      </div>
+      <div class="kpi-value" id="kpi-ventes-today">{{ ventes_today_amount|floatformat:0 }} FC</div>
       <div class="kpi-meta">{{ ventes_today_count }} vente{{ ventes_today_count|pluralize }} valid&eacute;e{{ ventes_today_count|pluralize }} &middot; hors panier</div>
     </div>
     <div class="kpi-card">
-      <div class="kpi-label">Entr&eacute;es hors ventes</div>
+      <div class="kpi-head">
+        <div class="kpi-label">Entr&eacute;es hors ventes</div>
+        <span class="kpi-icon-badge" aria-hidden="true">
+          <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
+        </span>
+      </div>
       <div class="kpi-value text-green" id="kpi-entrees-value" x-text="formatMoney(entreesTodayAmount) + ' FC'">{{ entrees_today_amount|floatformat:0 }} FC</div>
       <div class="kpi-meta">Entr&eacute;es directes valid&eacute;es</div>
     </div>
     <div class="kpi-card">
-      <div class="kpi-label">D&eacute;penses</div>
+      <div class="kpi-head">
+        <div class="kpi-label">D&eacute;penses</div>
+        <span class="kpi-icon-badge" aria-hidden="true">
+          <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>
+        </span>
+      </div>
       <div class="kpi-value" id="kpi-depenses-value">{{ depenses_today_amount|floatformat:0 }} FC</div>
       <div class="kpi-meta">D&eacute;penses approuv&eacute;es du jour</div>
     </div>
     <div class="kpi-card">
-      <div class="kpi-label">Solde</div>
+      <div class="kpi-head">
+        <div class="kpi-label">Solde</div>
+        <span class="kpi-icon-badge" aria-hidden="true">
+          <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
+        </span>
+      </div>
       <div class="kpi-value font-700" id="kpi-solde-value" x-text="formatMoney(soldeToday) + ' FC'">{{ solde_today|floatformat:0 }} FC</div>
       <div class="kpi-meta">Ventes + entr&eacute;es &minus; d&eacute;penses</div>
     </div>
@@ -154,12 +174,16 @@
             Nouveau client
           </button>
         </div>
+        <div class="pos-client-search">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="search" x-model="clientSearch" aria-label="Filtrer les clients" class="form-control" placeholder="Filtrer rapidement un client par nom ou t&eacute;l&eacute;phone...">
+        </div>
         <div class="form-group mb-0">
-          <select x-model="client" @change="onClientSelect()" class="form-control" id="select-client">
-            <option value="">Sélectionner un client...</option>
-            {% for c in clients %}
-            <option value="{{ c.pk }}" data-profil="{{ c.profil_tarifaire }}">{{ c.nom }}{% if c.telephone %} · {{ c.telephone }}{% endif %}</option>
-            {% endfor %}
+          <select x-model="client" @change="onClientSelect()" class="form-control" id="select-client" aria-label="Sélectionner un client">
+            <option value="">S&eacute;lectionner un client...</option>
+            <template x-for="c in filteredClients()" :key="c.pk">
+              <option :value="c.pk" :data-profil="c.profil" x-text="c.label"></option>
+            </template>
           </select>
         </div>
       </div>
@@ -176,7 +200,7 @@
           <div class="cat-grid">
 
             <!-- 1. Dimensions fixes -->
-            <div class="cat-card" :class="activeCat === 'dimension_fixe' ? 'is-active' : ''" @click="selectCategory('dimension_fixe')">
+            <div class="cat-card" :class="showItemModal && activeCat === 'dimension_fixe' ? 'is-active' : ''" @click="selectCategory('dimension_fixe')">
               <div class="cat-card-check">&check;</div>
               <div class="cat-card-icon">
                 <svg width="48" height="40" viewBox="0 0 128 108" fill="none">
@@ -192,7 +216,7 @@
             </div>
 
             <!-- 2. Voluges -->
-            <div class="cat-card" :class="activeCat === 'voluges' ? 'is-active' : ''" @click="selectCategory('voluges')">
+            <div class="cat-card" :class="showItemModal && activeCat === 'voluges' ? 'is-active' : ''" @click="selectCategory('voluges')">
               <div class="cat-card-check">&check;</div>
               <div class="cat-card-icon">
                 <svg width="48" height="40" viewBox="0 0 128 108" fill="none">
@@ -205,7 +229,7 @@
             </div>
 
             <!-- 3. Déchets -->
-            <div class="cat-card" :class="activeCat === 'dechets' ? 'is-active' : ''" @click="selectCategory('dechets')">
+            <div class="cat-card" :class="showItemModal && activeCat === 'dechets' ? 'is-active' : ''" @click="selectCategory('dechets')">
               <div class="cat-card-check">&check;</div>
               <div class="cat-card-icon">
                 <svg width="48" height="40" viewBox="0 0 128 108" fill="none">
@@ -218,7 +242,7 @@
             </div>
 
             <!-- 4. Deuxième -->
-            <div class="cat-card" :class="activeCat === 'deuxieme' ? 'is-active' : ''" @click="selectCategory('deuxieme')">
+            <div class="cat-card" :class="showItemModal && activeCat === 'deuxieme' ? 'is-active' : ''" @click="selectCategory('deuxieme')">
               <div class="cat-card-check">&check;</div>
               <div class="cat-card-icon">
                 <svg width="48" height="40" viewBox="0 0 128 108" fill="none">
@@ -236,7 +260,7 @@
             </div>
 
             <!-- 5. Relaves -->
-            <div class="cat-card" :class="activeCat === 'relaves' ? 'is-active' : ''" @click="selectCategory('relaves')">
+            <div class="cat-card" :class="showItemModal && activeCat === 'relaves' ? 'is-active' : ''" @click="selectCategory('relaves')">
               <div class="cat-card-check">&check;</div>
               <div class="cat-card-icon">
                 <svg width="48" height="40" viewBox="0 0 128 108" fill="none">
@@ -250,7 +274,7 @@
             </div>
 
             <!-- 6. Commandes spéciales -->
-            <div class="cat-card" :class="activeCat === 'special' ? 'is-active' : ''" @click="selectCategory('special')">
+            <div class="cat-card" :class="showItemModal && activeCat === 'special' ? 'is-active' : ''" @click="selectCategory('special')">
               <div class="cat-card-check">&check;</div>
               <div class="cat-card-icon">
                 <svg width="48" height="40" viewBox="0 0 128 108" fill="none">
@@ -291,8 +315,20 @@
           <span class="cart-badge" x-text="cart.length + ' article' + (cart.length > 1 ? 's' : '')">0 article</span>
         </div>
 
+        <!-- État vide du panier -->
+        <div x-show="cart.length === 0" class="empty-state" style="padding:26px 12px;">
+          <div class="empty-state-icon">
+            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/>
+              <path d="M1 1h4l2.68 13.39a2 2 0 002 1.61h9.72a2 2 0 002-1.61L23 6H6"/>
+            </svg>
+          </div>
+          <div class="empty-state-title">Votre panier est vide</div>
+          <div class="empty-state-desc">Cliquez sur une cat&eacute;gorie de bois &agrave; gauche pour ajouter un article.</div>
+        </div>
+
         <!-- Tableau des articles du panier -->
-        <table class="cart-table">
+        <table class="cart-table" x-show="cart.length > 0" x-cloak>
           <thead>
             <tr>
               <th>ARTICLE</th>
@@ -323,21 +359,16 @@
                 </td>
               </tr>
             </template>
-            <tr x-show="cart.length === 0">
-              <td colspan="5" class="td-center text-muted py-4">
-                Votre panier est vide. Choisissez une cat&eacute;gorie pour ajouter un article.
-              </td>
-            </tr>
           </tbody>
         </table>
 
         <!-- Note de vente (facultatif) -->
         <div class="form-group mb-4">
-          <label class="form-label">Note de vente (facultatif)</label>
-          <textarea x-model="note" class="form-control form-control--textarea" placeholder="Ajouter une pr&eacute;cision sur cette vente..."></textarea>
+          <label for="pos-sale-note" class="form-label">Note de vente (facultatif)</label>
+          <textarea id="pos-sale-note" x-model="note" class="form-control form-control--textarea" placeholder="Ajouter une pr&eacute;cision sur cette vente..."></textarea>
         </div>
 
-        <!-- Bloc Total Vert Forêt (Solid Forest Green) -->
+        <!-- Bloc Total Vert Forêt -->
         <div class="cart-total-box">
           <div class="cart-total-label">Total de la vente</div>
           <div class="cart-total-amount" x-text="formatMoney(totalCart()) + ' FC'">0 FC</div>
@@ -352,9 +383,13 @@
             </template>
           </button>
 
-          <div class="cart-footer-links">
-            <span class="cart-footer-link" @click="submitVente(true)">&bull; Garder en brouillon</span>
-            <span class="cart-footer-link" @click="resetCart()">Annuler</span>
+          <div class="cart-footer-actions">
+            <button type="button" class="cart-footer-btn" @click="submitVente(true)">
+              Garder en brouillon
+            </button>
+            <button type="button" class="cart-footer-btn cart-footer-btn--danger" @click="resetCart()">
+              Vider / Annuler
+            </button>
           </div>
         </div>
 
@@ -383,7 +418,7 @@
         {% csrf_token %}
         <div class="modal-header">
           <div>
-            <div class="modal-meta">SAISIE VENDEUR &middot; {{ "now"|date:"d F Y"|upper }}</div>
+            <div class="modal-meta">SAISIE VENDEUR &middot; {% now "d F Y" %}</div>
             <div class="modal-title flex items-center gap-2">
               D&eacute;penses
               <span class="badge badge--yellow">Brouillon vendeur</span>
@@ -446,7 +481,7 @@
         {% csrf_token %}
         <div class="modal-header">
           <div>
-            <div class="modal-meta">SAISIE VENDEUR &middot; {{ "now"|date:"d F Y"|upper }}</div>
+            <div class="modal-meta">SAISIE VENDEUR &middot; {% now "d F Y" %}</div>
             <div class="modal-title flex items-center gap-2">
               Entr&eacute;es compl&eacute;mentaires
               <span class="badge badge--green">Directement valid&eacute;e</span>
@@ -651,7 +686,7 @@
         <div class="flex items-center justify-between p-3 rounded" style="background:var(--surface-subtle);border-radius:10px;padding:14px 18px;">
           <div>
             <div class="text-xs text-muted">Total de cette ligne</div>
-            <div class="font-600 text-sm" x-text="quantite + ' ' + getUniteName() + ' &times; ' + formatMoney(prix) + ' FC'"></div>
+            <div class="font-600 text-sm" x-text="quantite + ' ' + getUniteName(quantite) + ' × ' + formatMoney(prix) + ' FC'"></div>
           </div>
           <div class="kpi-value text-green" x-text="formatMoney(montantLigne()) + ' FC'">0 FC</div>
         </div>
@@ -687,17 +722,24 @@
 // Données injectées depuis Django
 const PRODUITS_DATA = {{ produits_json|safe }};
 const TARIFS_DATA = {{ tarifs_json|safe }};
+const CLIENTS_INIT = [
+  {% for c in clients %}
+  { pk: "{{ c.pk }}", nom: "{{ c.nom|escapejs }}", tel: "{{ c.telephone|default:''|escapejs }}", profil: "{{ c.profil_tarifaire|escapejs }}", label: "{{ c.nom|escapejs }}{% if c.telephone %} · {{ c.telephone|escapejs }}{% endif %}" }{% if not forloop.last %},{% endif %}
+  {% endfor %}
+];
 
 function posApp() {
   return {
+    clientsList: CLIENTS_INIT,
+    clientSearch: '',
     client: '',
     profil: 'detail',
-    activeCat: 'dimension_fixe',
+    activeCat: '',
     activeDim: '4×8',
     quantite: 1,
-    prix: 9.00,
-    deuxiemeQualite: 'Qualité mixte (démo)',
-    specialDimensions: '3×12×240',
+    prix: 0,
+    deuxiemeQualite: '',
+    specialDimensions: '',
     specialRepere: '',
     note: '',
     cart: [],
@@ -714,12 +756,19 @@ function posApp() {
     soldeToday: {{ solde_today|default:0 }},
 
     depensesLignes: [
-      { motif: 'Carburant du groupe électrogène', montant: 42.00 },
-      { motif: 'Transport de lames', montant: 18.00 }
+      { motif: '', montant: '' }
     ],
     entreesLignes: [
       { motif: 'sciage', motif_detail: '', montant: '' }
     ],
+
+    filteredClients() {
+      const q = (this.clientSearch || '').trim().toLowerCase();
+      if (!q) return this.clientsList;
+      return this.clientsList.filter(c =>
+        c.nom.toLowerCase().includes(q) || (c.tel && c.tel.toLowerCase().includes(q))
+      );
+    },
 
     initData() {
       this.updatePriceForCurrentSelection();
@@ -832,16 +881,16 @@ function posApp() {
           temp.innerHTML = html.trim();
           const newOpt = temp.firstElementChild;
           if (newOpt && newOpt.value) {
-            const selectEl = document.getElementById('select-client');
-            if (selectEl) {
-              if (selectEl.children.length > 1) {
-                selectEl.insertBefore(newOpt, selectEl.children[1]);
-              } else {
-                selectEl.appendChild(newOpt);
-              }
-            }
-            this.client = newOpt.value;
             const profil = newOpt.getAttribute('data-profil') || 'detail';
+            this.clientsList.unshift({
+              pk: String(newOpt.value),
+              nom: newOpt.textContent.trim(),
+              tel: '',
+              profil: profil,
+              label: newOpt.textContent.trim()
+            });
+            this.clientSearch = '';
+            this.client = String(newOpt.value);
             this.setProfil(profil);
             this.closeClientModal();
             form.reset();
@@ -888,11 +937,13 @@ function posApp() {
       return 'Unité de vente : pièce';
     },
 
-    getUniteName() {
+    getUniteName(qte) {
+      const n = Number(qte);
+      const singular = !isNaN(n) && n <= 1;
       if (['voluges', 'dechets', 'relaves'].includes(this.activeCat)) {
-        return 'charges';
+        return singular ? 'charge' : 'charges';
       }
-      return 'pièces';
+      return singular ? 'pièce' : 'pièces';
     },
 
     getPrixLabel() {
@@ -975,13 +1026,13 @@ function posApp() {
         cat_label: this.getCategoryTitle(),
         detail: detail,
         qte: qte,
-        unite: this.getUniteName(),
+        unite: this.getUniteName(qte),
         prix: px,
         total: qte * px,
         dimensions: this.activeCat === 'special' ? this.specialDimensions : '',
         qualite: this.activeCat === 'deuxieme' ? this.deuxiemeQualite : ''
       });
-      showToast('Article ajouté au panier : ' + nom + ' (' + qte + ' ' + this.getUniteName() + ')', 'success');
+      showToast('Article ajouté au panier : ' + nom + ' (' + qte + ' ' + this.getUniteName(qte) + ')', 'success');
     },
 
     editItem(idx) {
@@ -1244,7 +1295,7 @@ function posApp() {
 
     formatMoney(val) {
       return Number(val || 0).toLocaleString('fr-FR', {
-        minimumFractionDigits: 2,
+        minimumFractionDigits: 0,
         maximumFractionDigits: 2
       });
     }

@@ -45,21 +45,21 @@
           {% endif %}
         </div>
         
-        <!-- Filter bar : Date, Auteur, Motif (Pas de statut car directement validée) -->
+        <!-- Filter bar : Date, Auteur, Motif -->
         <form id="entrees-filter-form"
-              class="grid grid-3 gap-3 mb-5"
+              class="filter-bar mb-5"
               hx-get="{% url 'entrees_liste' %}"
               hx-trigger="change"
               hx-target="#entrees-content"
               hx-push-url="true">
-          <div>
-            <label class="form-label text-xs font-600">Filtrer par date</label>
-            <input type="date" name="date" class="form-control" value="{{ filtre_date|default:'' }}">
+          <div class="filter-group flex-1">
+            <label for="entrees-date" class="filter-label">Date</label>
+            <input id="entrees-date" type="date" name="date" class="filter-control w-full" value="{{ filtre_date|default:'' }}">
           </div>
           {% if request.user.est_admin %}
-          <div>
-            <label class="form-label text-xs font-600">Filtrer par auteur</label>
-            <select name="auteur" class="form-control">
+          <div class="filter-group flex-1">
+            <label for="entrees-auteur" class="filter-label">Vendeur</label>
+            <select id="entrees-auteur" name="auteur" class="filter-control w-full">
               <option value="">Tous les vendeurs</option>
               {% for v in vendeurs %}
               <option value="{{ v.pk }}" {% if filtre_auteur == v.pk|stringformat:"s" %}selected{% endif %}>{{ v.get_full_name|default:v.username }}</option>
@@ -68,14 +68,14 @@
           </div>
           {% else %}
           <input type="hidden" name="auteur" value="{{ request.user.pk }}">
-          <div>
-            <label class="form-label text-xs font-600">Auteur</label>
-            <input type="text" class="form-control" readonly value="{{ request.user.get_full_name|default:request.user.username }}" style="opacity:0.8;">
+          <div class="filter-group flex-1">
+            <label for="entrees-auteur-ro" class="filter-label">Auteur</label>
+            <input id="entrees-auteur-ro" type="text" class="filter-control w-full" readonly value="{{ request.user.get_full_name|default:request.user.username }}">
           </div>
           {% endif %}
-          <div>
-            <label class="form-label text-xs font-600">Filtrer par motif</label>
-            <select name="motif" class="form-control">
+          <div class="filter-group flex-1">
+            <label for="entrees-motif" class="filter-label">Motif</label>
+            <select id="entrees-motif" name="motif" class="filter-control w-full">
               <option value="">Tous les motifs</option>
               <option value="sciage" {% if filtre_motif == 'sciage' %}selected{% endif %}>Sciage</option>
               <option value="vente_charges" {% if filtre_motif == 'vente_charges' %}selected{% endif %}>Vente charges</option>

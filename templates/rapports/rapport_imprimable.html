@@ -144,6 +144,9 @@
     border-radius: 6px;
     padding: 10px 12px;
     background: #fafafa;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
   }
   .kpi-box--highlight {
     background: #edf5ef;
@@ -322,7 +325,7 @@
 
   <!-- Period Banner -->
   <div class="period-banner">
-    <div><strong>Période comptable couverte :</strong> {{ periode_label }}</div>
+    <div><strong>Période comptable couverte :</strong>&nbsp;{{ periode_label }}</div>
     <div>Devise : Franc Congolais (FC)</div>
   </div>
 

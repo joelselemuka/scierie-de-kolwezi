@@ -31,7 +31,7 @@
   </div>
 
   <!-- Status Tabs Segmented -->
-  <div class="flex items-center gap-2 mb-6">
+  <div class="flex items-center gap-2 mb-6 flex-wrap">
     <a href="{% url 'historique_ventes' %}" class="btn btn--sm {% if not statut_filtre %}btn--primary{% else %}btn--outline{% endif %}">
       Toutes &middot; {{ nb_total }}
     </a>
@@ -57,7 +57,7 @@
     <div class="table-filter-bar">
       <div class="search-wrap">
         <svg class="search-icon" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-        <input type="search" name="q" class="form-control" placeholder="Rechercher par référence ou client..."
+        <input type="search" name="q" aria-label="Rechercher par référence ou client" class="form-control" placeholder="Rechercher par référence ou client..."
                value="{{ q_filtre }}"
                hx-get="{% url 'historique_ventes' %}"
                hx-trigger="input changed delay:300ms"
@@ -65,14 +65,14 @@
                hx-include="[name]">
       </div>
       <div class="filter-item">
-        <input type="date" name="date" class="form-control" value="{{ date_filtre }}"
+        <input type="date" name="date" aria-label="Filtrer par date" class="form-control" value="{{ date_filtre }}"
                hx-get="{% url 'historique_ventes' %}"
                hx-trigger="change"
                hx-target="#historique-table-container"
                hx-include="[name]">
       </div>
       <div class="filter-item filter-item--select">
-        <select name="statut" class="form-control"
+        <select name="statut" aria-label="Filtrer par statut" class="form-control"
                 hx-get="{% url 'historique_ventes' %}"
                 hx-trigger="change"
                 hx-target="#historique-table-container"
@@ -84,7 +84,7 @@
         </select>
       </div>
       <div class="filter-item filter-item--select">
-        <select name="categorie" class="form-control"
+        <select name="categorie" aria-label="Filtrer par catégorie" class="form-control"
                 hx-get="{% url 'historique_ventes' %}"
                 hx-trigger="change"
                 hx-target="#historique-table-container"
@@ -111,16 +111,16 @@
     <div class="col-span-12 md:col-span-6 card p-5">
       <h3 class="font-600 text-sm mb-4">Statuts des factures</h3>
       <div class="flex flex-col gap-3">
-        <div class="flex items-start gap-3">
-          <span class="badge badge--green mt-0.5">Valid&eacute;e</span>
+        <div class="flex items-center gap-3">
+          <span class="badge badge--green" style="min-width:74px;justify-content:center;">Valid&eacute;e</span>
           <span class="text-xs text-muted" style="line-height:1.5;">Vente d&eacute;finitive, d&eacute;duction de stock effectu&eacute;e et ticket imprimable.</span>
         </div>
-        <div class="flex items-start gap-3">
-          <span class="badge badge--yellow mt-0.5">Brouillon</span>
+        <div class="flex items-center gap-3">
+          <span class="badge badge--yellow" style="min-width:74px;justify-content:center;">Brouillon</span>
           <span class="text-xs text-muted" style="line-height:1.5;">Enregistrement temporaire au comptoir, non d&eacute;duit des stocks.</span>
         </div>
-        <div class="flex items-start gap-3">
-          <span class="badge badge--red mt-0.5">Annul&eacute;e</span>
+        <div class="flex items-center gap-3">
+          <span class="badge badge--red" style="min-width:74px;justify-content:center;">Annul&eacute;e</span>
           <span class="text-xs text-muted" style="line-height:1.5;">Facture annul&eacute;e ou invalid&eacute;e, non prise en compte dans les recettes.</span>
         </div>
       </div>
@@ -131,14 +131,15 @@
       <div>
         <div class="flex items-center justify-between mb-2">
           <h3 class="font-600 text-sm">S&eacute;curit&eacute; des pi&egrave;ces comptables</h3>
-          <span class="badge badge--primary text-xs">Protection admin</span>
+          <span class="badge badge--green text-xs">Protection admin</span>
         </div>
-        <div class="text-xs text-muted mb-3">
+        <div class="text-xs text-muted mb-3" style="line-height:1.55;">
           Conform&eacute;ment aux proc&eacute;dures administratives de la scierie, la cr&eacute;ation directe au comptoir est d&eacute;di&eacute;e aux vendeurs. Toute suppression d'une facture n&eacute;cessite la saisie obligatoire de votre mot de passe administrateur pour garantir la tra&ccedil;abilit&eacute; et la r&eacute;int&eacute;gration des stocks.
         </div>
       </div>
       <div class="pt-2">
-        <a href="{% url 'historique_ventes' %}" class="btn btn--outline btn--sm flex items-center gap-1.5" style="display:inline-flex;">
+        <a href="{% url 'historique_ventes' %}" class="btn btn--secondary btn--sm">
+          <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
           R&eacute;initialiser la recherche
         </a>
       </div>

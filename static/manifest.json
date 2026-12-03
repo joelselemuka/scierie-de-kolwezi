@@ -1,13 +1,19 @@
 {
+  "id": "/",
   "name": "La Scierie – Gestion",
-  "short_name": "Scierie",
-  "description": "Application de gestion des ventes de la scierie",
+  "short_name": "La Scierie",
+  "description": "Gestion professionnelle de scierie — Caisse, stock et finances",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
-  "background_color": "#f5f2ed",
-  "theme_color": "#1f3d2e",
+  "background_color": "#f5f4f0",
+  "theme_color": "#173828",
+  "orientation": "any",
+  "lang": "fr",
   "icons": [
-    {"src": "/static/icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
-    {"src": "/static/icons/icon-512.png", "sizes": "512x512", "type": "image/png"}
+    {"src": "/static/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "/static/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable"},
+    {"src": "/static/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "/static/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
   ]
 }

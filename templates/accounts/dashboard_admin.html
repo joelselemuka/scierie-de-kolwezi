@@ -11,20 +11,18 @@
     <div class="dashboard-header-titles">
       <h1 class="dashboard-title">Vue d'ensemble de la scierie</h1>
       <p class="dashboard-subtitle">
-        Synthèse d'activité commerciale &amp; financière &middot; {{ nb_jours }} derniers jours (du {{ periode_debut|date:"d M" }} au {{ periode_fin|date:"d M Y" }})
+        Synth&egrave;se d'activit&eacute; commerciale &amp; financi&egrave;re &middot; {{ nb_jours }} derniers jours (du {{ periode_debut|date:"d M" }} au {{ periode_fin|date:"d M Y" }})
       </p>
     </div>
 
     <!-- Actions & Périodes -->
     <div class="dashboard-actions">
-      <!-- Sélecteur de période segmenté -->
       <div class="period-segmented">
         <a href="?periode=7" class="period-segmented-item {% if nb_jours == 7 %}is-active{% endif %}">7 jours</a>
         <a href="?periode=14" class="period-segmented-item {% if nb_jours == 14 %}is-active{% endif %}">14 jours</a>
         <a href="?periode=30" class="period-segmented-item {% if nb_jours == 30 %}is-active{% endif %}">30 jours</a>
       </div>
 
-      <!-- Bouton Impression Officielle du Rapport -->
       <a href="{% url 'rapport_imprimable' %}?periode={{ nb_jours }}&auto_print=1" target="_blank"
          class="btn-print-report" id="btn-imprimer-rapport">
         <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
@@ -37,34 +35,57 @@
     </div>
   </div>
 
-  <!-- 4 KPIs Principaux (Alignement horizontal fidèle aux maquettes) -->
+  <!-- 4 KPIs Principaux -->
   <div class="kpi-grid kpi-grid-4 mb-6">
     <div class="kpi-card kpi-card--primary">
-      <div class="kpi-label">Montant total validé</div>
+      <div class="kpi-head">
+        <div class="kpi-label">Montant total valid&eacute;</div>
+        <span class="kpi-icon-badge" aria-hidden="true">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
+        </span>
+      </div>
       <div class="kpi-value">{{ montant_total|floatformat:0 }} FC</div>
-      <div class="kpi-meta">{{ nb_ventes_validees }} vente{{ nb_ventes_validees|pluralize }} validée{{ nb_ventes_validees|pluralize }} &middot; En caisse</div>
+      <div class="kpi-meta">{{ nb_ventes_validees }} vente{{ nb_ventes_validees|pluralize }} valid&eacute;e{{ nb_ventes_validees|pluralize }} &middot; En caisse</div>
     </div>
+
     <div class="kpi-card">
-      <div class="kpi-label">Ventes validées</div>
+      <div class="kpi-head">
+        <div class="kpi-label">Ventes valid&eacute;es</div>
+        <span class="kpi-icon-badge" aria-hidden="true">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><polyline points="9 15 11 17 15 13"/></svg>
+        </span>
+      </div>
       <div class="kpi-value">{{ nb_ventes_validees }}</div>
-      <div class="kpi-meta">{{ nb_ventes_total }} totale{{ nb_ventes_total|pluralize }} &middot; {{ nb_brouillons }} brouillon{{ nb_brouillons|pluralize }} &middot; {{ nb_annulees }} annulée{{ nb_annulees|pluralize }}</div>
+      <div class="kpi-meta">{{ nb_ventes_total }} totale{{ nb_ventes_total|pluralize }} &middot; {{ nb_brouillons }} brouillon{{ nb_brouillons|pluralize }} &middot; {{ nb_annulees }} annul&eacute;e{{ nb_annulees|pluralize }}</div>
     </div>
+
     <div class="kpi-card">
-      <div class="kpi-label">Vendeurs actifs</div>
+      <div class="kpi-head">
+        <div class="kpi-label">Vendeurs actifs</div>
+        <span class="kpi-icon-badge" aria-hidden="true">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/></svg>
+        </span>
+      </div>
       <div class="kpi-value">{{ nb_vendeurs }}</div>
       <div class="kpi-meta">{% for v in vendeurs_actifs %}{{ v.get_full_name|default:v.username }}{% if not forloop.last %} &middot; {% endif %}{% empty %}Aucun vendeur actif{% endfor %}</div>
     </div>
+
     <div class="kpi-card">
-      <div class="kpi-label">Montant moyen par vente</div>
+      <div class="kpi-head">
+        <div class="kpi-label">Montant moyen par vente</div>
+        <span class="kpi-icon-badge" aria-hidden="true">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+        </span>
+      </div>
       <div class="kpi-value">{{ montant_moyen|floatformat:0 }} FC</div>
-      <div class="kpi-meta">{{ montant_total|floatformat:0 }} &divide; {{ nb_ventes_validees }} vente{{ nb_ventes_validees|pluralize }} validée{{ nb_ventes_validees|pluralize }}</div>
+      <div class="kpi-meta">{{ montant_total|floatformat:0 }} &divide; {{ nb_ventes_validees }} vente{{ nb_ventes_validees|pluralize }} valid&eacute;e{{ nb_ventes_validees|pluralize }}</div>
     </div>
   </div>
 
-  <!-- SECTION STATISTIQUES & CHARTE GRAPHIQUE (Issu directement de la BDD) -->
+  <!-- SECTION STATISTIQUES & GRAPHIQUES -->
   <div class="chart-grid">
 
-    <!-- Graphique 1 : Évolution du Chiffre d'Affaires & Volume -->
+    <!-- Graphique 1 : Évolution du Chiffre d'Affaires -->
     <div class="chart-card">
       <div class="chart-card-header">
         <div>
@@ -72,9 +93,9 @@
             <span class="chart-card-title-icon">
               <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
             </span>
-            Évolution quotidienne du Chiffre d'Affaires
+            &Eacute;volution quotidienne du Chiffre d'Affaires
           </div>
-          <div class="chart-card-subtitle">Recettes validées par jour en Francs Congolais (FC)</div>
+          <div class="chart-card-subtitle">Recettes valid&eacute;es par jour en Francs Congolais (FC)</div>
         </div>
         <div class="chart-card-badge">
           Total : {{ montant_total|floatformat:0 }} FC
@@ -87,11 +108,11 @@
       </div>
       <div class="chart-card-footer">
         <div>
-          <span>Trésorerie nette : </span>
+          <span>Tr&eacute;sorerie nette : </span>
           <strong class="chart-metric-highlight {% if solde_tresorerie < 0 %}chart-metric-highlight--negative{% endif %}">
             {{ solde_tresorerie|floatformat:0 }} FC
           </strong>
-          <span class="text-xs text-muted"> (Ventes + Entrées : {{ total_entrees|floatformat:0 }} &minus; Dépenses : {{ total_depenses|floatformat:0 }})</span>
+          <span class="text-xs text-muted"> (Ventes + Entr&eacute;es : {{ total_entrees|floatformat:0 }} &minus; D&eacute;penses : {{ total_depenses|floatformat:0 }})</span>
         </div>
         <div>
           <span>Panier journalier moyen : </span>
@@ -107,11 +128,12 @@
           <span class="chart-card-title-icon">
             <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
           </span>
-          Par catégorie de bois
+          Par cat&eacute;gorie de bois
         </div>
-        <span class="chart-card-badge--percent">100%</span>
+        <span class="chart-card-badge--percent">{% if stats_categories %}100%{% else %}0%{% endif %}</span>
       </div>
       <div class="chart-card-body">
+        {% if stats_categories %}
         <div class="chart-canvas-container chart-canvas-container--donut">
           <canvas id="chartDonutCategories"></canvas>
         </div>
@@ -127,10 +149,17 @@
               <span class="category-amount">{{ c.total|floatformat:0 }} FC</span>
             </div>
           </div>
-          {% empty %}
-          <p class="data-table-empty">Aucune vente par catégorie enregistrée.</p>
           {% endfor %}
         </div>
+        {% else %}
+        <div class="empty-state">
+          <div class="empty-state-icon">
+            <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
+          </div>
+          <div class="empty-state-title">Aucune vente sur la p&eacute;riode</div>
+          <div class="empty-state-desc">La r&eacute;partition par cat&eacute;gorie appara&icirc;tra d&egrave;s la premi&egrave;re vente valid&eacute;e.</div>
+        </div>
+        {% endif %}
       </div>
     </div>
 
@@ -142,19 +171,19 @@
     <!-- Colonne Gauche : Activité des vendeurs -->
     <div class="table-card">
       <div class="table-card-header">
-        <div class="table-card-title">Activité des vendeurs</div>
-        <span class="table-card-badge">Période sélectionnée</span>
+        <div class="table-card-title">Activit&eacute; des vendeurs</div>
+        <span class="table-card-badge">P&eacute;riode s&eacute;lectionn&eacute;e</span>
       </div>
       <div class="data-table-wrap">
         <table class="data-table">
           <thead>
             <tr>
               <th>Vendeur</th>
-              <th class="th-num">Validées</th>
-              <th class="th-num">Montant validé</th>
+              <th class="th-num">Valid&eacute;es</th>
+              <th class="th-num">Montant valid&eacute;</th>
               <th class="th-num">Part</th>
               <th class="th-num">Brouillons</th>
-              <th class="th-num">Annulées</th>
+              <th class="th-num">Annul&eacute;es</th>
             </tr>
           </thead>
           <tbody>
@@ -169,28 +198,28 @@
             </tr>
             {% empty %}
             <tr>
-              <td colspan="6" class="data-table-empty">Aucune vente enregistrée sur cette période.</td>
+              <td colspan="6" class="data-table-empty">Aucune vente enregistr&eacute;e sur cette p&eacute;riode.</td>
             </tr>
             {% endfor %}
           </tbody>
         </table>
       </div>
       <div class="table-card-footer">
-        Les montants en brouillon et annulés sont conservés séparément et exclus des totaux validés.
+        Les montants en brouillon et annul&eacute;s sont conserv&eacute;s s&eacute;par&eacute;ment et exclus des totaux valid&eacute;s.
       </div>
     </div>
 
     <!-- Colonne Droite : Dernières ventes validées -->
     <div class="table-card">
       <div class="table-card-header">
-        <div class="table-card-title">Dernières ventes validées</div>
+        <div class="table-card-title">Derni&egrave;res ventes valid&eacute;es</div>
         <a href="{% url 'historique_ventes' %}" class="table-card-link">Toutes les ventes &rarr;</a>
       </div>
       <div class="data-table-wrap">
         <table class="data-table">
           <thead>
             <tr>
-              <th>Référence</th>
+              <th>R&eacute;f&eacute;rence</th>
               <th>Client</th>
               <th>Vendeur</th>
               <th class="th-num">Montant</th>
@@ -216,14 +245,14 @@
             </tr>
             {% empty %}
             <tr>
-              <td colspan="4" class="data-table-empty">Aucune vente validée récente.</td>
+              <td colspan="4" class="data-table-empty">Aucune vente valid&eacute;e r&eacute;cente.</td>
             </tr>
             {% endfor %}
           </tbody>
         </table>
       </div>
       <div class="table-card-footer">
-        Cliquez sur une référence pour afficher le détail, le bon de commande ou réimprimer le ticket.
+        Cliquez sur une r&eacute;f&eacute;rence pour afficher le d&eacute;tail, le bon de commande ou r&eacute;imprimer le ticket.
       </div>
     </div>
 
@@ -235,21 +264,42 @@
 {% block extra_js %}
 <script>
 document.addEventListener("DOMContentLoaded", function() {
-  // Graphique Évolution Temporelle des Ventes (Chart.js)
-  (function() {
+  var evolutionChart = null;
+  var donutChart = null;
+
+  function getChartTheme() {
+    var isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    return {
+      isDark: isDark,
+      primary: isDark ? '#4ade80' : '#173828',
+      primaryFillTop: isDark ? 'rgba(74, 222, 128, 0.24)' : 'rgba(23, 56, 40, 0.18)',
+      primaryFillBottom: isDark ? 'rgba(74, 222, 128, 0.0)' : 'rgba(23, 56, 40, 0.0)',
+      expense: isDark ? '#fbbf24' : '#d97706',
+      tickColor: isDark ? '#9eb5a7' : '#616e66',
+      gridColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.05)',
+      pointBorder: isDark ? '#14241c' : '#ffffff',
+      donutBorder: isDark ? '#14241c' : '#ffffff'
+    };
+  }
+
+  function renderEvolutionChart() {
     var canvas = document.getElementById('chartEvolutionVentes');
     if (!canvas || typeof Chart === 'undefined') return;
 
     var labels = {{ labels_jours|safe }};
     var dataVentes = {{ data_ventes_chart|safe }};
     var dataDepenses = {{ data_depenses_chart|safe }};
+    var hasValues = dataVentes.some(function(v) { return v > 0; }) || dataDepenses.some(function(v) { return v > 0; });
 
+    var t = getChartTheme();
     var ctx = canvas.getContext('2d');
     var gradientVentes = ctx.createLinearGradient(0, 0, 0, 260);
-    gradientVentes.addColorStop(0, 'rgba(30, 58, 43, 0.22)');
-    gradientVentes.addColorStop(1, 'rgba(30, 58, 43, 0.00)');
+    gradientVentes.addColorStop(0, t.primaryFillTop);
+    gradientVentes.addColorStop(1, t.primaryFillBottom);
 
-    new Chart(ctx, {
+    if (evolutionChart) evolutionChart.destroy();
+
+    evolutionChart = new Chart(ctx, {
       type: 'line',
       data: {
         labels: labels,
@@ -257,57 +307,55 @@ document.addEventListener("DOMContentLoaded", function() {
           {
             label: "Chiffre d'Affaires (FC)",
             data: dataVentes,
-            borderColor: '#1e3a2b',
+            borderColor: t.primary,
             borderWidth: 2.5,
             backgroundColor: gradientVentes,
             fill: true,
-            tension: 0.35,
-            pointBackgroundColor: '#1e3a2b',
-            pointBorderColor: '#ffffff',
+            tension: 0.32,
+            pointBackgroundColor: t.primary,
+            pointBorderColor: t.pointBorder,
             pointBorderWidth: 2,
             pointRadius: 4,
             pointHoverRadius: 6,
-            yAxisID: 'y',
           },
           {
             label: 'Dépenses décaissées (FC)',
             data: dataDepenses,
-            borderColor: '#d97706',
-            borderWidth: 1.5,
+            borderColor: t.expense,
+            borderWidth: 1.75,
             borderDash: [4, 4],
             backgroundColor: 'transparent',
             fill: false,
             tension: 0.3,
             pointRadius: 3,
             pointHoverRadius: 5,
-            pointBackgroundColor: '#d97706',
-            yAxisID: 'y',
+            pointBackgroundColor: t.expense,
+            pointBorderColor: t.pointBorder,
+            pointBorderWidth: 1.5,
           }
         ]
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        interaction: {
-          mode: 'index',
-          intersect: false,
-        },
+        animation: { duration: 250 },
+        interaction: { mode: 'index', intersect: false },
         plugins: {
           legend: {
             display: true,
             position: 'top',
             align: 'end',
             labels: {
-              boxWidth: 12,
-              boxHeight: 12,
+              boxWidth: 10,
+              boxHeight: 10,
               usePointStyle: true,
               font: { size: 11, weight: '600' },
-              color: '#4b5563',
+              color: t.tickColor,
               padding: 14
             }
           },
           tooltip: {
-            backgroundColor: '#1e2920',
+            backgroundColor: '#13241b',
             titleFont: { size: 12, weight: '700' },
             bodyFont: { size: 12 },
             padding: 10,
@@ -322,36 +370,44 @@ document.addEventListener("DOMContentLoaded", function() {
         scales: {
           x: {
             grid: { display: false },
-            ticks: { font: { size: 11, weight: '500' }, color: '#6b7280' }
+            ticks: {
+              font: { size: 11, weight: '500' },
+              color: t.tickColor,
+              maxRotation: 0,
+              autoSkip: true,
+              maxTicksLimit: 10
+            }
           },
           y: {
             beginAtZero: true,
-            grid: { color: 'rgba(0,0,0,0.05)', strokeDash: [3, 3] },
+            suggestedMax: hasValues ? undefined : 10000,
+            border: { dash: [3, 3] },
+            grid: { color: t.gridColor },
             ticks: {
+              precision: 0,
               font: { size: 11 },
-              color: '#6b7280',
+              color: t.tickColor,
               callback: function(v) { return Number(v).toLocaleString('fr-FR') + ' FC'; }
             }
           }
         }
       }
     });
-  })();
+  }
 
-  // Graphique Donut Répartition par Catégorie (Chart.js)
-  (function() {
+  function renderDonutChart() {
     var canvas = document.getElementById('chartDonutCategories');
     if (!canvas || typeof Chart === 'undefined') return;
 
     var labels = {{ labels_categories|safe }};
     var data = {{ data_categories|safe }};
     var colors = {{ colors_categories|safe }};
+    if (!data || data.length === 0 || data.every(function(x) { return x === 0; })) return;
 
-    if (!data || data.length === 0 || data.every(function(x) { return x === 0; })) {
-      return;
-    }
+    var t = getChartTheme();
+    if (donutChart) donutChart.destroy();
 
-    new Chart(canvas, {
+    donutChart = new Chart(canvas, {
       type: 'doughnut',
       data: {
         labels: labels,
@@ -359,18 +415,19 @@ document.addEventListener("DOMContentLoaded", function() {
           data: data,
           backgroundColor: colors,
           borderWidth: 2,
-          borderColor: '#ffffff',
+          borderColor: t.donutBorder,
           hoverOffset: 6
         }]
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
+        animation: { duration: 250 },
         cutout: '68%',
         plugins: {
           legend: { display: false },
           tooltip: {
-            backgroundColor: '#1e2920',
+            backgroundColor: '#13241b',
             titleFont: { size: 12, weight: '700' },
             bodyFont: { size: 12 },
             padding: 10,
@@ -386,7 +443,15 @@ document.addEventListener("DOMContentLoaded", function() {
         }
       }
     });
-  })();
+  }
+
+  renderEvolutionChart();
+  renderDonutChart();
+
+  window.addEventListener('sc:themechange', function() {
+    renderEvolutionChart();
+    renderDonutChart();
+  });
 });
 </script>
 {% endblock %}

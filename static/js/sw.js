@@ -5,21 +5,24 @@
  * Queue POST hors ligne + Background Sync
  */
 
-const APP_VERSION  = 'sciellerie-v3';
+const APP_VERSION  = 'sciellerie-v4';
 const STATIC_CACHE = `${APP_VERSION}-static`;
 const PAGES_CACHE  = `${APP_VERSION}-pages`;
 const SYNC_TAG     = 'bg-sync-queue';
 
 const STATIC_ASSETS = [
-  '/static/css/app.css',
+  '/static/css/app.css?v=20261203',
   '/static/js/app.js',
+  '/static/js/htmx.min.js',
+  '/static/js/alpine.min.js',
+  '/static/icons/icon-192.png',
+  '/static/icons/icon-512.png',
+  '/static/icons/favicon.ico',
   '/offline/',
-  'https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap',
 ];
 
 const CDN_ASSETS = [
-  'https://unpkg.com/htmx.org@1.9.10/dist/htmx.min.js',
-  'https://unpkg.com/alpinejs@3.13.3/dist/cdn.min.js',
+  'https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap',
   'https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js',
 ];
 

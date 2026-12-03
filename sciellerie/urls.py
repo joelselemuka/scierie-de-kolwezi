@@ -2,9 +2,8 @@ from django.contrib import admin
 from django.urls import path, include, re_path
 from django.conf import settings
 from django.conf.urls.static import static
-from django.views.generic import TemplateView
+from django.views.generic import TemplateView, RedirectView
 from django.http import JsonResponse, HttpResponse
-from django.templatetags.static import static as static_url
 import os
 
 
@@ -34,26 +33,39 @@ def manifest_json(request):
         name, short = 'La Scierie', 'Scierie'
 
     manifest = {
+        'id': '/',
         'name': name,
         'short_name': short,
-        'description': 'Gestion professionnelle de scierie',
+        'description': 'Gestion professionnelle de scierie — Caisse, stock et finances',
         'start_url': '/',
+        'scope': '/',
         'display': 'standalone',
-        'background_color': '#f5f3ef',
-        'theme_color': '#1e3a2f',
-        'orientation': 'portrait-primary',
+        'background_color': '#f5f4f0',
+        'theme_color': '#173828',
+        'orientation': 'any',
+        'lang': 'fr',
+        'categories': ['business', 'productivity'],
         'icons': [
-            {'src': '/static/img/icon-192.png', 'sizes': '192x192', 'type': 'image/png', 'purpose': 'any maskable'},
-            {'src': '/static/img/icon-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'any maskable'},
+            {'src': '/static/icons/icon-192.png', 'sizes': '192x192', 'type': 'image/png', 'purpose': 'any'},
+            {'src': '/static/icons/icon-192.png', 'sizes': '192x192', 'type': 'image/png', 'purpose': 'maskable'},
+            {'src': '/static/icons/icon-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'any'},
+            {'src': '/static/icons/icon-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'},
         ],
         'shortcuts': [
-            {'name': 'Nouvelle vente', 'url': '/ventes/nouvelle/', 'description': 'Enregistrer une vente'},
+            {
+                'name': 'Nouvelle vente',
+                'short_name': 'Vente',
+                'url': '/ventes/nouvelle/',
+                'description': 'Enregistrer une vente au comptoir',
+                'icons': [{'src': '/static/icons/icon-192.png', 'sizes': '192x192', 'type': 'image/png'}],
+            },
         ],
     }
     return JsonResponse(manifest)
 
 
 urlpatterns = [
+    path('favicon.ico',   RedirectView.as_view(url='/static/icons/favicon.ico', permanent=True)),
     path('sw.js',         serve_sw,       name='service_worker'),
     path('manifest.json', manifest_json,  name='manifest_json'),
     path('offline/',      TemplateView.as_view(template_name='offline.html'), name='offline'),

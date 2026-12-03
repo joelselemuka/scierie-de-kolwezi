@@ -171,48 +171,54 @@
       <div class="col-span-12 md:col-span-5 flex flex-col gap-6">
         <!-- Numérotation des reçus -->
         <div class="card p-5">
-          <h2 class="card-title text-base font-600 mb-4">Numérotation des reçus</h2>
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="card-title text-base font-600">Num&eacute;rotation des re&ccedil;us</h2>
+            <span class="badge badge--gray text-xs">Automatique</span>
+          </div>
           
           <div class="grid grid-cols-3 gap-3 mb-4">
             <div>
-              <label class="form-label text-xs">Préfixe</label>
-              <input type="text" class="form-control" value="R" readonly>
+              <label for="cfg-prefix" class="form-label text-xs">Pr&eacute;fixe</label>
+              <input id="cfg-prefix" type="text" class="form-control" value="R" readonly>
             </div>
             <div>
-              <label class="form-label text-xs">Année</label>
-              <input type="text" class="form-control" value="{% now 'Y' %}" readonly>
+              <label for="cfg-year" class="form-label text-xs">Ann&eacute;e</label>
+              <input id="cfg-year" type="text" class="form-control" value="{% now 'Y' %}" readonly>
             </div>
             <div>
-              <label class="form-label text-xs">Prochain n°</label>
-              <input type="text" class="form-control" value="1049" readonly>
+              <label for="cfg-next" class="form-label text-xs">Prochain n&deg;</label>
+              <input id="cfg-next" type="text" class="form-control" value="1049" readonly>
             </div>
           </div>
 
           <div class="p-4 rounded text-center mb-3 bg-surface-2 border">
-            <div class="text-xs font-600 text-muted tracking-wider mb-1">PROCHAIN REÇU · APERÇU</div>
-            <div class="font-700 text-2xl" style="letter-spacing:1px; color:var(--primary);">R-{% now 'Y' %}-1049</div>
+            <div class="text-xs font-600 text-muted tracking-wider mb-1">PROCHAIN RE&Ccedil;U &middot; APER&Ccedil;U</div>
+            <div class="font-700 text-2xl font-tabular" style="letter-spacing:1px; color:var(--green-900);">R-{% now 'Y' %}-1049</div>
           </div>
 
           <div class="text-xs text-muted">
-            Format normalisé automatique pour la traçabilité des opérations de caisse.
+            Format normalis&eacute; automatique (lecture seule) pour la tra&ccedil;abilit&eacute; des op&eacute;rations de caisse.
           </div>
         </div>
 
         <!-- Préférences de présentation -->
         <div class="card p-5">
-          <h2 class="card-title text-base font-600 mb-4">Préférences de présentation</h2>
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="card-title text-base font-600">Pr&eacute;f&eacute;rences de pr&eacute;sentation</h2>
+            <span class="badge badge--gray text-xs">Affichage</span>
+          </div>
           
           <div class="form-group mb-3">
-            <label class="form-label text-xs">Langue de l'espace</label>
-            <select class="form-control">
-              <option selected>Français</option>
+            <label for="cfg-lang" class="form-label text-xs">Langue de l'espace</label>
+            <select id="cfg-lang" class="form-control">
+              <option selected>Fran&ccedil;ais</option>
               <option>English</option>
             </select>
           </div>
 
           <div class="form-group mb-4">
-            <label class="form-label text-xs">Affichage des nombres</label>
-            <input type="text" class="form-control" value="1 234,50 · deux décimales" readonly>
+            <label for="cfg-numfmt" class="form-label text-xs">Affichage des nombres (lecture seule)</label>
+            <input id="cfg-numfmt" type="text" class="form-control" value="1 234,50 · deux décimales" readonly>
           </div>
 
           <div class="flex items-start gap-2 pt-1">

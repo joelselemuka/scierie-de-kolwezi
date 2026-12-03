@@ -5,204 +5,396 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Connexion &mdash; {% if config_entreprise %}{{ config_entreprise.nom }}{% else %}La Scierie{% endif %}</title>
+<link rel="icon" type="image/x-icon" href="{% static 'icons/favicon.ico' %}">
+<link rel="apple-touch-icon" href="{% static 'icons/icon-192.png' %}">
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#173828">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-html,body{height:100%;font-family:'Inter',system-ui,sans-serif;font-size:14px;-webkit-font-smoothing:antialiased}
+html,body{height:100%;font-family:'Inter',system-ui,-apple-system,sans-serif;font-size:14px;-webkit-font-smoothing:antialiased}
+
+:root{
+  --bg:#f4f4ef;
+  --surface:#ffffff;
+  --surface-2:#f8f9f6;
+  --border:#e2e5de;
+  --txt:#152019;
+  --txt-2:#536158;
+  --txt-3:#7c8a80;
+  --brand:#173828;
+  --brand-hover:#214e38;
+  --brand-soft:#eaf3ed;
+  --link:#173828;
+  --wood:#b66e43;
+}
+[data-theme="dark"]{
+  --bg:#0b140f;
+  --surface:#121f18;
+  --surface-2:#17281f;
+  --border:#22382b;
+  --txt:#edf4ef;
+  --txt-2:#9fb2a5;
+  --txt-3:#728779;
+  --brand:#225c3f;
+  --brand-hover:#2b724f;
+  --brand-soft:#193525;
+  --link:#86efac;
+  --wood:#d69369;
+}
 
 body{
   display:flex;
-  align-items:center;
-  justify-content:center;
+  flex-direction:column;
   min-height:100vh;
-  background:#f5f3ef;
+  background:var(--bg);
+  color:var(--txt);
+  padding:20px;
 }
 
-[data-theme="dark"] body{background:#0d1117}
+.top-actions{
+  position:fixed;top:16px;right:16px;
+  display:flex;align-items:center;gap:8px;z-index:20;
+}
+.icon-btn{
+  height:36px;padding:0 11px;border:1px solid var(--border);
+  background:var(--surface);border-radius:10px;
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  cursor:pointer;color:var(--txt-2);font-family:inherit;font-size:.78rem;font-weight:600;
+  box-shadow:0 1px 3px rgba(0,0,0,.05);
+  transition:background .15s,border-color .15s,transform .12s;
+}
+.icon-btn:hover{background:var(--surface-2);color:var(--txt)}
+.icon-btn:active{transform:scale(.97)}
 
-/* ── CARD ── */
-.card{
+.auth-shell{
+  margin:auto;
   width:100%;
-  max-width:420px;
-  background:#fff;
-  border:1px solid #e2dfd8;
-  border-radius:18px;
-  padding:44px 48px;
-  box-shadow:0 2px 20px rgba(0,0,0,.07);
+  max-width:920px;
+  display:grid;
+  grid-template-columns:1.05fr 1fr;
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:22px;
+  overflow:hidden;
+  box-shadow:0 20px 50px rgba(15,32,22,.09);
 }
-[data-theme="dark"] .card{background:#161b22;border-color:#21262d}
 
-/* ── LOGO ── */
-.brand{
+/* Panneau gauche identitaire */
+.auth-aside{
+  background:linear-gradient(155deg,#132e21 0%,#1b4332 58%,#255842 100%);
+  color:#ffffff;
+  padding:44px 40px;
   display:flex;
-  align-items:center;
-  gap:12px;
-  margin-bottom:32px;
+  flex-direction:column;
+  justify-content:space-between;
+  position:relative;
+  overflow:hidden;
 }
-.brand-icon{
-  width:44px;height:44px;
-  background:#1e3a2f;
-  border-radius:12px;
-  display:flex;align-items:center;justify-content:center;
-  flex-shrink:0;
+.auth-aside::before{
+  content:"";
+  position:absolute;
+  width:280px;height:280px;border-radius:50%;
+  background:radial-gradient(circle,rgba(182,110,67,.28) 0%,transparent 70%);
+  bottom:-90px;right:-70px;
+  pointer-events:none;
 }
-.brand-icon img{width:100%;height:100%;object-fit:cover;border-radius:12px}
-.brand-name{font-size:.8rem;font-weight:800;color:#1a1a1a;letter-spacing:.04em;text-transform:uppercase}
-.brand-sub{font-size:.65rem;color:#9ca3af;letter-spacing:.06em;text-transform:uppercase;margin-top:1px}
-[data-theme="dark"] .brand-name{color:#e6edf3}
+.auth-aside::after{
+  content:"";
+  position:absolute;
+  width:200px;height:200px;border-radius:50%;
+  background:radial-gradient(circle,rgba(134,239,172,.12) 0%,transparent 70%);
+  top:-60px;left:-50px;
+  pointer-events:none;
+}
+.aside-brand{display:flex;align-items:center;gap:12px;position:relative;z-index:1}
+.aside-icon{
+  width:46px;height:46px;border-radius:12px;
+  background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden;
+}
+.aside-icon img{width:100%;height:100%;object-fit:cover}
+.aside-name{font-size:.95rem;font-weight:800;letter-spacing:.03em;text-transform:uppercase}
+.aside-sub{font-size:.7rem;color:rgba(255,255,255,.72);letter-spacing:.06em;text-transform:uppercase;margin-top:2px}
 
-/* ── HEADING ── */
-.title{font-size:1.55rem;font-weight:800;color:#1a1a1a;letter-spacing:-.02em;margin-bottom:4px}
-.subtitle{font-size:.78rem;color:#9ca3af;margin-bottom:28px}
-[data-theme="dark"] .title{color:#e6edf3}
+.aside-hero{position:relative;z-index:1;margin:32px 0}
+.aside-pill{
+  display:inline-flex;align-items:center;gap:7px;
+  background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);
+  padding:5px 11px;border-radius:99px;font-size:.72rem;font-weight:600;
+  color:#d9f2e3;margin-bottom:16px;
+}
+.aside-pill-dot{width:7px;height:7px;border-radius:50%;background:#4ade80}
+.aside-headline{font-size:1.7rem;font-weight:800;line-height:1.2;letter-spacing:-.02em;margin-bottom:12px}
+.aside-copy{font-size:.86rem;color:rgba(255,255,255,.8);line-height:1.55}
 
-/* ── ERROR ── */
+.aside-features{display:flex;flex-direction:column;gap:10px;position:relative;z-index:1}
+.aside-feat{
+  display:flex;align-items:center;gap:10px;
+  font-size:.8rem;color:rgba(255,255,255,.88);
+}
+.aside-feat-ico{
+  width:24px;height:24px;border-radius:7px;
+  background:rgba(255,255,255,.12);
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;color:#86efac;
+}
+
+/* Panneau droit formulaire */
+.auth-form-pane{
+  padding:46px 44px;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+}
+.mobile-brand{display:none;align-items:center;gap:12px;margin-bottom:26px}
+.mobile-brand-icon{
+  width:42px;height:42px;background:#173828;border-radius:11px;
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden;
+}
+.mobile-brand-icon img{width:100%;height:100%;object-fit:cover}
+.mobile-brand-name{font-size:.86rem;font-weight:800;text-transform:uppercase;color:var(--txt)}
+.mobile-brand-sub{font-size:.66rem;color:var(--txt-3);text-transform:uppercase;letter-spacing:.05em}
+
+.title{font-size:1.55rem;font-weight:800;color:var(--txt);letter-spacing:-.02em;margin-bottom:6px}
+.subtitle{font-size:.84rem;color:var(--txt-2);margin-bottom:26px}
+
 .error-msg{
   display:flex;align-items:flex-start;gap:9px;
   background:#fef2f2;border:1px solid #fecaca;
   border-radius:10px;padding:11px 14px;
-  font-size:.76rem;color:#b91c1c;margin-bottom:22px;line-height:1.5;
+  font-size:.8rem;color:#b91c1c;margin-bottom:20px;line-height:1.45;
 }
-.error-msg svg{flex-shrink:0;margin-top:1px}
+[data-theme="dark"] .error-msg{background:#381212;border-color:#5f2121;color:#fca5a5}
+.error-msg svg{flex-shrink:0;margin-top:2px}
 
-/* ── CHAMPS ── */
 .field{margin-bottom:18px}
-.field label{display:block;font-size:.72rem;font-weight:600;color:#374151;margin-bottom:7px}
-[data-theme="dark"] .field label{color:#8b949e}
+.field label{display:block;font-size:.76rem;font-weight:600;color:var(--txt-2);margin-bottom:7px}
+.input-wrap{position:relative}
 .field input{
-  display:block;width:100%;height:48px;padding:0 14px;
-  background:#f9fafb;border:1.5px solid #e5e7eb;
-  border-radius:10px;font-size:.88rem;color:#1a1a1a;
-  font-family:'Inter',sans-serif;outline:none;
-  transition:border-color .13s,box-shadow .13s,background .13s;
+  display:block;width:100%;height:46px;padding:0 14px;
+  background:var(--surface-2);border:1.5px solid var(--border);
+  border-radius:10px;font-size:.9rem;color:var(--txt);
+  font-family:inherit;outline:none;
+  transition:border-color .15s,box-shadow .15s,background .15s;
 }
-.field input::placeholder{color:#d1d5db}
-.field input:focus{border-color:#1e3a2f;background:#fff;box-shadow:0 0 0 3px rgba(30,58,47,.1)}
-[data-theme="dark"] .field input{background:#1c2128;border-color:#30363d;color:#e6edf3}
-[data-theme="dark"] .field input:focus{border-color:#3a7a54;background:#1c2128}
+.field input.has-toggle{padding-right:44px}
+.field input::placeholder{color:var(--txt-3)}
+.field input:focus{border-color:var(--brand);background:var(--surface);box-shadow:0 0 0 3px rgba(23,56,40,.12)}
+[data-theme="dark"] .field input:focus{border-color:#4ade80;box-shadow:0 0 0 3px rgba(74,222,128,.16)}
 
-/* ── ROW ── */
-.row{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px}
-.remember{display:flex;align-items:center;gap:7px;font-size:.73rem;color:#6b7280;cursor:pointer}
-.remember input{accent-color:#1e3a2f;width:14px;height:14px}
-.link{font-size:.72rem;font-weight:600;color:#1e3a2f;text-decoration:none}
-.link:hover{color:#3a7a54}
+.pwd-toggle{
+  position:absolute;right:8px;top:50%;transform:translateY(-50%);
+  width:32px;height:32px;border-radius:8px;border:none;background:transparent;
+  color:var(--txt-3);display:flex;align-items:center;justify-content:center;cursor:pointer;
+}
+.pwd-toggle:hover{color:var(--txt);background:rgba(128,128,128,.12)}
 
-/* ── BOUTON ── */
-.btn{
+.row{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px;gap:12px}
+.remember{display:flex;align-items:center;gap:8px;font-size:.78rem;color:var(--txt-2);cursor:pointer;user-select:none}
+.remember input{
+  appearance:none;-webkit-appearance:none;
+  width:16px;height:16px;border-radius:5px;border:1.5px solid var(--border);
+  background:var(--surface-2);cursor:pointer;position:relative;flex-shrink:0;
+  transition:background .12s,border-color .12s;
+}
+.remember input:checked{background:var(--brand);border-color:var(--brand)}
+.remember input:checked::after{
+  content:"";position:absolute;left:4.5px;top:1.5px;width:4px;height:8px;
+  border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg);
+}
+
+.link-btn{
+  font-size:.78rem;font-weight:600;color:var(--link);
+  background:none;border:none;cursor:pointer;font-family:inherit;padding:2px 0;
+}
+.link-btn:hover{text-decoration:underline}
+
+.help-drawer{
+  background:var(--brand-soft);border:1px solid var(--border);
+  border-radius:10px;padding:11px 13px;margin-bottom:18px;
+  font-size:.78rem;color:var(--txt-2);line-height:1.5;display:none;
+}
+.help-drawer.is-open{display:block}
+
+.btn-submit{
   display:flex;align-items:center;justify-content:center;gap:8px;
-  width:100%;height:50px;
-  background:#1e3a2f;color:#fff;border:none;border-radius:11px;
-  font-size:.9rem;font-weight:700;font-family:'Inter',sans-serif;
-  cursor:pointer;letter-spacing:.01em;
-  transition:background .14s;
+  width:100%;height:48px;
+  background:var(--brand);color:#fff;border:none;border-radius:11px;
+  font-size:.92rem;font-weight:700;font-family:inherit;cursor:pointer;
+  transition:background .15s,transform .12s,box-shadow .15s;
+  box-shadow:0 4px 14px rgba(23,56,40,.22);
 }
-.btn:hover{background:#2d5a40}
-.btn:active{transform:scale(.99)}
-.btn svg{stroke:currentColor}
+.btn-submit:hover{background:var(--brand-hover)}
+.btn-submit:active{transform:scale(.97)}
 
-/* ── HELP ── */
-.help{font-size:.7rem;color:#9ca3af;text-align:center;margin-top:18px;line-height:1.6}
-
-/* ── THEME BTN ── */
-.theme-btn{
-  position:fixed;top:18px;right:18px;
-  width:32px;height:32px;border:1px solid #dedad3;background:#fff;
-  border-radius:8px;display:flex;align-items:center;justify-content:center;
-  cursor:pointer;color:#6b7280;
-}
-.theme-btn:hover{background:#ece9e3}
-[data-theme="dark"] .theme-btn{background:#161b22;border-color:#21262d;color:#8b949e}
-
-/* ── FOOTER ── */
 .footer{
-  position:fixed;bottom:0;left:0;right:0;
-  padding:14px 24px;
-  display:flex;justify-content:space-between;
-  font-size:.65rem;color:#b0ab9e;
+  margin-top:20px;
+  text-align:center;
+  font-size:.74rem;
+  color:var(--txt-3);
+  display:flex;
+  justify-content:center;
+  gap:16px;
+  flex-wrap:wrap;
+  padding:8px 12px;
 }
-[data-theme="dark"] .footer{color:#6e7681}
+
+@media (max-width:820px){
+  .auth-shell{grid-template-columns:1fr;max-width:440px}
+  .auth-aside{display:none}
+  .mobile-brand{display:flex}
+  .auth-form-pane{padding:34px 26px}
+}
+@media (max-width:420px){
+  body{padding:14px}
+  .auth-form-pane{padding:28px 20px}
+}
 </style>
 <script>(function(){var t=localStorage.getItem('sc-theme')||'light';if(t==='dark')document.documentElement.setAttribute('data-theme','dark')})();</script>
 </head>
 <body>
 
-<button class="theme-btn" onclick="toggleTheme()" aria-label="Thème">
-  <svg id="ico-moon" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
-  <svg id="ico-sun" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="display:none"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/></svg>
-</button>
-
-<div class="card">
-  <!-- Marque -->
-  <div class="brand">
-    <div class="brand-icon">
-      {% if config_entreprise and config_entreprise.logo %}
-      <img src="{{ config_entreprise.logo.url }}" alt="">
-      {% else %}
-      <svg width="20" height="20" fill="none" stroke="rgba(255,255,255,.85)" stroke-width="1.8" viewBox="0 0 24 24">
-        <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>
-      </svg>
-      {% endif %}
-    </div>
-    <div>
-      <div class="brand-name">{% if config_entreprise %}{{ config_entreprise.nom }}{% else %}La Scierie{% endif %}</div>
-      <div class="brand-sub">{% if config_entreprise %}{{ config_entreprise.slogan|default:"Atelier de gestion" }}{% else %}Atelier de gestion{% endif %}</div>
-    </div>
-  </div>
-
-  <h1 class="title">Connexion</h1>
-  <p class="subtitle">Entrez vos identifiants pour accéder à votre espace.</p>
-
-  {% if messages %}
-  {% for message in messages %}
-  <div class="error-msg">
-    <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-      <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
-    </svg>
-    {{ message }}
-  </div>
-  {% endfor %}
-  {% endif %}
-
-  <form method="post" autocomplete="on" novalidate>
-    {% csrf_token %}
-
-    <div class="field">
-      <label for="id_username">Identifiant</label>
-      <input id="id_username" name="username" type="text"
-             placeholder="Votre identifiant" autocomplete="username" autofocus required>
-    </div>
-
-    <div class="field">
-      <label for="id_password">Mot de passe</label>
-      <input id="id_password" name="password" type="password"
-             placeholder="••••••••" autocomplete="current-password" required>
-    </div>
-
-    <div class="row">
-      <label class="remember">
-        <input type="checkbox" name="remember"> Mémoriser
-      </label>
-      <a class="link" href="#">Besoin d'aide ?</a>
-    </div>
-
-    <button type="submit" class="btn">
-      Se connecter
-      <svg width="15" height="15" fill="none" stroke-width="2.5" viewBox="0 0 24 24">
-        <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
-      </svg>
-    </button>
-  </form>
-
-  <p class="help">Accès oublié ? Contactez l'administrateur pour rétablir votre compte.</p>
+<div class="top-actions">
+  <button type="button" class="icon-btn" data-pwa-install onclick="triggerPwaInstall()" style="display:none;" aria-label="Installer l'application">
+    <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+    <span>Installer l'app</span>
+  </button>
+  <button type="button" class="icon-btn" onclick="toggleTheme()" aria-label="Changer de th&egrave;me">
+    <svg id="ico-moon" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+    <svg id="ico-sun" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="display:none"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/></svg>
+  </button>
 </div>
 
-<div class="footer">
-  <span>{% if config_entreprise %}{{ config_entreprise.nom|upper }}{% else %}LA SCIERIE{% endif %} &copy; {{ "now"|date:"Y" }}</span>
-  <span>Poste partagé &mdash; déconnectez-vous après utilisation.</span>
-</div>
+<main class="auth-shell">
+  <!-- Panneau gauche visuel -->
+  <section class="auth-aside" aria-hidden="true">
+    <div class="aside-brand">
+      <div class="aside-icon">
+        {% if config_entreprise and config_entreprise.logo %}
+        <img src="{{ config_entreprise.logo.url }}" alt="">
+        {% else %}
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="12 2 19 12 14 12 18 19 6 19 10 12 5 12 12 2" />
+          <line x1="12" y1="19" x2="12" y2="22" />
+        </svg>
+        {% endif %}
+      </div>
+      <div>
+        <div class="aside-name">{% if config_entreprise %}{{ config_entreprise.nom }}{% else %}La Scierie{% endif %}</div>
+        <div class="aside-sub">{% if config_entreprise %}{{ config_entreprise.slogan|default:"Atelier de gestion" }}{% else %}Atelier de gestion{% endif %}</div>
+      </div>
+    </div>
 
+    <div class="aside-hero">
+      <div class="aside-pill"><span class="aside-pill-dot"></span> Caisse &amp; Administration</div>
+      <h2 class="aside-headline">Pilotez votre scierie avec pr&eacute;cision.</h2>
+      <p class="aside-copy">Ventes au comptoir, suivi du stock par cat&eacute;gorie de bois, tr&eacute;sorerie et &eacute;ch&eacute;ances r&eacute;currentes dans une interface unifi&eacute;e.</p>
+    </div>
+
+    <div class="aside-features">
+      <div class="aside-feat">
+        <span class="aside-feat-ico"><svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span>
+        <span>Espace vendeur rapide &amp; impression directe de tickets</span>
+      </div>
+      <div class="aside-feat">
+        <span class="aside-feat-ico"><svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span>
+        <span>Contr&ocirc;le des stocks, d&eacute;penses, entr&eacute;es et rapports A4</span>
+      </div>
+      <div class="aside-feat">
+        <span class="aside-feat-ico"><svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span>
+        <span>Installable sur ordinateur et mobile (mode hors ligne)</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Panneau droit formulaire -->
+  <section class="auth-form-pane">
+    <div class="mobile-brand">
+      <div class="mobile-brand-icon">
+        {% if config_entreprise and config_entreprise.logo %}
+        <img src="{{ config_entreprise.logo.url }}" alt="">
+        {% else %}
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="12 2 19 12 14 12 18 19 6 19 10 12 5 12 12 2" />
+          <line x1="12" y1="19" x2="12" y2="22" />
+        </svg>
+        {% endif %}
+      </div>
+      <div>
+        <div class="mobile-brand-name">{% if config_entreprise %}{{ config_entreprise.nom }}{% else %}La Scierie{% endif %}</div>
+        <div class="mobile-brand-sub">{% if config_entreprise %}{{ config_entreprise.slogan|default:"Atelier de gestion" }}{% else %}Atelier de gestion{% endif %}</div>
+      </div>
+    </div>
+
+    <h1 class="title">Connexion</h1>
+    <p class="subtitle">Entrez vos identifiants pour acc&eacute;der &agrave; votre espace.</p>
+
+    {% if messages %}
+    {% for message in messages %}
+    <div class="error-msg" role="alert">
+      <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+      </svg>
+      <span>{{ message }}</span>
+    </div>
+    {% endfor %}
+    {% endif %}
+
+    <form method="post" autocomplete="on" novalidate>
+      {% csrf_token %}
+
+      <div class="field">
+        <label for="id_username">Identifiant</label>
+        <div class="input-wrap">
+          <input id="id_username" name="username" type="text"
+                 placeholder="Votre identifiant" autocomplete="username" autofocus required>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="id_password">Mot de passe</label>
+        <div class="input-wrap">
+          <input id="id_password" name="password" type="password" class="has-toggle"
+                 placeholder="••••••••" autocomplete="current-password" required>
+          <button type="button" class="pwd-toggle" onclick="togglePwdVisibility()" aria-label="Afficher ou masquer le mot de passe">
+            <svg id="ico-eye" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            <svg id="ico-eye-off" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="display:none"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="row">
+        <label class="remember">
+          <input type="checkbox" name="remember"> M&eacute;moriser la session
+        </label>
+        <button type="button" class="link-btn" onclick="document.getElementById('help-drawer').classList.toggle('is-open')">
+          Besoin d'aide ?
+        </button>
+      </div>
+
+      <div id="help-drawer" class="help-drawer">
+        Mot de passe oubli&eacute; ou compte d&eacute;sactiv&eacute; ? Contactez l'administrateur de la scierie pour r&eacute;initialiser votre acc&egrave;s depuis <strong>Utilisateurs</strong>.
+      </div>
+
+      <button type="submit" class="btn-submit">
+        <span>Se connecter</span>
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+          <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
+        </svg>
+      </button>
+    </form>
+  </section>
+</main>
+
+<footer class="footer">
+  <span>{% if config_entreprise %}{{ config_entreprise.nom|upper }}{% else %}LA SCIERIE{% endif %} &copy; {% now "Y" %}</span>
+  <span>Poste partag&eacute; &mdash; d&eacute;connectez-vous apr&egrave;s utilisation.</span>
+</footer>
+
+<script src="{% static 'js/app.js' %}"></script>
 <script>
 function toggleTheme(){
   var d=document.documentElement.getAttribute('data-theme')==='dark';
@@ -214,6 +406,13 @@ function sync(){
   var d=document.documentElement.getAttribute('data-theme')==='dark';
   document.getElementById('ico-sun').style.display=d?'':'none';
   document.getElementById('ico-moon').style.display=d?'none':'';
+}
+function togglePwdVisibility(){
+  var inp=document.getElementById('id_password');
+  var show=inp.type==='password';
+  inp.type=show?'text':'password';
+  document.getElementById('ico-eye').style.display=show?'none':'';
+  document.getElementById('ico-eye-off').style.display=show?'':'none';
 }
 sync();
 </script>
