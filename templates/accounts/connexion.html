@@ -148,18 +148,20 @@ body {
 }
 
 .auth-logo {
-  width: 46px;
-  height: 46px;
-  border-radius: 11px;
-  background: rgba(255, 255, 255, 0.12);
-  border: 1px solid rgba(255, 255, 255, 0.22);
+  width: 52px;
+  height: 52px;
+  border-radius: 13px;
+  background: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+  padding: 3px;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
   overflow: hidden;
 }
-.auth-logo img { width: 100%; height: 100%; object-fit: cover; }
+.auth-logo img { width: 100%; height: 100%; object-fit: contain; border-radius: 9px; display: block; }
 
 .auth-brand-title {
   font-size: 1rem;
@@ -455,8 +457,11 @@ body {
     grid-template-rows: auto 1fr;
   }
   .auth-brand-pane {
-    padding: 24px 20px 22px;
+    padding: 22px 20px 20px;
     border-right: none;
+  }
+  .auth-brand-head {
+    padding-right: 92px;
   }
   .auth-hero,
   .auth-brand-foot,
@@ -511,12 +516,9 @@ body {
     <div class="auth-brand-head">
       <div class="auth-logo">
         {% if config_entreprise and config_entreprise.logo %}
-        <img src="{{ config_entreprise.logo.url }}" alt="">
+        <img src="{{ config_entreprise.logo.url }}" alt="{% if config_entreprise %}{{ config_entreprise.nom }}{% else %}La Scierie{% endif %}" onerror="this.onerror=null;this.src='{% static 'icons/icon-192.png' %}'">
         {% else %}
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <polygon points="12 2 19 12 14 12 18 19 6 19 10 12 5 12 12 2"/>
-          <line x1="12" y1="19" x2="12" y2="22"/>
-        </svg>
+        <img src="{% static 'icons/icon-192.png' %}" alt="{% if config_entreprise %}{{ config_entreprise.nom }}{% else %}La Scierie{% endif %}">
         {% endif %}
       </div>
       <div>

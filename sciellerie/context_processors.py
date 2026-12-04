@@ -3,10 +3,16 @@ from django.db.models import Sum
 
 
 def global_context(request):
-    if not request.user.is_authenticated:
-        return {}
-
     ctx = {}
+
+    try:
+        from accounts.models import ConfigurationEntreprise
+        ctx["config_entreprise"] = ConfigurationEntreprise.get()
+    except Exception:
+        pass
+
+    if not request.user.is_authenticated:
+        return ctx
 
     try:
         from finances.models import EcheanceRecurrente, Depense
