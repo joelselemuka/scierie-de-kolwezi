@@ -170,6 +170,7 @@ STATIC_URL = '/static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 STATICFILES_DIRS = [BASE_DIR / 'static']
 WHITENOISE_USE_FINDERS = True
+WHITENOISE_AUTOREFRESH = not os.getenv('RENDER')
 
 STORAGES = {
     "default": {

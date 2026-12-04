@@ -205,10 +205,12 @@
 
               <div class="pos-acc-fields">
                 <div class="form-group mb-0">
-                  <label class="form-label font-700" x-text="getQuantiteLabel() + ' *'"></label>
+                  <div class="pos-acc-field-head">
+                    <label class="form-label font-700" x-text="getQuantiteLabel() + ' *'"></label>
+                  </div>
                   <div class="pos-acc-stepper">
                     <button type="button" class="pos-acc-step-btn" @click="if (quantite > 1) quantite--" aria-label="Diminuer">&minus;</button>
-                    <input type="number" min="1" step="1" x-model.number="quantite" class="form-control pos-acc-input text-center font-tabular" required>
+                    <input type="number" min="1" step="1" x-model.number="quantite" class="pos-acc-stepper-input" required>
                     <button type="button" class="pos-acc-step-btn" @click="quantite++" aria-label="Augmenter">&#43;</button>
                   </div>
                   <div class="pos-qty-presets">
@@ -219,14 +221,14 @@
                 </div>
 
                 <div class="form-group mb-0">
-                  <div class="flex items-center justify-between gap-2">
+                  <div class="pos-acc-field-head">
                     <label class="form-label font-700" x-text="getPrixLabel() + ' (CDF) *'"></label>
                     <template x-if="cat.key !== 'dimension_fixe' && cat.key !== 'deuxieme'">
                       <span class="text-xs font-700 text-green" x-text="getProfilLabel()"></span>
                     </template>
                   </div>
                   <input type="number" step="any" min="0" x-model.number="prix" class="form-control pos-acc-input font-tabular" required>
-                  <div class="text-xs text-muted mt-1.5 font-tabular" x-text="quantite + ' ' + getUniteName(quantite) + ' × ' + formatMoney(prix) + ' CDF'"></div>
+                  <div class="text-xs text-muted mt-2 font-tabular" x-text="quantite + ' ' + getUniteName(quantite) + ' × ' + formatMoney(prix) + ' CDF'"></div>
                 </div>
               </div>
 

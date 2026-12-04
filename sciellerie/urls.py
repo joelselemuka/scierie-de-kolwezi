@@ -20,7 +20,10 @@ def serve_sw(request):
     return HttpResponse(
         content,
         content_type='application/javascript',
-        headers={'Service-Worker-Allowed': '/'},
+        headers={
+            'Service-Worker-Allowed': '/',
+            'Cache-Control': 'no-cache, no-store, must-revalidate',
+        },
     )
 
 

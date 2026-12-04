@@ -5,13 +5,13 @@
  * Queue POST hors ligne + Background Sync
  */
 
-const APP_VERSION  = 'sciellerie-v11';
+const APP_VERSION  = 'sciellerie-v12';
 const STATIC_CACHE = `${APP_VERSION}-static`;
 const PAGES_CACHE  = `${APP_VERSION}-pages`;
 const SYNC_TAG     = 'bg-sync-queue';
 
 const STATIC_ASSETS = [
-  '/static/css/app.css?v=20261204g',
+  '/static/css/app.css?v=20261204h',
   '/static/js/app.js',
   '/static/js/htmx.min.js',
   '/static/js/alpine.min.js',
@@ -134,6 +134,10 @@ self.addEventListener('fetch', event => {
   const url = new URL(request.url);
   if (!url.protocol.startsWith('http')) return;
   if (request.method === 'POST') { event.respondWith(handlePost(request)); return; }
+  if (url.pathname.startsWith('/static/css/') || url.pathname.startsWith('/static/js/')) {
+    event.respondWith(networkFirst(request));
+    return;
+  }
   if (isStaticAsset(url))        { event.respondWith(cacheFirst(request)); return; }
   if (isHTML(request))           { event.respondWith(networkFirstPage(request)); return; }
   event.respondWith(networkFirst(request));
