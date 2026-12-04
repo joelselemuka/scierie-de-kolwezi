@@ -1,90 +1,104 @@
 {% load static %}
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" data-theme="">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Erreur serveur (500) &mdash; La Scierie</title>
-<link rel="stylesheet" href="{% static 'css/app.css' %}">
+<title>Probl&egrave;me temporaire (500) &mdash; {% if config_entreprise %}{{ config_entreprise.nom }}{% else %}La Scierie{% endif %}</title>
+<link rel="icon" type="image/x-icon" href="{% static 'icons/favicon.ico' %}">
+<link rel="stylesheet" href="{% static 'css/app.css' %}?v=20261204e">
+<script>
+(function(){
+  if (localStorage.getItem('sc-theme') === 'dark') {
+    document.documentElement.setAttribute('data-theme', 'dark');
+  }
+})();
+</script>
 <style>
-body {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 100vh;
-  background: var(--cream, #f5f3ef);
-  font-family: var(--font, system-ui, -apple-system, sans-serif);
-  margin: 0;
-  padding: 20px;
-}
-.error-card {
-  background: var(--surface, #ffffff);
-  border: 1px solid var(--border-1, #e5e2da);
-  border-radius: 20px;
-  padding: 48px 36px;
-  text-align: center;
-  max-width: 460px;
-  width: 100%;
-  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.08);
-}
-.error-badge {
-  display: inline-block;
-  padding: 4px 12px;
-  background: rgba(220, 38, 38, 0.15);
-  color: #b91c1c;
-  border-radius: 9999px;
-  font-size: 0.8rem;
-  font-weight: 700;
-  margin-bottom: 20px;
-  letter-spacing: 0.05em;
-}
-.error-icon {
-  width: 72px;
-  height: 72px;
-  background: rgba(220, 38, 38, 0.08);
-  border: 1px solid rgba(220, 38, 38, 0.2);
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin: 0 auto 20px;
-  color: #dc2626;
-}
-.error-title {
-  font-size: 1.5rem;
-  font-weight: 800;
-  color: var(--text-1, #1a1a1a);
-  margin: 0 0 10px 0;
-}
-.error-desc {
-  font-size: 0.9rem;
-  color: var(--text-3, #737373);
-  line-height: 1.6;
-  margin: 0 0 28px 0;
-}
-.error-actions {
-  display: flex;
-  gap: 12px;
-  justify-content: center;
-}
+  .err-shell {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 32px 20px;
+    background: var(--bg);
+    color: var(--txt);
+  }
+  .err-wrap {
+    max-width: 480px;
+    width: 100%;
+    text-align: center;
+    padding: 24px 0;
+  }
+  .err-code {
+    display: inline-block;
+    font-size: 0.78rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #991b1b;
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    padding: 4px 12px;
+    border-radius: 99px;
+    margin-bottom: 18px;
+  }
+  [data-theme="dark"] .err-code {
+    color: #fecaca;
+    background: #381212;
+    border-color: #7f1d1d;
+  }
+  .err-icon {
+    width: 64px;
+    height: 64px;
+    margin: 0 auto 18px;
+    border-radius: 50%;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #dc2626;
+  }
+  .err-title {
+    font-family: var(--font-display);
+    font-size: 1.6rem;
+    font-weight: 800;
+    color: var(--txt);
+    margin-bottom: 10px;
+  }
+  .err-desc {
+    font-size: 0.94rem;
+    color: var(--txt-2);
+    line-height: 1.55;
+    margin-bottom: 26px;
+  }
+  .err-actions {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
 </style>
 </head>
 <body>
-<div class="error-card">
-  <div class="error-badge">ERREUR 500</div>
-  <div class="error-icon">
-    <svg width="36" height="36" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-      <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
-      <line x1="12" y1="9" x2="12" y2="13"/>
-      <line x1="12" y1="17" x2="12.01" y2="17"/>
-    </svg>
+<main class="err-shell">
+  <div class="err-wrap">
+    <div class="err-code">Erreur 500</div>
+    <div class="err-icon" aria-hidden="true">
+      <svg width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+        <line x1="12" y1="9" x2="12" y2="13"/>
+        <line x1="12" y1="17" x2="12.01" y2="17"/>
+      </svg>
+    </div>
+    <h1 class="err-title">Un probl&egrave;me est survenu</h1>
+    <p class="err-desc">L'application a rencontr&eacute; un petit souci momentan&eacute;. Appuyez sur &laquo; R&eacute;essayer &raquo; ou revenez &agrave; l'accueil.</p>
+    <div class="err-actions">
+      <button type="button" onclick="window.location.reload()" class="btn btn--secondary">R&eacute;essayer</button>
+      <a href="/" class="btn btn--primary">Retour &agrave; l'accueil</a>
+    </div>
   </div>
-  <h1 class="error-title">Erreur interne du serveur</h1>
-  <p class="error-desc">Une anomalie inattendue s'est produite lors du traitement de votre demande. L'incident a été consigné pour analyse.</p>
-  <div class="error-actions">
-    <button onclick="window.location.reload()" class="btn btn--secondary">Réessayer</button>
-    <a href="/" class="btn btn--primary">Retour à l'accueil</a>
-  </div>
-</div>
+</main>
 </body>
 </html>

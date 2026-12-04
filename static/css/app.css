@@ -5980,5 +5980,48 @@ h1, h2, h3, .page-title, .dashboard-title, .kpi-value, .cart-total-amount, .sc-s
   border-top-color: #60a5fa;
 }
 
+/* ─── ACCORDÉON CHOIX DE BOIS (REMPLACE LA MODALE ARTICLE) ─── */
+.pos-wood-acc {
+  border-bottom: 1px solid var(--border);
+}
+
+.pos-wood-acc:last-child {
+  border-bottom: none;
+}
+
+.pos-wood-acc .pos-wood-row {
+  border-bottom: none;
+}
+
+.pos-wood-acc.is-open > .pos-wood-row {
+  background: var(--green-50);
+}
+
+[data-theme="dark"] .pos-wood-acc.is-open > .pos-wood-row {
+  background: #172554;
+}
+
+.pos-wood-acc-panel {
+  padding: 16px 18px 18px;
+  background: var(--surface-subtle);
+  border-top: 1px solid var(--border);
+}
+
+[data-theme="dark"] .pos-wood-acc-panel {
+  background: #0f172a;
+}
+
+.pos-acc-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  margin-top: 12px;
+}
+
+
 
 

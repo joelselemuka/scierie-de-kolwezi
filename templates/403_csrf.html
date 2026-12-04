@@ -1,0 +1,84 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr" data-theme="">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session expir&eacute;e &mdash; {% if config_entreprise %}{{ config_entreprise.nom }}{% else %}La Scierie{% endif %}</title>
+<link rel="icon" type="image/x-icon" href="{% static 'icons/favicon.ico' %}">
+<link rel="stylesheet" href="{% static 'css/app.css' %}?v=20261204e">
+<script>
+(function(){
+  if (localStorage.getItem('sc-theme') === 'dark') {
+    document.documentElement.setAttribute('data-theme', 'dark');
+  }
+})();
+</script>
+<style>
+  .err-shell {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 32px 20px;
+    background: var(--bg);
+    color: var(--txt);
+  }
+  .err-wrap {
+    max-width: 480px;
+    width: 100%;
+    text-align: center;
+    padding: 24px 0;
+  }
+  .err-icon {
+    width: 64px;
+    height: 64px;
+    margin: 0 auto 18px;
+    border-radius: 50%;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--green-900);
+  }
+  .err-title {
+    font-family: var(--font-display);
+    font-size: 1.55rem;
+    font-weight: 800;
+    color: var(--txt);
+    margin-bottom: 10px;
+  }
+  .err-desc {
+    font-size: 0.94rem;
+    color: var(--txt-2);
+    line-height: 1.55;
+    margin-bottom: 26px;
+  }
+  .err-actions {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+</style>
+</head>
+<body>
+<main class="err-shell">
+  <div class="err-wrap">
+    <div class="err-icon" aria-hidden="true">
+      <svg width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <polyline points="23 4 23 10 17 10"/>
+        <path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/>
+      </svg>
+    </div>
+    <h1 class="err-title">Page expir&eacute;e</h1>
+    <p class="err-desc">La page est rest&eacute;e ouverte trop longtemps. Appuyez sur le bouton ci-dessous pour la recharger et continuer.</p>
+    <div class="err-actions">
+      <button type="button" onclick="window.location.reload()" class="btn btn--secondary">Actualiser la page</button>
+      <a href="/" class="btn btn--primary">Retour &agrave; l'accueil</a>
+    </div>
+  </div>
+</main>
+</body>
+</html>

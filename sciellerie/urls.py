@@ -2,6 +2,8 @@ from django.contrib import admin
 from django.urls import path, include, re_path
 from django.conf import settings
 from django.conf.urls.static import static
+from django.shortcuts import render
+from django.template import loader
 from django.views.generic import TemplateView, RedirectView
 from django.http import JsonResponse, HttpResponse
 import os
@@ -87,3 +89,40 @@ else:
     urlpatterns += [
         re_path(r'^media/(?P<path>.*)$', serve, {'document_root': settings.MEDIA_ROOT}),
     ]
+
+
+def _render_error(request, template_name, status_code):
+    """Affiche une page d'erreur propre sans exposer d'informations techniques."""
+    try:
+        return render(request, template_name, status=status_code)
+    except Exception:
+        try:
+            html = loader.get_template(template_name).render({})
+            return HttpResponse(html, status=status_code)
+        except Exception:
+            return HttpResponse(
+                f"<h1>Erreur {status_code}</h1><p>Une erreur est survenue. <a href='/'>Retour à l'accueil</a></p>",
+                status=status_code,
+            )
+
+
+def erreur_400(request, exception=None):
+    return _render_error(request, '400.html', 400)
+
+
+def erreur_403(request, exception=None):
+    return _render_error(request, '403.html', 403)
+
+
+def erreur_404(request, exception=None):
+    return _render_error(request, '404.html', 404)
+
+
+def erreur_500(request):
+    return _render_error(request, '500.html', 500)
+
+
+handler400 = 'sciellerie.urls.erreur_400'
+handler403 = 'sciellerie.urls.erreur_403'
+handler404 = 'sciellerie.urls.erreur_404'
+handler500 = 'sciellerie.urls.erreur_500'

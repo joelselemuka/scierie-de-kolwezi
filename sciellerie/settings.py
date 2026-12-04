@@ -17,8 +17,8 @@ if env_file.is_file():
 # ──── SÉCURITÉ & CLÉ SECRÈTE ───────────────────────────────────────────────
 SECRET_KEY = os.getenv('SECRET_KEY', 'django-insecure-sciellerie-change-in-prod-xk#p2m9z')
 
-# DEBUG: True en développement local (runserver), False par défaut en production
-DEBUG = os.getenv('DEBUG', 'True' if 'runserver' in sys.argv else 'False').lower() in ('true', '1', 'yes')
+# DEBUG: False par défaut partout (activer explicitement DEBUG=True dans .env en dev local)
+DEBUG = os.getenv('DEBUG', 'False').lower() in ('true', '1', 'yes')
 
 # ALLOWED_HOSTS: domaines autorisés séparés par une virgule
 allowed_hosts_raw = os.getenv('ALLOWED_HOSTS', '*' if DEBUG else 'localhost,127.0.0.1')
@@ -169,6 +169,7 @@ USE_TZ = True
 STATIC_URL = '/static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 STATICFILES_DIRS = [BASE_DIR / 'static']
+WHITENOISE_USE_FINDERS = True
 
 STORAGES = {
     "default": {
