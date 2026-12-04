@@ -113,7 +113,7 @@
     <!-- COLONNE GAUCHE : 1. Client + 2. Liste des bois -->
     <div class="pos-register-left">
 
-      <!-- Étape 1 : Qui achète ? -->
+      <!-- Étape 1 : Qui achète ? (Choix direct en 1 clic, sans tiroir) -->
       <div class="pos-step-bar">
         <div class="pos-step-title">
           <span class="step-number step-number--active">1</span>
@@ -124,20 +124,69 @@
         </template>
       </div>
 
-      <button type="button"
-              class="pos-client-bar"
-              :class="client ? 'pos-client-bar--selected' : ''"
-              @click="openSheet('client')">
+      <!-- Résumé 1 ligne quand le client est déjà choisi -->
+      <div x-show="client && !clientPickerOpen" x-cloak class="pos-client-bar pos-client-bar--selected" style="cursor:default;">
         <div class="flex items-center gap-3" style="min-width:0;">
-          <div class="pos-client-avatar" x-text="client ? getClientInitials() : '1'">1</div>
+          <div class="pos-client-avatar" x-text="getClientInitials()"></div>
           <div style="min-width:0;">
-            <div class="font-800 text-base" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"
-                 x-text="client ? getClientName() : 'Toucher ici pour choisir le client'"></div>
-            <div class="text-xs text-muted" x-text="client ? 'Client prêt · touchez pour changer' : 'Obligatoire avant de valider le reçu'"></div>
+            <div class="font-800 text-sm" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" x-text="getClientName()"></div>
+            <div class="text-xs text-muted">Client s&eacute;lectionn&eacute;</div>
           </div>
         </div>
-        <span class="btn btn--secondary btn--sm" x-text="client ? 'Changer' : 'Choisir'">Choisir</span>
-      </button>
+        <button type="button" class="btn btn--secondary btn--sm" @click="clientPickerOpen = true">Changer</button>
+      </div>
+
+      <!-- Sélecteur direct sur place (1 clic sur un client ou recherche) -->
+      <div x-show="!client || clientPickerOpen" class="pos-client-box">
+        <div class="pos-client-searchbar">
+          <div class="pos-client-search flex-1 mb-0">
+            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input id="pos-client-search-input" type="search" x-model="clientSearch" class="form-control pos-acc-input" style="font-weight:500 !important;" placeholder="Taper le nom du client...">
+          </div>
+          <button type="button" class="btn btn--secondary btn--sm" @click="showNewClientForm = !showNewClientForm">
+            <span x-text="showNewClientForm ? 'Annuler' : '+ Nouveau'"></span>
+          </button>
+          <button type="button" x-show="client" x-cloak class="btn btn--ghost btn--sm" @click="clientPickerOpen = false">Fermer</button>
+        </div>
+
+        <!-- Ajout rapide inline (sans quitter la page) -->
+        <form x-show="showNewClientForm" x-cloak @submit.prevent="submitNouveauClient($event)" class="pos-client-newform">
+          {% csrf_token %}
+          <div class="pos-acc-fields">
+            <div class="form-group mb-0">
+              <label class="form-label font-700">Nom du client *</label>
+              <input type="text" name="nom" class="form-control pos-acc-input" style="font-weight:500 !important;" placeholder="Ex: Jean Mukendi" required>
+            </div>
+            <div class="form-group mb-0">
+              <label class="form-label font-700">Tarif</label>
+              <select name="profil_tarifaire" class="form-control pos-acc-input" style="font-weight:600 !important;">
+                <option value="detail">D&eacute;tail</option>
+                <option value="fidele">Fid&egrave;le</option>
+                <option value="gros">Gros</option>
+              </select>
+            </div>
+          </div>
+          <div class="pos-client-searchbar">
+            <input type="text" name="telephone" class="form-control pos-acc-input flex-1" style="font-weight:500 !important;" placeholder="T&eacute;l&eacute;phone (facultatif)">
+            <button type="submit" class="btn btn--primary btn--sm">Enregistrer</button>
+          </div>
+        </form>
+
+        <!-- Liste directe en puces cliquables (1 tap) -->
+        <div class="pos-client-quick" x-show="!showNewClientForm">
+          <template x-for="c in quickClients()" :key="c.pk">
+            <button type="button" class="pos-client-chip"
+                    :class="String(client) === String(c.pk) ? 'is-selected' : ''"
+                    @click="pickClient(c)">
+              <span x-text="c.nom"></span>
+              <span class="pos-client-chip-tag" x-text="'(' + c.profilLabel + ')'"></span>
+            </button>
+          </template>
+          <div x-show="filteredClients().length === 0" class="text-xs text-muted py-1">
+            Aucun client trouv&eacute;. Cliquez sur « + Nouveau » pour l'ajouter.
+          </div>
+        </div>
+      </div>
 
       <!-- Étape 2 : Quel bois vendre ? (Accordéon direct sans modale) -->
       <div class="pos-step-bar">
@@ -395,79 +444,9 @@
   </div>
 
   <!-- ══════════════════════════════════════════════════════════════════
-       BACKDROP UNIVERSEL POUR TOUS LES SHEETS
+       BACKDROP UNIVERSEL (TICKET MOBILE)
        ══════════════════════════════════════════════════════════════════ -->
   <div class="sc-sheet-backdrop" :class="activeSheet ? 'is-open' : ''" @click="closeSheet()"></div>
-
-  <!-- ══════════════════════════════════════════════════════════════════
-       SHEET 1 : CHOISIR OU CRÉER UN CLIENT
-       ══════════════════════════════════════════════════════════════════ -->
-  <aside class="sc-sheet" :class="activeSheet === 'client' ? 'is-open' : ''" aria-label="Choisir un client">
-    <div class="sc-sheet-handle"></div>
-    <div class="sc-sheet-header">
-      <div>
-        <div class="sc-sheet-kicker">&Eacute;tape 1</div>
-        <div class="sc-sheet-title">Choisir le client</div>
-      </div>
-      <button type="button" class="modal-close" @click="closeSheet()" aria-label="Fermer">&times;</button>
-    </div>
-
-    <div class="sc-sheet-body">
-      <div class="flex items-center gap-2 mb-4">
-        <div class="pos-client-search flex-1 mb-0">
-          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-          <input type="search" x-model="clientSearch" class="form-control" placeholder="Rechercher par nom ou num&eacute;ro...">
-        </div>
-        <button type="button" class="btn btn--primary" @click="showNewClientForm = !showNewClientForm">
-          <span x-text="showNewClientForm ? 'Annuler' : '+ Nouveau'"></span>
-        </button>
-      </div>
-
-      <!-- Création rapide intégrée dans le sheet -->
-      <form x-show="showNewClientForm" x-cloak @submit.prevent="submitNouveauClient($event)" class="card-subtle mb-4">
-        {% csrf_token %}
-        <div class="font-700 text-sm mb-3">Ajouter un nouveau client</div>
-        <div class="form-group mb-3">
-          <label class="form-label form-label--required">Nom du client / Entreprise</label>
-          <input type="text" name="nom" class="form-control" placeholder="Ex: Menuiserie Centrale" required>
-        </div>
-        <div class="grid grid-2 gap-3 mb-3">
-          <div class="form-group mb-0">
-            <label class="form-label">Type de tarif</label>
-            <select name="profil_tarifaire" class="form-control">
-              <option value="detail">D&eacute;tail</option>
-              <option value="fidele">Fid&egrave;le</option>
-              <option value="gros">Gros</option>
-            </select>
-          </div>
-          <div class="form-group mb-0">
-            <label class="form-label">T&eacute;l&eacute;phone</label>
-            <input type="text" name="telephone" class="form-control" placeholder="+243...">
-          </div>
-        </div>
-        <button type="submit" class="btn btn--primary btn-block">Enregistrer et choisir ce client</button>
-      </form>
-
-      <!-- Liste simple cliquable des clients -->
-      <div class="pos-client-list">
-        <template x-for="c in filteredClients()" :key="c.pk">
-          <button type="button" class="pos-client-row"
-                  :class="String(client) === String(c.pk) ? 'is-selected' : ''"
-                  @click="pickClient(c)">
-            <div>
-              <div class="font-700 text-sm" x-text="c.nom"></div>
-              <div class="text-xs text-muted" x-text="c.tel || 'Aucun numéro'"></div>
-            </div>
-            <span class="badge badge--green" x-text="c.profilLabel"></span>
-          </button>
-        </template>
-        <div x-show="filteredClients().length === 0" class="empty-state" style="padding:24px 10px;">
-          <div class="empty-state-title">Aucun client trouv&eacute;</div>
-          <div class="empty-state-desc">Cliquez sur « + Nouveau » ci-dessus pour l'ajouter en quelques secondes.</div>
-        </div>
-      </div>
-    </div>
-  </aside>
 
   <!-- ══════════════════════════════════════════════════════════════════
        MODALE CENTRÉE : MA JOURNÉE (RÉSUMÉ + LIEN CLÔTURE)
@@ -804,8 +783,9 @@ function posApp() {
     isSubmitting: false,
     lastVente: null,
 
-    // Contrôle des Sheets (uniquement Client et Ticket mobile)
+    // Contrôle affichage client inline & ticket mobile
     activeSheet: '',
+    clientPickerOpen: false,
     showNewClientForm: false,
 
     entreesTodayAmount: {{ entrees_today_amount|default:0 }},
@@ -846,9 +826,24 @@ function posApp() {
       );
     },
 
+    quickClients() {
+      const list = this.filteredClients();
+      if ((this.clientSearch || '').trim()) {
+        return list.slice(0, 12);
+      }
+      const sorted = [...list].sort((a, b) => {
+        const aPass = /passage|comptoir/i.test(a.nom) ? 0 : 1;
+        const bPass = /passage|comptoir/i.test(b.nom) ? 0 : 1;
+        return aPass - bPass;
+      });
+      return sorted.slice(0, 8);
+    },
+
     pickClient(c) {
       this.client = String(c.pk);
       this.setProfil(c.profil);
+      this.clientPickerOpen = false;
+      this.showNewClientForm = false;
       this.closeSheet();
     },
 
@@ -1216,8 +1211,14 @@ function posApp() {
 
     async submitVente(isBrouillon) {
       if (!this.client) {
-        showToast("Choisissez d'abord un client.", 'warning');
-        this.openSheet('client');
+        showToast("Choisissez d'abord un client en haut (Étape 1).", 'warning');
+        this.clientPickerOpen = true;
+        this.closeSheet();
+        const el = document.getElementById('pos-client-search-input');
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          setTimeout(() => el.focus(), 200);
+        }
         return;
       }
       if (this.cart.length === 0) {
