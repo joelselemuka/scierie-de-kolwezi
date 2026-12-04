@@ -909,12 +909,21 @@ function posApp() {
     async submitNouveauClient(event) {
       const form = event.target;
       const formData = new FormData(form);
+      if (!navigator.onLine) {
+        showToast("Hors connexion : impossible d'ajouter un nouveau client maintenant. Choisissez un client déjà enregistré.", 'warning');
+        return;
+      }
       try {
-        const res = await fetch("{% url 'client_creer_htmx' %}", {
+        const res = await fetchWithTimeout("{% url 'client_creer_htmx' %}", {
           method: 'POST',
           body: formData,
-          headers: { 'X-Requested-With': 'XMLHttpRequest' }
-        });
+          headers: { 'X-Requested-With': 'XMLHttpRequest' },
+          credentials: 'include'
+        }, 12000);
+        if (res.status === 202) {
+          showToast("Connexion trop faible pour créer un nouveau client.", 'warning');
+          return;
+        }
         if (res.ok) {
           const html = await res.text();
           const temp = document.createElement('select');
@@ -1147,15 +1156,49 @@ function posApp() {
     async submitEntrees(event) {
       const form = event.target;
       const formData = new FormData(form);
+      const params = new URLSearchParams();
+      let montantSum = 0;
+      for (const [k, v] of formData.entries()) {
+        if (k !== 'csrfmiddlewaretoken' && typeof v === 'string') {
+          params.append(k, v);
+          if (k === 'montant[]') montantSum += (Number(v) || 0);
+        }
+      }
+      const csrfToken = formData.get('csrfmiddlewaretoken') || (window.getCookie ? window.getCookie('csrftoken') : '');
+      const offlineLabel = 'Autre rentrée (' + this.formatMoney(montantSum) + ' CDF)';
+
+      const saveEntreeOffline = () => {
+        if (window.enqueueOfflineAction) {
+          window.enqueueOfflineAction("{% url 'entree_creer' %}", params.toString(), offlineLabel);
+        }
+        this.entreesTodayAmount = (Number(this.entreesTodayAmount) || 0) + montantSum;
+        this.soldeToday = (Number(this.soldeToday) || 0) + montantSum;
+        if (window.closeModal) window.closeModal('modal-entree');
+        this.entreesLignes = [{ motif: 'sciage', motif_detail: '', montant: '' }];
+        showToast("Hors connexion : rentrée gardée sur l'appareil. Envoi automatique dès le retour du réseau.", "warning");
+      };
+
+      if (!navigator.onLine) {
+        saveEntreeOffline();
+        return;
+      }
+
       try {
-        const res = await fetch("{% url 'entree_creer' %}", {
+        const res = await fetchWithTimeout("{% url 'entree_creer' %}", {
           method: 'POST',
-          body: formData,
+          body: params.toString(),
           headers: {
+            'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
             'X-Requested-With': 'XMLHttpRequest',
-            'X-CSRFToken': formData.get('csrfmiddlewaretoken') || ''
-          }
-        });
+            'X-SC-Client-Queue': '1',
+            'X-CSRFToken': csrfToken
+          },
+          credentials: 'include'
+        }, 12000);
+        if (res.status === 202) {
+          saveEntreeOffline();
+          return;
+        }
         const data = await res.json();
         if (res.ok && data.success) {
           this.entreesTodayAmount = data.entrees_today_amount;
@@ -1167,8 +1210,7 @@ function posApp() {
           showToast(data.error || "Impossible d'enregistrer la rentrée.", "error");
         }
       } catch (err) {
-        console.error(err);
-        showToast("Erreur de connexion.", "error");
+        saveEntreeOffline();
       }
     },
 
@@ -1200,23 +1242,61 @@ function posApp() {
         return;
       }
 
-      this.isSubmitting = true;
-      const formData = new FormData();
-      formData.append('client', this.client);
-      formData.append('profil_tarifaire', this.profil);
-      formData.append('note', this.note);
-      formData.append('action', 'valider');
-      formData.append('panier', JSON.stringify(payload));
-      formData.append('ajax', '1');
-      const csrfInput = document.querySelector('#vente-form input[name="csrfmiddlewaretoken"]');
-      if (csrfInput) formData.append('csrfmiddlewaretoken', csrfInput.value);
+      const totalVal = this.totalCart();
+      const clientNom = this.getClientName() || 'Client';
+      const params = new URLSearchParams();
+      params.append('client', this.client);
+      params.append('profil_tarifaire', this.profil);
+      params.append('note', this.note);
+      params.append('action', 'valider');
+      params.append('panier', JSON.stringify(payload));
+      params.append('ajax', '1');
 
+      const csrfInput = document.querySelector('#vente-form input[name="csrfmiddlewaretoken"]');
+      const csrfVal = (csrfInput && csrfInput.value) || (window.getCookie ? window.getCookie('csrftoken') : '');
+
+      const saveVenteOffline = () => {
+        if (window.enqueueOfflineAction) {
+          window.enqueueOfflineAction(
+            "{% url 'vente_valider' %}",
+            params.toString(),
+            'Vente · ' + this.formatMoney(totalVal) + ' CDF (' + clientNom + ')'
+          );
+        }
+        this.soldeToday = (Number(this.soldeToday) || 0) + Number(totalVal || 0);
+        this.cart = [];
+        this.client = '';
+        this.note = '';
+        this.recuCdf = '';
+        this.recuUsd = '';
+        this.quantite = 1;
+        this.activeCat = '';
+        this.closeSheet();
+        showToast("Hors connexion : vente gardée sur l'appareil (" + this.formatMoney(totalVal) + " CDF). Envoi automatique au retour du réseau.", "warning");
+      };
+
+      if (!navigator.onLine) {
+        saveVenteOffline();
+        return;
+      }
+
+      this.isSubmitting = true;
       try {
-        const res = await fetch("{% url 'vente_valider' %}", {
+        const res = await fetchWithTimeout("{% url 'vente_valider' %}", {
           method: 'POST',
-          body: formData,
-          headers: { 'X-Requested-With': 'XMLHttpRequest' }
-        });
+          body: params.toString(),
+          headers: {
+            'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
+            'X-Requested-With': 'XMLHttpRequest',
+            'X-SC-Client-Queue': '1',
+            'X-CSRFToken': csrfVal
+          },
+          credentials: 'include'
+        }, 12000);
+        if (res.status === 202) {
+          saveVenteOffline();
+          return;
+        }
         const data = await res.json();
         if (res.ok && data.success) {
           this.lastVente = data;
@@ -1229,6 +1309,7 @@ function posApp() {
           this.recuCdf = '';
           this.recuUsd = '';
           this.quantite = 1;
+          this.activeCat = '';
           if (data.montant_total) {
             this.soldeToday = (Number(this.soldeToday) || 0) + Number(data.montant_total);
           }
@@ -1236,8 +1317,7 @@ function posApp() {
           showToast(data.error || "Erreur lors de l'enregistrement.", "error");
         }
       } catch (err) {
-        console.error(err);
-        showToast("Erreur réseau.", "error");
+        saveVenteOffline();
       } finally {
         this.isSubmitting = false;
       }

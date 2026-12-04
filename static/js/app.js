@@ -1,9 +1,10 @@
 /* ================================================================
    app.js — Sciellerie
    - Enregistrement du Service Worker
-   - Indicateur online / offline
-   - File de synchronisation hors ligne (localStorage)
-   - Toast notifications
+   - Indicateur online / offline + barre d'opérations en attente
+   - File de synchronisation hors ligne & mauvaise connexion (localStorage)
+   - Timeout réseau sur requêtes lentes + relance automatique
+   - Toast notifications & Installation PWA
    ================================================================ */
 
 /* ── 1. Service Worker ── */
@@ -11,12 +12,7 @@ if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('/sw.js', { scope: '/' })
       .then(reg => {
-        console.log('[SW] enregistre, scope:', reg.scope);
-
-        /* Ecoute les messages du SW (queue offline) */
         navigator.serviceWorker.addEventListener('message', handleSWMessage);
-
-        /* Background Sync disponible */
         if ('sync' in reg) {
           window.__swReg = reg;
         }
@@ -25,109 +21,308 @@ if ('serviceWorker' in navigator) {
   });
 }
 
-/* ── 2. Online / Offline indicator ── */
-(function initNetworkIndicator() {
-  function createBanner() {
-    const b = document.createElement('div');
-    b.id = 'network-banner';
-    b.setAttribute('aria-live', 'polite');
-    Object.assign(b.style, {
-      position: 'fixed', bottom: '0', left: '0', right: '0',
-      zIndex: '9999', display: 'none',
-      padding: '10px 20px', textAlign: 'center',
-      fontSize: '.8rem', fontWeight: '600',
-      fontFamily: "'Inter', system-ui, sans-serif",
-      transition: 'transform .25s',
-    });
-    document.body.appendChild(b);
-    return b;
-  }
+/* ── 2. Helper CSRF & Sérialisation propre ── */
+function getCookie(name) {
+  const v = document.cookie.match('(^|;)\\s*' + name + '\\s*=\\s*([^;]+)');
+  return v ? decodeURIComponent(v.pop()) : '';
+}
 
-  let banner;
-
-  function updateStatus() {
-    if (!banner) banner = createBanner();
-    if (navigator.onLine) {
-      banner.style.background = '#1d4ed8';
-      banner.style.color       = '#fff';
-      banner.textContent       = '✓ Connexion rétablie — Synchronisation en cours…';
-      banner.style.display     = 'block';
-      syncOfflineQueue();
-      setTimeout(() => { banner.style.display = 'none'; }, 3500);
-    } else {
-      banner.style.background  = '#b91c1c';
-      banner.style.color       = '#fff';
-      banner.textContent       = '⚠ Hors ligne — Les saisies sont conservées localement.';
-      banner.style.display     = 'block';
+function serializeToUrlEncoded(data) {
+  const params = new URLSearchParams();
+  if (!data) return '';
+  if (typeof data === 'string') {
+    const raw = new URLSearchParams(data);
+    for (const [k, v] of raw.entries()) {
+      if (k !== 'csrfmiddlewaretoken') params.append(k, v);
     }
+    return params.toString();
   }
-
-  window.addEventListener('online',  updateStatus);
-  window.addEventListener('offline', updateStatus);
-
-  /* Vérification initiale */
-  if (!navigator.onLine) {
-    window.addEventListener('DOMContentLoaded', updateStatus);
+  if (data instanceof URLSearchParams) {
+    for (const [k, v] of data.entries()) {
+      if (k !== 'csrfmiddlewaretoken') params.append(k, v);
+    }
+    return params.toString();
   }
-})();
+  if (data instanceof FormData) {
+    for (const [k, v] of data.entries()) {
+      if (k !== 'csrfmiddlewaretoken' && typeof v === 'string') {
+        params.append(k, v);
+      }
+    }
+    return params.toString();
+  }
+  Object.keys(data).forEach(k => {
+    if (k !== 'csrfmiddlewaretoken' && data[k] !== undefined && data[k] !== null) {
+      params.append(k, String(data[k]));
+    }
+  });
+  return params.toString();
+}
 
-/* ── 3. File d'attente POST hors ligne ── */
+async function fetchWithTimeout(url, options, timeoutMs) {
+  const ms = timeoutMs || 12000;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), ms);
+  try {
+    const opts = Object.assign({}, options, { signal: controller.signal });
+    return await fetch(url, opts);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/* ── 3. File d'attente POST hors ligne & relance auto ── */
 const QUEUE_KEY = 'sc_offline_queue';
+let _syncInProgress = false;
 
 function getQueue() {
-  try { return JSON.parse(localStorage.getItem(QUEUE_KEY) || '[]'); } catch { return []; }
+  try {
+    const parsed = JSON.parse(localStorage.getItem(QUEUE_KEY) || '[]');
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
 }
+
 function setQueue(q) {
-  try { localStorage.setItem(QUEUE_KEY, JSON.stringify(q)); } catch {}
+  try {
+    localStorage.setItem(QUEUE_KEY, JSON.stringify(q));
+  } catch {}
+  renderPendingSyncBar();
+  window.dispatchEvent(new CustomEvent('sc:queuechange', { detail: { count: q.length } }));
 }
 
 function enqueueRequest(payload) {
+  if (!payload || !payload.url) return;
   const q = getQueue();
-  q.push(payload);
+  const cleanBody = serializeToUrlEncoded(payload.body || '');
+  q.push({
+    id: payload.id || (Date.now() + '-' + Math.random().toString(36).slice(2, 7)),
+    url: payload.url,
+    body: cleanBody,
+    label: payload.label || 'Opération enregistrée hors ligne',
+    createdAt: payload.createdAt || new Date().toISOString(),
+  });
   setQueue(q);
-  console.log('[Offline] Requete mise en file:', payload.url);
+
+  if (window.__swReg && 'sync' in window.__swReg) {
+    window.__swReg.sync.register('bg-sync-queue').catch(() => {});
+  }
 }
 
-async function syncOfflineQueue() {
+function enqueueOfflineAction(url, data, label) {
+  enqueueRequest({
+    url: url,
+    body: data,
+    label: label || 'Opération en attente',
+  });
+}
+
+async function syncOfflineQueue(manual) {
+  if (_syncInProgress) return;
   const q = getQueue();
-  if (!q.length) return;
-  console.log('[Sync] Synchronisation de', q.length, 'requete(s) en attente…');
+  if (!q.length) {
+    if (manual) showToast('Tout est déjà synchronisé.', 'success');
+    return;
+  }
+  if (!navigator.onLine) {
+    if (manual) showToast('Pas de connexion internet pour le moment.', 'warning');
+    return;
+  }
+
+  _syncInProgress = true;
+  renderPendingSyncBar(true);
 
   const remaining = [];
+  let sentCount = 0;
+  let rejectedMessages = [];
+
   for (const item of q) {
     try {
-      const r = await fetch(item.url, {
+      const csrf = getCookie('csrftoken');
+      const bodyParams = new URLSearchParams(item.body || '');
+      if (csrf && !bodyParams.has('csrfmiddlewaretoken')) {
+        bodyParams.set('csrfmiddlewaretoken', csrf);
+      }
+
+      const r = await fetchWithTimeout(item.url, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRFToken': getCookie('csrftoken') },
-        body: item.body,
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
+          'X-Requested-With': 'XMLHttpRequest',
+          'X-CSRFToken': csrf,
+        },
+        body: bodyParams.toString(),
         credentials: 'include',
-      });
-      if (!r.ok) remaining.push(item);
-      else console.log('[Sync] OK:', item.url);
+      }, 15000);
+
+      if (r.status === 202) {
+        // Intercepté encore hors-ligne par le Service Worker
+        remaining.push(item);
+      } else if (r.ok || (r.status >= 300 && r.status < 400)) {
+        sentCount++;
+      } else if (r.status === 400) {
+        // Erreur métier définitive (ex: journée déjà clôturée) : ne pas bloquer la file indéfiniment
+        let errTxt = item.label;
+        try {
+          const j = await r.json();
+          if (j && j.error) errTxt = item.label + ' : ' + j.error;
+        } catch {}
+        rejectedMessages.push(errTxt);
+      } else {
+        // 403 / 5xx / 429 -> réessayer plus tard
+        remaining.push(item);
+      }
     } catch {
       remaining.push(item);
     }
   }
 
   setQueue(remaining);
-  if (remaining.length) {
-    console.warn('[Sync]', remaining.length, 'requete(s) encore en echec.');
-  } else {
-    showToast('Synchronisation terminée — toutes les données ont été envoyées.', 'success');
+  _syncInProgress = false;
+  renderPendingSyncBar(false);
+
+  if (sentCount > 0 && remaining.length === 0) {
+    showToast(
+      sentCount > 1
+        ? `${sentCount} opérations envoyées avec succès !`
+        : 'Opération envoyée avec succès !',
+      'success'
+    );
+  } else if (sentCount > 0) {
+    showToast(`${sentCount} envoyée(s), ${remaining.length} encore en attente.`, 'warning');
+  } else if (manual && remaining.length > 0) {
+    showToast('Connexion trop instable — nouvel essai automatique bientôt.', 'warning');
   }
+
+  rejectedMessages.forEach(msg => showToast(msg, 'error'));
 }
 
 function handleSWMessage(event) {
   const { type, payload } = event.data || {};
   if (type === 'OFFLINE_POST_QUEUED') enqueueRequest(payload);
-  if (type === 'SW_SYNC_REQUESTED')   syncOfflineQueue();
+  if (type === 'SW_SYNC_REQUESTED')   syncOfflineQueue(false);
 }
 
-/* ── 4. Helper CSRF ── */
-function getCookie(name) {
-  const v = document.cookie.match('(^|;)\\s*' + name + '\\s*=\\s*([^;]+)');
-  return v ? v.pop() : '';
+/* ── 4. Indicateur Online / Offline + Barre d'opérations en attente ── */
+function ensureSyncBar() {
+  let bar = document.getElementById('sc-sync-bar');
+  if (bar) return bar;
+  bar = document.createElement('div');
+  bar.id = 'sc-sync-bar';
+  bar.setAttribute('aria-live', 'polite');
+  Object.assign(bar.style, {
+    position: 'fixed',
+    bottom: '12px',
+    left: '50%',
+    transform: 'translateX(-50%)',
+    zIndex: '99950',
+    display: 'none',
+    alignItems: 'center',
+    gap: '10px',
+    flexWrap: 'wrap',
+    padding: '9px 14px',
+    borderRadius: '10px',
+    fontSize: '0.78rem',
+    fontWeight: '700',
+    maxWidth: 'calc(100vw - 24px)',
+    boxShadow: '0 8px 24px rgba(15, 23, 42, 0.25)',
+    fontFamily: "var(--font, 'DM Sans', system-ui, sans-serif)",
+  });
+  document.body.appendChild(bar);
+  return bar;
 }
+
+function renderPendingSyncBar(syncing) {
+  if (!document.body) return;
+  const q = getQueue();
+  const bar = ensureSyncBar();
+
+  if (!navigator.onLine) {
+    bar.style.display = 'flex';
+    bar.style.background = '#991b1b';
+    bar.style.color = '#ffffff';
+    bar.innerHTML = '';
+    const txt = document.createElement('span');
+    txt.textContent = q.length > 0
+      ? `Hors ligne · ${q.length} opération${q.length > 1 ? 's' : ''} gardée${q.length > 1 ? 's' : ''} sur l'appareil`
+      : 'Hors ligne · Vos ventes seront gardées sur cet appareil';
+    bar.appendChild(txt);
+    return;
+  }
+
+  if (q.length > 0) {
+    bar.style.display = 'flex';
+    bar.style.background = '#1e3a8a';
+    bar.style.color = '#ffffff';
+    bar.innerHTML = '';
+    const txt = document.createElement('span');
+    txt.textContent = syncing
+      ? `Envoi en cours (${q.length})...`
+      : `${q.length} opération${q.length > 1 ? 's' : ''} en attente d'envoi`;
+    bar.appendChild(txt);
+
+    if (!syncing) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = 'Envoyer maintenant';
+      Object.assign(btn.style, {
+        background: '#ffffff',
+        color: '#1d4ed8',
+        border: 'none',
+        borderRadius: '6px',
+        padding: '4px 10px',
+        fontSize: '0.74rem',
+        fontWeight: '800',
+        cursor: 'pointer',
+      });
+      btn.onclick = () => syncOfflineQueue(true);
+      bar.appendChild(btn);
+    }
+    return;
+  }
+
+  bar.style.display = 'none';
+}
+
+(function initNetworkIndicator() {
+  function onOnline() {
+    renderPendingSyncBar(false);
+    const q = getQueue();
+    if (q.length > 0) {
+      syncOfflineQueue(false);
+    } else {
+      showToast('Connexion rétablie.', 'success');
+    }
+  }
+
+  function onOffline() {
+    renderPendingSyncBar(false);
+  }
+
+  window.addEventListener('online', onOnline);
+  window.addEventListener('offline', onOffline);
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && navigator.onLine && getQueue().length > 0) {
+      syncOfflineQueue(false);
+    }
+  });
+
+  document.addEventListener('DOMContentLoaded', () => {
+    renderPendingSyncBar(false);
+    if (navigator.onLine && getQueue().length > 0) {
+      setTimeout(() => syncOfflineQueue(false), 1200);
+    }
+  });
+
+  // Nouvel essai automatique toutes les 30s en cas de mauvaise connexion intermittente
+  setInterval(() => {
+    if (navigator.onLine && getQueue().length > 0) {
+      syncOfflineQueue(false);
+    }
+  }, 30000);
+})();
 
 /* ── 5. Toast notifications ── */
 function showToast(msg, type) {
@@ -157,13 +352,10 @@ function escapeHtml(s) {
 
 /* ── 6. HTMX : interception hors ligne ── */
 document.addEventListener('DOMContentLoaded', () => {
-  document.body.addEventListener('htmx:sendError', function(e) {
-    if (!navigator.onLine) {
-      showToast('Requete conservee hors ligne. Synchronisation a la reconnexion.', 'warning');
-    }
+  document.body.addEventListener('htmx:sendError', function() {
+    showToast('Connexion impossible. Vérifiez le réseau ou réessayez.', 'warning');
   });
 
-  /* Afficher les messages Django existants comme toasts */
   document.querySelectorAll('.django-message').forEach(el => {
     showToast(el.dataset.msg, el.dataset.type);
     el.remove();

@@ -1,18 +1,18 @@
 /**
- * SERVICE WORKER — Sciellerie PWA v3
- * Cache First pour les assets statiques
- * Network First avec fallback offline pour les pages HTML
- * Queue POST hors ligne + Background Sync
+ * SERVICE WORKER — Sciellerie PWA v4 (Résilient aux connexions instables)
+ * - Cache adaptatif pour assets statiques & pages clés (Caisse / Connexion)
+ * - Timeout court (6s) sur requêtes réseau pour éviter les blocages sur 2G/3G
+ * - File d'attente hors-ligne propre pour formulaires URL-encodés et requêtes AJAX
  */
 
-const APP_VERSION  = 'sciellerie-v13';
+const APP_VERSION  = 'sciellerie-v14';
 const STATIC_CACHE = `${APP_VERSION}-static`;
 const PAGES_CACHE  = `${APP_VERSION}-pages`;
 const SYNC_TAG     = 'bg-sync-queue';
 
 const STATIC_ASSETS = [
-  '/static/css/app.css?v=20261204i',
-  '/static/js/app.js',
+  '/static/css/app.css?v=20261204j',
+  '/static/js/app.js?v=20261204j',
   '/static/js/htmx.min.js',
   '/static/js/alpine.min.js',
   '/static/icons/icon-192.png',
@@ -27,6 +27,12 @@ const CDN_ASSETS = [
 ];
 
 const SHELL_PAGES = ['/', '/connexion/', '/ventes/nouvelle/'];
+
+function fetchWithTimeout(request, ms) {
+  const controller = new AbortController();
+  const id = setTimeout(() => controller.abort(), ms || 6000);
+  return fetch(request, { signal: controller.signal }).finally(() => clearTimeout(id));
+}
 
 /* INSTALL */
 self.addEventListener('install', event => {
@@ -71,15 +77,17 @@ async function cacheFirst(request) {
   const cached = await caches.match(request);
   if (cached) return cached;
   try {
-    const r = await fetch(request);
+    const r = await fetchWithTimeout(request, 8000);
     if (r.ok) (await caches.open(STATIC_CACHE)).put(request, r.clone());
     return r;
-  } catch { return new Response('Asset hors ligne.', { status: 503 }); }
+  } catch {
+    return new Response('Ressource hors ligne.', { status: 503 });
+  }
 }
 
 async function networkFirstPage(request) {
   try {
-    const r = await fetch(request, { credentials: 'include' });
+    const r = await fetchWithTimeout(new Request(request, { credentials: 'include' }), 6500);
     if (r.ok) (await caches.open(PAGES_CACHE)).put(request, r.clone());
     return r;
   } catch {
@@ -91,8 +99,11 @@ async function networkFirstPage(request) {
 
 async function networkFirst(request) {
   try {
-    const r = await fetch(request);
-    if (r.ok) (await caches.open(PAGES_CACHE)).put(request, r.clone());
+    const r = await fetchWithTimeout(request, 6500);
+    if (r.ok) {
+      const targetCache = request.url.includes('/static/') ? STATIC_CACHE : PAGES_CACHE;
+      (await caches.open(targetCache)).put(request, r.clone());
+    }
     return r;
   } catch {
     return (await caches.match(request)) || new Response('Hors ligne.', { status: 503 });
@@ -100,29 +111,69 @@ async function networkFirst(request) {
 }
 
 async function handlePost(request) {
-  try { return await fetch(request.clone()); }
-  catch {
-    const body = await request.text();
-    const queued = { url: request.url, method: 'POST', body, timestamp: Date.now() };
-    (await self.clients.matchAll()).forEach(c =>
-      c.postMessage({ type: 'OFFLINE_POST_QUEUED', payload: queued })
-    );
+  const cloned = request.clone();
+  try {
+    return await fetchWithTimeout(request, 12000);
+  } catch {
+    if (cloned.headers.get('X-SC-Client-Queue') === '1') {
+      return Response.error();
+    }
+    const contentType = cloned.headers.get('Content-Type') || '';
+    const isUrlEncoded = contentType.includes('application/x-www-form-urlencoded');
+    const expectsJson = (cloned.headers.get('X-Requested-With') === 'XMLHttpRequest')
+      || (cloned.headers.get('Accept') || '').includes('application/json');
+
+    let queued = false;
+    if (isUrlEncoded) {
+      const body = await cloned.text();
+      const msg = {
+        url: cloned.url,
+        method: 'POST',
+        body: body,
+        label: 'Enregistrement hors ligne',
+        createdAt: new Date().toISOString(),
+      };
+      const clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      clients.forEach(c => c.postMessage({ type: 'OFFLINE_POST_QUEUED', payload: msg }));
+      queued = clients.length > 0;
+    }
+
+    if (expectsJson) {
+      return new Response(
+        JSON.stringify({
+          offline: true,
+          queued: queued,
+          msg: 'Connexion coupée — enregistré sur votre appareil pour envoi automatique.',
+        }),
+        { status: 202, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+
     return new Response(
-      JSON.stringify({ offline: true, queued: true, msg: 'Enregistre hors ligne. Synchronisation a la reconnexion.' }),
-      { status: 202, headers: { 'Content-Type': 'application/json' } }
+      `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Enregistré hors ligne</title>
+<style>body{font-family:system-ui,sans-serif;background:#f3f6fb;color:#0f172a;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:20px}
+.box{max-width:440px;text-align:center}.badge{display:inline-block;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;padding:4px 12px;border-radius:99px;font-size:12px;font-weight:700;margin-bottom:14px}
+h1{font-size:1.4rem;margin:0 0 10px}p{color:#475569;font-size:.92rem;line-height:1.5;margin:0 0 22px}
+a{display:inline-block;background:#1d4ed8;color:#fff;padding:10px 22px;border-radius:8px;text-decoration:none;font-weight:700;font-size:.9rem}</style></head>
+<body><div class="box"><div class="badge">Hors connexion</div>
+<h1>Enregistr&eacute; sur cet appareil</h1>
+<p>La connexion internet est absente ou trop faible. Vos donn&eacute;es seront envoy&eacute;es d&egrave;s que le r&eacute;seau revient.</p>
+<a href="/">Retour &agrave; la caisse</a></div></body></html>`,
+      { status: 202, headers: { 'Content-Type': 'text/html;charset=utf-8' } }
     );
   }
 }
 
 function offlineFallback() {
   return new Response(
-    `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Hors ligne</title>
-<style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:system-ui,sans-serif;background:#f3f6fb;display:flex;align-items:center;justify-content:center;min-height:100vh}.card{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:48px;text-align:center;max-width:380px}h1{font-size:1.3rem;font-weight:700;color:#0f172a;margin:16px 0 8px}p{font-size:.83rem;color:#64748b;line-height:1.6;margin-bottom:22px}a{background:#1d4ed8;color:#fff;padding:10px 24px;border-radius:10px;font-size:.85rem;font-weight:600;text-decoration:none;display:inline-block}</style>
-</head><body><div class="card">
-<svg width="40" height="40" fill="none" stroke="#9ca3af" stroke-width="1.5" viewBox="0 0 24 24"><line x1="1" y1="1" x2="23" y2="23"/><path d="M16.72 11.06A10.94 10.94 0 0119 12.55M5 12.55a10.94 10.94 0 015.17-2.39M10.71 5.05A16 16 0 0122.56 9M1.42 9a15.91 15.91 0 014.7-2.88M8.53 16.11a6 6 0 016.95 0M12 20h.01"/></svg>
-<h1>Vous etes hors ligne</h1>
-<p>Reconnectez-vous au reseau pour acceder a la scierie.</p>
-<a href="/" onclick="location.reload();return false">Reessayer</a>
+    `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Hors ligne</title>
+<style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:system-ui,sans-serif;background:#f3f6fb;display:flex;align-items:center;justify-content:center;min-height:100vh;padding:20px}.box{max-width:400px;text-align:center}h1{font-size:1.3rem;font-weight:700;color:#0f172a;margin:16px 0 8px}p{font-size:.86rem;color:#64748b;line-height:1.6;margin-bottom:22px}a{background:#1d4ed8;color:#fff;padding:10px 24px;border-radius:8px;font-size:.88rem;font-weight:700;text-decoration:none;display:inline-block}</style>
+</head><body><div class="box">
+<svg width="40" height="40" fill="none" stroke="#64748b" stroke-width="1.6" viewBox="0 0 24 24"><line x1="1" y1="1" x2="23" y2="23"/><path d="M16.72 11.06A10.94 10.94 0 0119 12.55M5 12.55a10.94 10.94 0 015.17-2.39M10.71 5.05A16 16 0 0122.56 9M1.42 9a15.91 15.91 0 014.7-2.88M8.53 16.11a6 6 0 016.95 0M12 20h.01"/></svg>
+<h1>Vous &ecirc;tes hors ligne</h1>
+<p>Cette page n'a pas encore &eacute;t&eacute; ouverte sur cet appareil. Reconnectez-vous un instant puis appuyez sur R&eacute;essayer.</p>
+<a href="/" onclick="location.reload();return false">R&eacute;essayer</a>
 </div></body></html>`,
     { status: 503, headers: { 'Content-Type': 'text/html;charset=utf-8' } }
   );
@@ -138,8 +189,8 @@ self.addEventListener('fetch', event => {
     event.respondWith(networkFirst(request));
     return;
   }
-  if (isStaticAsset(url))        { event.respondWith(cacheFirst(request)); return; }
-  if (isHTML(request))           { event.respondWith(networkFirstPage(request)); return; }
+  if (isStaticAsset(url)) { event.respondWith(cacheFirst(request)); return; }
+  if (isHTML(request))      { event.respondWith(networkFirstPage(request)); return; }
   event.respondWith(networkFirst(request));
 });
 
@@ -147,7 +198,7 @@ self.addEventListener('fetch', event => {
 self.addEventListener('sync', event => {
   if (event.tag === SYNC_TAG) {
     event.waitUntil(
-      self.clients.matchAll().then(clients =>
+      self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(clients =>
         clients.forEach(c => c.postMessage({ type: 'SW_SYNC_REQUESTED' }))
       )
     );
