@@ -739,21 +739,14 @@
 {% endblock %}
 
 {% block extra_js %}
+{{ pos_init_data|json_script:"pos-init-data" }}
 <script>
-const PRODUITS_DATA = {{ produits_json|safe }};
-const TARIFS_DATA = {{ tarifs_json|safe }};
-const TAUX_CHANGE = {{ taux_change_js|default:"2850"|safe }};
-const CLIENTS_INIT = [
-  {% for c in clients %}
-  {
-    pk: "{{ c.pk }}",
-    nom: "{{ c.nom|escapejs }}",
-    tel: "{{ c.telephone|default:''|escapejs }}",
-    profil: "{{ c.profil_tarifaire|escapejs }}",
-    profilLabel: "{{ c.get_profil_tarifaire_display|escapejs }}"
-  }{% if not forloop.last %},{% endif %}
-  {% endfor %}
-];
+const POS_INIT = JSON.parse(document.getElementById('pos-init-data')?.textContent || '{}');
+const PRODUITS_DATA = POS_INIT.produits || {};
+const TARIFS_DATA = POS_INIT.tarifs || {};
+const TAUX_CHANGE = Number(POS_INIT.taux_change) || 2850;
+const CLIENTS_INIT = Array.isArray(POS_INIT.clients) ? POS_INIT.clients : [];
+const POS_URLS = POS_INIT.urls || {};
 
 function posApp() {
   return {
@@ -819,8 +812,8 @@ function posApp() {
     clientPickerOpen: false,
     showNewClientForm: false,
 
-    entreesTodayAmount: {{ entrees_today_amount|default:0 }},
-    soldeToday: {{ solde_today|default:0 }},
+    entreesTodayAmount: Number(POS_INIT.entrees_today_amount) || 0,
+    soldeToday: Number(POS_INIT.solde_today) || 0,
 
     depensesLignes: [{ motif: '', montant: '' }],
     entreesLignes: [{ motif: 'sciage', motif_detail: '', montant: '' }],
@@ -966,7 +959,7 @@ function posApp() {
         return;
       }
       try {
-        const res = await fetchWithTimeout("{% url 'client_creer_htmx' %}", {
+        const res = await fetchWithTimeout(POS_URLS.client_creer || "/clients/creer/htmx/", {
           method: 'POST',
           body: formData,
           headers: { 'X-Requested-With': 'XMLHttpRequest' },
@@ -1221,7 +1214,7 @@ function posApp() {
 
       const saveEntreeOffline = () => {
         if (window.enqueueOfflineAction) {
-          window.enqueueOfflineAction("{% url 'entree_creer' %}", params.toString(), offlineLabel);
+          window.enqueueOfflineAction(POS_URLS.entree_creer || "/finances/entrees/creer/", params.toString(), offlineLabel);
         }
         this.entreesTodayAmount = (Number(this.entreesTodayAmount) || 0) + montantSum;
         this.soldeToday = (Number(this.soldeToday) || 0) + montantSum;
@@ -1236,7 +1229,7 @@ function posApp() {
       }
 
       try {
-        const res = await fetchWithTimeout("{% url 'entree_creer' %}", {
+        const res = await fetchWithTimeout(POS_URLS.entree_creer || "/finances/entrees/creer/", {
           method: 'POST',
           body: params.toString(),
           headers: {
@@ -1316,7 +1309,7 @@ function posApp() {
       const saveVenteOffline = () => {
         if (window.enqueueOfflineAction) {
           window.enqueueOfflineAction(
-            "{% url 'vente_valider' %}",
+            POS_URLS.vente_valider || "/ventes/valider/",
             params.toString(),
             'Vente · ' + this.formatMoney(totalVal) + ' CDF (' + clientNom + ')'
           );
@@ -1340,7 +1333,7 @@ function posApp() {
 
       this.isSubmitting = true;
       try {
-        const res = await fetchWithTimeout("{% url 'vente_valider' %}", {
+        const res = await fetchWithTimeout(POS_URLS.vente_valider || "/ventes/valider/", {
           method: 'POST',
           body: params.toString(),
           headers: {

@@ -161,9 +161,34 @@ def nouvelle_vente(request):
     if taux_change_val <= 0:
         taux_change_val = 2850.0
 
+    clients_data = [
+        {
+            "pk": str(c.pk),
+            "nom": c.nom,
+            "tel": c.telephone or "",
+            "profil": c.profil_tarifaire,
+            "profilLabel": c.get_profil_tarifaire_display(),
+        }
+        for c in clients
+    ]
+    pos_init_data = {
+        "produits": produits_par_cat,
+        "tarifs": tarifs_data,
+        "clients": clients_data,
+        "taux_change": taux_change_val,
+        "entrees_today_amount": float(entrees_today_amount or 0),
+        "solde_today": float(solde_today or 0),
+        "urls": {
+            "client_creer": reverse("client_creer_htmx"),
+            "entree_creer": reverse("entree_creer"),
+            "vente_valider": reverse("vente_valider"),
+        },
+    }
+
     ctx = {
         "clients": clients,
         "produits": produits,
+        "pos_init_data": pos_init_data,
         "produits_json": json.dumps(produits_par_cat),
         "tarifs_json": json.dumps(tarifs_data),
         "ventes_today_amount": ventes_today_amount,

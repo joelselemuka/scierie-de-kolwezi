@@ -274,12 +274,19 @@
 {% endblock %}
 
 {% block extra_js %}
+<div id="cloture-init-data"
+     data-taux="{{ taux_change_js|default:'2850' }}"
+     data-solde="{{ resume.solde_theorique|floatformat:'0u'|default:0 }}"
+     hidden></div>
 <script>
 function clotureApp() {
+  const cfgEl = document.getElementById('cloture-init-data');
+  const initTaux = Number(cfgEl?.dataset?.taux) || 2850;
+  const initSolde = Number(cfgEl?.dataset?.solde) || 0;
   return {
-    tauxChange: {{ taux_change_js|default:"2850" }},
-    soldeTheorique: {{ resume.solde_theorique|floatformat:0|default:0 }},
-    montantCompte: {{ resume.solde_theorique|floatformat:0|default:0 }},
+    tauxChange: initTaux,
+    soldeTheorique: initSolde,
+    montantCompte: initSolde,
     formatUsd(cdf) {
       const t = Number(this.tauxChange) || 2850;
       return ((Number(cdf) || 0) / t).toLocaleString('fr-FR', {
