@@ -155,6 +155,11 @@ def nouvelle_vente(request):
         })
 
     cloture_aujourdhui = ClotureJournaliere.objects.filter(vendeur=user, date=today).first()
+    from accounts.models import ConfigurationEntreprise
+    config_ent = ConfigurationEntreprise.get()
+    taux_change_val = float(getattr(config_ent, "taux_change", 2850) or 2850)
+    if taux_change_val <= 0:
+        taux_change_val = 2850.0
 
     ctx = {
         "clients": clients,
@@ -168,6 +173,8 @@ def nouvelle_vente(request):
         "solde_today": solde_today,
         "categories": CategorieVente.choices,
         "cloture_aujourdhui": cloture_aujourdhui,
+        "taux_change": taux_change_val,
+        "taux_change_js": json.dumps(taux_change_val),
     }
     return render(request, "ventes/nouvelle_vente.html", ctx)
 

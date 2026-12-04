@@ -262,37 +262,27 @@
           <div class="empty-state-desc">Touchez un bois &agrave; gauche pour le mettre sur le ticket.</div>
         </div>
 
-        <table class="cart-table" x-show="cart.length > 0" x-cloak>
-          <thead>
-            <tr>
-              <th>BOIS</th>
-              <th class="th-right">QT&Eacute;</th>
-              <th class="th-right">PRIX</th>
-              <th class="th-right">TOTAL</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            <template x-for="(item, idx) in cart" :key="idx">
-              <tr>
-                <td>
-                  <div class="cart-item-name" x-text="item.nom"></div>
-                  <div class="cart-item-cat" x-text="item.cat_label + (item.detail ? ' · ' + item.detail : '')"></div>
-                  <span class="cart-item-edit" @click="editItem(idx)">Modifier</span>
-                </td>
-                <td class="td-right">
-                  <div class="font-700 font-tabular" x-text="item.qte"></div>
-                  <div class="text-xs text-muted" x-text="item.unite"></div>
-                </td>
-                <td class="td-right font-tabular" x-text="formatMoney(item.prix)"></td>
-                <td class="td-right font-700 font-tabular" x-text="formatMoney(item.total)"></td>
-                <td class="td-right">
+        <div class="cart-items-list" x-show="cart.length > 0" x-cloak>
+          <template x-for="(item, idx) in cart" :key="idx">
+            <div class="cart-item-card">
+              <div class="cart-item-main">
+                <div class="cart-item-name" x-text="item.nom"></div>
+                <div class="cart-item-cat" x-text="item.cat_label + (item.detail ? ' · ' + item.detail : '')"></div>
+                <div class="cart-item-meta">
+                  <span class="cart-qty-pill" x-text="item.qte + ' ' + item.unite"></span>
+                  <span class="text-xs text-muted font-tabular" x-text="'× ' + formatMoney(item.prix) + ' CDF'"></span>
+                </div>
+              </div>
+              <div class="cart-item-right">
+                <div class="cart-item-total" x-text="formatMoney(item.total) + ' CDF'"></div>
+                <div class="cart-item-actions">
+                  <span class="cart-item-edit" style="margin-top:0;" @click="editItem(idx)">Modifier</span>
                   <button type="button" class="cart-item-remove" @click="removeItem(idx)" aria-label="Retirer">&times;</button>
-                </td>
-              </tr>
-            </template>
-          </tbody>
-        </table>
+                </div>
+              </div>
+            </div>
+          </template>
+        </div>
 
         <!-- Note repliable (n'encombre pas la vue par défaut) -->
         <div class="mb-3" x-data="{ showNote: false }">
@@ -304,10 +294,56 @@
                     placeholder="Ex: Livraison prévue demain matin..."></textarea>
         </div>
 
+        <!-- Encaissement & Calculateur de monnaie (CDF / $ USD) -->
+        <div class="cart-pay-card" x-show="cart.length > 0" x-cloak>
+          <div class="cart-pay-head">
+            <span class="cart-pay-title">Encaissement &amp; Change</span>
+            <span class="cart-rate-pill" x-text="'1 $ = ' + formatMoney(tauxChange) + ' CDF'"></span>
+          </div>
+
+          <div class="cart-pay-grid">
+            <div class="cart-pay-field">
+              <div class="cart-pay-labelrow">
+                <label for="pos-recu-cdf">Per&ccedil;u en CDF</label>
+                <button type="button" class="cart-exact-btn" @click="setExactCdf()">Exact</button>
+              </div>
+              <input id="pos-recu-cdf" type="number" min="0" step="any" x-model="recuCdf" class="cart-pay-input" placeholder="0">
+              <div class="cart-pay-hint">Monnaie locale</div>
+            </div>
+
+            <div class="cart-pay-field">
+              <div class="cart-pay-labelrow">
+                <label for="pos-recu-usd">Per&ccedil;u en $ USD</label>
+                <button type="button" class="cart-exact-btn" @click="setExactUsd()">Exact $</button>
+              </div>
+              <input id="pos-recu-usd" type="number" min="0" step="any" x-model="recuUsd" class="cart-pay-input" placeholder="0.00">
+              <div class="cart-pay-hint" x-text="Number(recuUsd) > 0 ? ('= ' + formatMoney((Number(recuUsd) || 0) * tauxChange) + ' CDF') : 'En dollars ($)'"></div>
+            </div>
+          </div>
+
+          <div x-show="hasPaymentInput()" x-cloak>
+            <div class="flex items-center justify-between text-xs text-muted mt-2">
+              <span>Total per&ccedil;u : <strong class="font-tabular" x-text="formatMoney(totalRecuCdf()) + ' CDF (' + formatUsd(totalRecuUsd()) + ' $)'"></strong></span>
+              <button type="button" class="cart-exact-btn" @click="clearPayment()">Effacer</button>
+            </div>
+
+            <div class="cart-diff-box"
+                 :class="diffCdf() >= 1 ? 'cart-diff-box--change' : (diffCdf() <= -1 ? 'cart-diff-box--due' : 'cart-diff-box--exact')">
+              <div>
+                <div class="font-700" x-text="diffCdf() >= 1 ? 'Monnaie à rendre' : (diffCdf() <= -1 ? 'Reste à payer' : 'Compte exact')"></div>
+                <div class="text-xs" style="opacity:0.85;" x-text="Math.abs(diffCdf()) >= 1 ? (formatUsd(Math.abs(diffUsd())) + ' $ USD') : 'Aucun reliquat'"></div>
+              </div>
+              <div class="font-800 font-tabular" style="font-size:0.95rem;"
+                   x-text="(diffCdf() >= 1 ? '+ ' : (diffCdf() <= -1 ? '− ' : '')) + formatMoney(Math.abs(Math.round(diffCdf()))) + ' CDF'"></div>
+            </div>
+          </div>
+        </div>
+
         <div class="cart-total-box">
           <div class="cart-total-label">Total &agrave; payer</div>
-          <div class="cart-total-amount" x-text="formatMoney(totalCart()) + ' FC'">0 FC</div>
-          <div class="cart-total-sub" x-text="cart.length + ' article' + (cart.length > 1 ? 's' : '') + ' sur le ticket'"></div>
+          <div class="cart-total-amount" x-text="formatMoney(totalCart()) + ' CDF'">0 CDF</div>
+          <div class="cart-total-usd" x-text="'&Eacute;quivalent : ' + formatUsd(totalCartUsd()) + ' $ USD'">0.00 $ USD</div>
+          <div class="cart-total-sub mt-1" x-text="cart.length + ' article' + (cart.length > 1 ? 's' : '') + ' sur le ticket'"></div>
 
           <button type="button" class="cart-submit-btn"
                   :disabled="cart.length === 0 || !client || isSubmitting || {% if cloture_aujourdhui %}true{% else %}false{% endif %}"
@@ -344,7 +380,7 @@
   <div class="pos-mobile-cart-bar" @click="openSheet('cart')">
     <div>
       <div class="text-xs" style="opacity:0.8;" x-text="cart.length + ' article' + (cart.length > 1 ? 's' : '') + (client ? ' · ' + getClientName() : ' · Sans client')"></div>
-      <div class="font-800 text-lg font-tabular" x-text="formatMoney(totalCart()) + ' FC'">0 FC</div>
+      <div class="font-800 text-lg font-tabular" x-text="formatMoney(totalCart()) + ' CDF (' + formatUsd(totalCartUsd()) + ' $)'">0 CDF</div>
     </div>
     <span class="btn btn--sm" style="background:#ffffff;color:#1d4ed8;font-weight:800;">
       Voir le ticket &rarr;
@@ -665,29 +701,72 @@
         <div class="empty-state-desc">Fermez ce ticket et touchez un bois pour l'ajouter.</div>
       </div>
 
-      <table class="cart-table" x-show="cart.length > 0">
-        <thead>
-          <tr><th>BOIS</th><th class="th-right">QT&Eacute;</th><th class="th-right">TOTAL</th><th></th></tr>
-        </thead>
-        <tbody>
-          <template x-for="(item, idx) in cart" :key="idx">
-            <tr>
-              <td>
-                <div class="cart-item-name" x-text="item.nom"></div>
-                <span class="cart-item-edit" @click="editItem(idx)">Modifier</span>
-              </td>
-              <td class="td-right font-tabular" x-text="item.qte + ' ' + item.unite"></td>
-              <td class="td-right font-700 font-tabular" x-text="formatMoney(item.total) + ' FC'"></td>
-              <td class="td-right"><button type="button" class="cart-item-remove" @click="removeItem(idx)">&times;</button></td>
-            </tr>
-          </template>
-        </tbody>
-      </table>
+      <div class="cart-items-list" x-show="cart.length > 0">
+        <template x-for="(item, idx) in cart" :key="idx">
+          <div class="cart-item-card">
+            <div class="cart-item-main">
+              <div class="cart-item-name" x-text="item.nom"></div>
+              <div class="cart-item-meta">
+                <span class="cart-qty-pill" x-text="item.qte + ' ' + item.unite"></span>
+                <span class="text-xs text-muted font-tabular" x-text="'× ' + formatMoney(item.prix) + ' CDF'"></span>
+              </div>
+            </div>
+            <div class="cart-item-right">
+              <div class="cart-item-total" x-text="formatMoney(item.total) + ' CDF'"></div>
+              <div class="cart-item-actions">
+                <span class="cart-item-edit" style="margin-top:0;" @click="editItem(idx)">Modifier</span>
+                <button type="button" class="cart-item-remove" @click="removeItem(idx)" aria-label="Retirer">&times;</button>
+              </div>
+            </div>
+          </div>
+        </template>
+      </div>
+
+      <!-- Encaissement & Calculateur de monnaie (Mobile) -->
+      <div class="cart-pay-card mt-3" x-show="cart.length > 0">
+        <div class="cart-pay-head">
+          <span class="cart-pay-title">Encaissement &amp; Change</span>
+          <span class="cart-rate-pill" x-text="'1 $ = ' + formatMoney(tauxChange) + ' CDF'"></span>
+        </div>
+        <div class="cart-pay-grid">
+          <div class="cart-pay-field">
+            <div class="cart-pay-labelrow">
+              <label for="mob-recu-cdf">Per&ccedil;u en CDF</label>
+              <button type="button" class="cart-exact-btn" @click="setExactCdf()">Exact</button>
+            </div>
+            <input id="mob-recu-cdf" type="number" min="0" step="any" x-model="recuCdf" class="cart-pay-input" placeholder="0">
+          </div>
+          <div class="cart-pay-field">
+            <div class="cart-pay-labelrow">
+              <label for="mob-recu-usd">Per&ccedil;u en $ USD</label>
+              <button type="button" class="cart-exact-btn" @click="setExactUsd()">Exact $</button>
+            </div>
+            <input id="mob-recu-usd" type="number" min="0" step="any" x-model="recuUsd" class="cart-pay-input" placeholder="0.00">
+            <div class="cart-pay-hint" x-text="Number(recuUsd) > 0 ? ('= ' + formatMoney((Number(recuUsd) || 0) * tauxChange) + ' CDF') : 'En dollars ($)'"></div>
+          </div>
+        </div>
+        <div x-show="hasPaymentInput()">
+          <div class="flex items-center justify-between text-xs text-muted mt-2">
+            <span>Per&ccedil;u : <strong class="font-tabular" x-text="formatMoney(totalRecuCdf()) + ' CDF'"></strong></span>
+            <button type="button" class="cart-exact-btn" @click="clearPayment()">Effacer</button>
+          </div>
+          <div class="cart-diff-box"
+               :class="diffCdf() >= 1 ? 'cart-diff-box--change' : (diffCdf() <= -1 ? 'cart-diff-box--due' : 'cart-diff-box--exact')">
+            <div>
+              <div class="font-700" x-text="diffCdf() >= 1 ? 'Monnaie à rendre' : (diffCdf() <= -1 ? 'Reste à payer' : 'Compte exact')"></div>
+              <div class="text-xs" style="opacity:0.85;" x-text="Math.abs(diffCdf()) >= 1 ? (formatUsd(Math.abs(diffUsd())) + ' $ USD') : 'Aucun reliquat'"></div>
+            </div>
+            <div class="font-800 font-tabular"
+                 x-text="(diffCdf() >= 1 ? '+ ' : (diffCdf() <= -1 ? '− ' : '')) + formatMoney(Math.abs(Math.round(diffCdf()))) + ' CDF'"></div>
+          </div>
+        </div>
+      </div>
 
       <div class="cart-total-box mt-4">
         <div class="cart-total-label">Total &agrave; payer</div>
-        <div class="cart-total-amount" x-text="formatMoney(totalCart()) + ' FC'">0 FC</div>
-        <div class="cart-total-sub" x-text="cart.length + ' article' + (cart.length > 1 ? 's' : '')"></div>
+        <div class="cart-total-amount" x-text="formatMoney(totalCart()) + ' CDF'">0 CDF</div>
+        <div class="cart-total-usd" x-text="'&Eacute;quivalent : ' + formatUsd(totalCartUsd()) + ' $ USD'">0.00 $ USD</div>
+        <div class="cart-total-sub mt-1" x-text="cart.length + ' article' + (cart.length > 1 ? 's' : '')"></div>
         <button type="button" class="cart-submit-btn"
                 :disabled="cart.length === 0 || !client || isSubmitting || {% if cloture_aujourdhui %}true{% else %}false{% endif %}"
                 @click="submitVente(false)">
@@ -718,6 +797,7 @@
 <script>
 const PRODUITS_DATA = {{ produits_json|safe }};
 const TARIFS_DATA = {{ tarifs_json|safe }};
+const TAUX_CHANGE = {{ taux_change_js|default:"2850"|safe }};
 const CLIENTS_INIT = [
   {% for c in clients %}
   {
@@ -745,6 +825,9 @@ function posApp() {
     specialRepere: '',
     note: '',
     cart: [],
+    tauxChange: TAUX_CHANGE || 2850,
+    recuCdf: '',
+    recuUsd: '',
     isSubmitting: false,
     lastVente: null,
 
@@ -946,6 +1029,51 @@ function posApp() {
       return this.cart.reduce((sum, item) => sum + (Number(item.total) || 0), 0);
     },
 
+    totalCartUsd() {
+      const rate = Number(this.tauxChange) || 2850;
+      return rate > 0 ? (this.totalCart() / rate) : 0;
+    },
+
+    totalRecuCdf() {
+      const cdf = Number(this.recuCdf) || 0;
+      const usd = Number(this.recuUsd) || 0;
+      const rate = Number(this.tauxChange) || 2850;
+      return cdf + (usd * rate);
+    },
+
+    totalRecuUsd() {
+      const rate = Number(this.tauxChange) || 2850;
+      return rate > 0 ? (this.totalRecuCdf() / rate) : 0;
+    },
+
+    diffCdf() {
+      return this.totalRecuCdf() - this.totalCart();
+    },
+
+    diffUsd() {
+      const rate = Number(this.tauxChange) || 2850;
+      return rate > 0 ? (this.diffCdf() / rate) : 0;
+    },
+
+    hasPaymentInput() {
+      return (Number(this.recuCdf) || 0) > 0 || (Number(this.recuUsd) || 0) > 0;
+    },
+
+    setExactCdf() {
+      this.recuCdf = Math.round(this.totalCart());
+      this.recuUsd = '';
+    },
+
+    setExactUsd() {
+      this.recuUsd = this.totalCartUsd().toFixed(2);
+      this.recuCdf = '';
+    },
+
+    clearPayment() {
+      this.recuCdf = '';
+      this.recuUsd = '';
+    },
+
     validerAjoutItem() {
       const qte = Number(this.quantite);
       if (!qte || qte <= 0) {
@@ -1021,6 +1149,8 @@ function posApp() {
         danger: true,
         onConfirm: () => {
           this.cart = [];
+          this.recuCdf = '';
+          this.recuUsd = '';
           this.closeSheet();
           showToast('Ticket vidé.', 'info');
         }
@@ -1115,6 +1245,8 @@ function posApp() {
           this.cart = [];
           this.client = '';
           this.note = '';
+          this.recuCdf = '';
+          this.recuUsd = '';
           this.quantite = 1;
           if (data.montant_total) {
             this.soldeToday = (Number(this.soldeToday) || 0) + Number(data.montant_total);
@@ -1168,6 +1300,13 @@ function posApp() {
     formatMoney(val) {
       return Number(val || 0).toLocaleString('fr-FR', {
         minimumFractionDigits: 0,
+        maximumFractionDigits: 2
+      });
+    },
+
+    formatUsd(val) {
+      return Number(val || 0).toLocaleString('fr-FR', {
+        minimumFractionDigits: 2,
         maximumFractionDigits: 2
       });
     }

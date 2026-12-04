@@ -128,48 +128,11 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
   }
   .period-banner strong {
     color: #1d4ed8;
-  }
-  /* Financial KPI summary grid */
-  .kpi-row {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 10px;
-    margin-bottom: 20px;
-  }
-  .kpi-box {
-    border: 1px solid #d1d5db;
-    border-radius: 6px;
-    padding: 10px 12px;
-    background: #fafafa;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-  }
-  .kpi-box--highlight {
-    background: #eff6ff;
-    border-color: #93c5fd;
-  }
-  .kpi-box-label {
-    font-size: 7.5pt;
-    font-weight: 700;
-    text-transform: uppercase;
-    color: #6b7280;
-    letter-spacing: 0.4px;
-    margin-bottom: 4px;
-  }
-  .kpi-box-val {
-    font-size: 14pt;
-    font-weight: 900;
-    color: #111827;
-    line-height: 1.1;
-  }
-  .kpi-box-sub {
-    font-size: 7.5pt;
-    color: #6b7280;
-    margin-top: 4px;
   }
   /* Section title */
   .sec-title {
@@ -325,37 +288,55 @@
 
   <!-- Period Banner -->
   <div class="period-banner">
-    <div><strong>Période comptable couverte :</strong>&nbsp;{{ periode_label }}</div>
-    <div>Devise : Franc Congolais (FC)</div>
+    <div><strong>Période couverte :</strong>&nbsp;{{ periode_label }}</div>
+    <div>Taux : <strong>1 $ USD = {{ taux_change|floatformat:0 }} CDF</strong></div>
   </div>
 
-  <!-- Financial KPI Box Row -->
-  <div class="kpi-row">
-    <div class="kpi-box kpi-box--highlight">
-      <div class="kpi-box-label">Chiffre d'affaires validé</div>
-      <div class="kpi-box-val">{{ ca_total|floatformat:0 }} FC</div>
-      <div class="kpi-box-sub">{{ nb_ventes }} vente{{ nb_ventes|pluralize }} validée{{ nb_ventes|pluralize }}</div>
-    </div>
-    <div class="kpi-box">
-      <div class="kpi-box-label">Entrées complémentaires</div>
-      <div class="kpi-box-val">{{ total_entrees|floatformat:0 }} FC</div>
-      <div class="kpi-box-sub">{{ nb_entrees }} encaissement{{ nb_entrees|pluralize }} hors vente</div>
-    </div>
-    <div class="kpi-box">
-      <div class="kpi-box-label">Dépenses décaissées</div>
-      <div class="kpi-box-val">{{ total_depenses|floatformat:0 }} FC</div>
-      <div class="kpi-box-sub">{{ nb_depenses }} sortie{{ nb_depenses|pluralize }} approuvée{{ nb_depenses|pluralize }}</div>
-    </div>
-    <div class="kpi-box kpi-box--highlight">
-      <div class="kpi-box-label">Solde net de trésorerie</div>
-      <div class="kpi-box-val" style="color:{% if solde_net >= 0 %}#1d4ed8{% else %}#b91c1c{% endif %};">{{ solde_net|floatformat:0 }} FC</div>
-      <div class="kpi-box-sub">CA + Entrées &minus; Dépenses</div>
-    </div>
-  </div>
-
-  <!-- 1. Performance des Vendeurs -->
+  <!-- 1. Synthèse financière administrative (tableau sans cartes) -->
   <div class="sec-title">
-    1. Performance commerciale par vendeur
+    1. Synth&egrave;se financi&egrave;re de la p&eacute;riode
+    <span>Devises : Franc Congolais (CDF) &amp; Dollar US ($ USD)</span>
+  </div>
+  <table class="report-table">
+    <thead>
+      <tr>
+        <th>Rubrique comptable</th>
+        <th>D&eacute;tail / Volume</th>
+        <th style="text-align:right;">Montant (CDF)</th>
+        <th style="text-align:right;">&Eacute;quivalent ($ USD)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Chiffre d'affaires valid&eacute;</strong></td>
+        <td>{{ nb_ventes }} vente{{ nb_ventes|pluralize }} valid&eacute;e{{ nb_ventes|pluralize }} (moy. {{ montant_moyen|floatformat:0 }} CDF)</td>
+        <td class="num">{{ ca_total|floatformat:0 }} CDF</td>
+        <td class="num">{{ ca_total_usd|floatformat:2 }} $</td>
+      </tr>
+      <tr>
+        <td><strong>Entr&eacute;es compl&eacute;mentaires</strong></td>
+        <td>{{ nb_entrees }} encaissement{{ nb_entrees|pluralize }} hors vente</td>
+        <td class="num">+ {{ total_entrees|floatformat:0 }} CDF</td>
+        <td class="num">+ {{ total_entrees_usd|floatformat:2 }} $</td>
+      </tr>
+      <tr>
+        <td><strong>D&eacute;penses d&eacute;caiss&eacute;es</strong></td>
+        <td>{{ nb_depenses }} sortie{{ nb_depenses|pluralize }} approuv&eacute;e{{ nb_depenses|pluralize }}</td>
+        <td class="num" style="color:#b91c1c;">&minus; {{ total_depenses|floatformat:0 }} CDF</td>
+        <td class="num" style="color:#b91c1c;">&minus; {{ total_depenses_usd|floatformat:2 }} $</td>
+      </tr>
+      <tr class="total-row">
+        <td>SOLDE NET DE TR&Eacute;SORERIE</td>
+        <td>CA + Entr&eacute;es &minus; D&eacute;penses</td>
+        <td class="num" style="color:{% if solde_net >= 0 %}#1d4ed8{% else %}#b91c1c{% endif %};">{{ solde_net|floatformat:0 }} CDF</td>
+        <td class="num" style="color:{% if solde_net >= 0 %}#1d4ed8{% else %}#b91c1c{% endif %};">{{ solde_net_usd|floatformat:2 }} $</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- 2. Performance des Vendeurs -->
+  <div class="sec-title">
+    2. Performance commerciale par vendeur
     <span>Cumuls des ventes validées sur la période</span>
   </div>
   <table class="report-table">
@@ -363,11 +344,12 @@
       <tr>
         <th>Vendeur</th>
         <th style="text-align:right;">Ventes validées</th>
-        <th style="text-align:right;">Montant validé</th>
+        <th style="text-align:right;">Montant (CDF)</th>
+        <th style="text-align:right;">&Eacute;quivalent ($ USD)</th>
         <th style="text-align:right;">Panier moyen</th>
         <th style="text-align:right;">Part du CA</th>
-        <th style="text-align:right;">Entrées collectées</th>
-        <th style="text-align:right;">Dépenses engagées</th>
+        <th style="text-align:right;">Entrées</th>
+        <th style="text-align:right;">Dépenses</th>
       </tr>
     </thead>
     <tbody>
@@ -375,39 +357,42 @@
       <tr>
         <td><strong>{{ v.nom }}</strong></td>
         <td class="num">{{ v.nb_validees }}</td>
-        <td class="num">{{ v.montant|floatformat:0 }} FC</td>
-        <td class="num">{{ v.montant_moyen|floatformat:0 }} FC</td>
+        <td class="num">{{ v.montant|floatformat:0 }} CDF</td>
+        <td class="num">{{ v.montant_usd|floatformat:2 }} $</td>
+        <td class="num">{{ v.montant_moyen|floatformat:0 }} CDF</td>
         <td class="num">{{ v.pct_total|floatformat:1 }}%</td>
-        <td class="num">{{ v.total_entrees|floatformat:0 }} FC</td>
-        <td class="num">{{ v.total_depenses|floatformat:0 }} FC</td>
+        <td class="num">{{ v.total_entrees|floatformat:0 }} CDF</td>
+        <td class="num">{{ v.total_depenses|floatformat:0 }} CDF</td>
       </tr>
       {% empty %}
-      <tr><td colspan="7" style="text-align:center;color:#6b7280;padding:12px;">Aucun vendeur actif sur la période.</td></tr>
+      <tr><td colspan="8" style="text-align:center;color:#6b7280;padding:12px;">Aucun vendeur actif sur la période.</td></tr>
       {% endfor %}
       <tr class="total-row">
         <td>TOTAL GÉNÉRAL</td>
         <td class="num">{{ nb_ventes }}</td>
-        <td class="num">{{ ca_total|floatformat:0 }} FC</td>
-        <td class="num">{{ montant_moyen|floatformat:0 }} FC</td>
+        <td class="num">{{ ca_total|floatformat:0 }} CDF</td>
+        <td class="num">{{ ca_total_usd|floatformat:2 }} $</td>
+        <td class="num">{{ montant_moyen|floatformat:0 }} CDF</td>
         <td class="num">100.0%</td>
-        <td class="num">{{ total_entrees|floatformat:0 }} FC</td>
-        <td class="num">{{ total_depenses|floatformat:0 }} FC</td>
+        <td class="num">{{ total_entrees|floatformat:0 }} CDF</td>
+        <td class="num">{{ total_depenses|floatformat:0 }} CDF</td>
       </tr>
     </tbody>
   </table>
 
-  <!-- 2. Ventilation par Catégorie de Bois -->
+  <!-- 3. Ventilation par Catégorie de Bois -->
   <div class="sec-title">
-    2. Répartition des ventes par catégorie de bois
+    3. Répartition des ventes par catégorie de bois
     <span>Volumes et montants par famille de produit</span>
   </div>
   <table class="report-table">
     <thead>
       <tr>
         <th>Catégorie de bois</th>
-        <th style="text-align:right;">Nombre de lignes vendues</th>
-        <th style="text-align:right;">Montant total généré</th>
-        <th style="text-align:right;">Part du chiffre d'affaires</th>
+        <th style="text-align:right;">Lignes vendues</th>
+        <th style="text-align:right;">Montant (CDF)</th>
+        <th style="text-align:right;">&Eacute;quivalent ($ USD)</th>
+        <th style="text-align:right;">Part du CA</th>
       </tr>
     </thead>
     <tbody>
@@ -415,24 +400,26 @@
       <tr>
         <td><strong>{{ c.nom }}</strong></td>
         <td class="num">{{ c.nb_lignes }}</td>
-        <td class="num">{{ c.total|floatformat:0 }} FC</td>
+        <td class="num">{{ c.total|floatformat:0 }} CDF</td>
+        <td class="num">{{ c.total_usd|floatformat:2 }} $</td>
         <td class="num">{{ c.pct|floatformat:1 }}%</td>
       </tr>
       {% empty %}
-      <tr><td colspan="4" style="text-align:center;color:#6b7280;padding:12px;">Aucune vente de catégorie enregistrée.</td></tr>
+      <tr><td colspan="5" style="text-align:center;color:#6b7280;padding:12px;">Aucune vente de catégorie enregistrée.</td></tr>
       {% endfor %}
       <tr class="total-row">
         <td>TOTAL CATÉGORIES</td>
         <td class="num">&mdash;</td>
-        <td class="num">{{ ca_total|floatformat:0 }} FC</td>
+        <td class="num">{{ ca_total|floatformat:0 }} CDF</td>
+        <td class="num">{{ ca_total_usd|floatformat:2 }} $</td>
         <td class="num">100.0%</td>
       </tr>
     </tbody>
   </table>
 
-  <!-- 3. Dernières Ventes de la Période -->
+  <!-- 4. Dernières Ventes de la Période -->
   <div class="sec-title">
-    3. Registre des transactions de vente
+    4. Registre des transactions de vente
     <span>Extrait des enregistrements validés</span>
   </div>
   <table class="report-table">
@@ -442,8 +429,8 @@
         <th>Date &amp; Heure</th>
         <th>Client</th>
         <th>Vendeur</th>
-        <th style="text-align:right;">Montant total</th>
-        <th>Statut</th>
+        <th style="text-align:right;">Montant (CDF)</th>
+        <th style="text-align:right;">$ USD</th>
       </tr>
     </thead>
     <tbody>
@@ -453,8 +440,8 @@
         <td>{{ v.created_at|date:"d/m/Y H:i" }}</td>
         <td>{{ v.client.nom|default:"Client comptoir" }}</td>
         <td>{{ v.vendeur.get_full_name|default:v.vendeur.username }}</td>
-        <td class="num">{{ v.montant_total|floatformat:0 }} FC</td>
-        <td>Validée</td>
+        <td class="num">{{ v.montant_total|floatformat:0 }} CDF</td>
+        <td class="num">{{ v.montant_usd|floatformat:2 }} $</td>
       </tr>
       {% empty %}
       <tr><td colspan="6" style="text-align:center;color:#6b7280;padding:12px;">Aucune vente enregistrée sur cette période.</td></tr>
