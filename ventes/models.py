@@ -86,6 +86,12 @@ class ClotureJournaliere(models.Model):
     solde_theorique = models.DecimalField(max_digits=14, decimal_places=2, default=0)
     montant_compte = models.DecimalField(max_digits=14, decimal_places=2, default=0)
     ecart = models.DecimalField(max_digits=14, decimal_places=2, default=0)
+    taux_change = models.DecimalField(
+        "Taux de change (1 USD en CDF)",
+        max_digits=12,
+        decimal_places=2,
+        default=2850,
+    )
     note = models.TextField(blank=True)
     cloturee_at = models.DateTimeField(auto_now_add=True)
     validee_par_admin = models.BooleanField(default=False)
@@ -106,3 +112,34 @@ class ClotureJournaliere(models.Model):
 
     def __str__(self):
         return f"Clôture {self.vendeur} — {self.date}"
+
+    def _to_usd(self, amount):
+        from decimal import Decimal, ROUND_HALF_UP
+        rate = Decimal(self.taux_change or 0)
+        if rate <= 0:
+            rate = Decimal("2850")
+        return (Decimal(amount or 0) / rate).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+    @property
+    def total_ventes_usd(self):
+        return self._to_usd(self.total_ventes)
+
+    @property
+    def total_entrees_usd(self):
+        return self._to_usd(self.total_entrees)
+
+    @property
+    def total_depenses_usd(self):
+        return self._to_usd(self.total_depenses)
+
+    @property
+    def solde_theorique_usd(self):
+        return self._to_usd(self.solde_theorique)
+
+    @property
+    def montant_compte_usd(self):
+        return self._to_usd(self.montant_compte)
+
+    @property
+    def ecart_usd(self):
+        return self._to_usd(self.ecart)

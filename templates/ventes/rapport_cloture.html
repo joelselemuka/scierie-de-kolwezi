@@ -1,0 +1,597 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rapport journalier de cl&ocirc;ture &mdash; {{ cloture.date|date:"d/m/Y" }}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Outfit:wght@700;800&display=swap" rel="stylesheet">
+<style>
+  @page {
+    size: A4 portrait;
+    margin: 12mm 14mm;
+  }
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+  body {
+    font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    color: #0f172a;
+    background: #475569;
+    font-size: 10.5pt;
+    line-height: 1.45;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .print-actions {
+    position: sticky;
+    top: 0;
+    background: #0f172a;
+    color: #ffffff;
+    padding: 12px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.25);
+    z-index: 1000;
+  }
+  .print-actions-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .print-actions-title {
+    font-family: 'Outfit', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .print-actions-sub {
+    font-size: 12px;
+    color: #94a3b8;
+  }
+  .print-actions-btns {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .btn-doc {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 9px 16px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    border: none;
+    text-decoration: none;
+    transition: background .15s ease;
+  }
+  .btn-doc--primary {
+    background: #1d4ed8;
+    color: #ffffff;
+  }
+  .btn-doc--primary:hover {
+    background: #2563eb;
+  }
+  .btn-doc--secondary {
+    background: rgba(255, 255, 255, 0.14);
+    color: #ffffff;
+  }
+  .btn-doc--secondary:hover {
+    background: rgba(255, 255, 255, 0.24);
+  }
+  .success-pill {
+    background: #1d4ed8;
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 99px;
+  }
+  .sheet {
+    background: #ffffff;
+    width: 210mm;
+    min-height: 297mm;
+    margin: 22px auto 40px;
+    padding: 15mm 16mm;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.22);
+    border-radius: 4px;
+  }
+  .doc-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding-bottom: 14px;
+    border-bottom: 2.5px solid #1d4ed8;
+    margin-bottom: 14px;
+    gap: 16px;
+  }
+  .doc-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .doc-brand-logo {
+    width: 46px;
+    height: 46px;
+    border-radius: 10px;
+    background: #1d4ed8;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #ffffff;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+  .doc-brand-logo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .doc-brand-name {
+    font-family: 'Outfit', sans-serif;
+    font-size: 15pt;
+    font-weight: 800;
+    color: #0f172a;
+    line-height: 1.1;
+  }
+  .doc-brand-meta {
+    font-size: 8.5pt;
+    color: #475569;
+    margin-top: 3px;
+  }
+  .doc-right {
+    text-align: right;
+  }
+  .doc-title {
+    font-family: 'Outfit', sans-serif;
+    font-size: 12.5pt;
+    font-weight: 800;
+    text-transform: uppercase;
+    color: #1d4ed8;
+    letter-spacing: 0.03em;
+  }
+  .doc-sub {
+    font-size: 8.5pt;
+    color: #475569;
+    margin-top: 3px;
+  }
+  .meta-banner {
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    border-left: 4px solid #1d4ed8;
+    border-radius: 6px;
+    padding: 9px 14px;
+    margin-bottom: 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    font-size: 9pt;
+  }
+  .meta-banner strong {
+    color: #1e3a8a;
+  }
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .kpi-box {
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 10px 12px;
+    background: #f8fafc;
+  }
+  .kpi-box--highlight {
+    background: #eff6ff;
+    border-color: #93c5fd;
+  }
+  .kpi-box-label {
+    font-size: 7.5pt;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: #64748b;
+    letter-spacing: 0.04em;
+    margin-bottom: 4px;
+  }
+  .kpi-box-val {
+    font-family: 'Outfit', sans-serif;
+    font-size: 13pt;
+    font-weight: 800;
+    color: #0f172a;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.15;
+  }
+  .kpi-box--highlight .kpi-box-val {
+    color: #1d4ed8;
+  }
+  .kpi-box-usd {
+    font-size: 9.5pt;
+    font-weight: 700;
+    color: #1e40af;
+    margin-top: 2px;
+    font-variant-numeric: tabular-nums;
+  }
+  .kpi-box-sub {
+    font-size: 7.5pt;
+    color: #64748b;
+    margin-top: 3px;
+  }
+  .sec-title {
+    font-family: 'Outfit', sans-serif;
+    font-size: 10pt;
+    font-weight: 800;
+    color: #0f172a;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding-bottom: 4px;
+    border-bottom: 1.5px solid #e2e8f0;
+    margin-top: 16px;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .sec-title span {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 8pt;
+    font-weight: 500;
+    text-transform: none;
+    color: #64748b;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 10px;
+    font-size: 8.8pt;
+  }
+  th {
+    background: #f1f5f9;
+    color: #475569;
+    font-weight: 700;
+    text-transform: uppercase;
+    font-size: 7.4pt;
+    letter-spacing: 0.04em;
+    padding: 7px 9px;
+    text-align: left;
+    border-bottom: 1px solid #cbd5e1;
+  }
+  td {
+    padding: 6.5px 9px;
+    border-bottom: 1px solid #e2e8f0;
+    vertical-align: middle;
+  }
+  .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .tfoot-row td {
+    background: #f8fafc;
+    font-weight: 800;
+    border-top: 1.5px solid #94a3b8;
+    border-bottom: 1.5px solid #94a3b8;
+  }
+  .note-box {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    padding: 8px 12px;
+    font-size: 8.8pt;
+    margin-top: 6px;
+    color: #334155;
+  }
+  .signatures {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 28px;
+    margin-top: 26px;
+    padding-top: 14px;
+    border-top: 1px dashed #cbd5e1;
+  }
+  .sig-box {
+    text-align: center;
+    font-size: 8.5pt;
+    color: #475569;
+  }
+  .sig-line {
+    margin-top: 38px;
+    border-top: 1px solid #94a3b8;
+    padding-top: 4px;
+    font-weight: 700;
+    color: #0f172a;
+  }
+  .empty-row {
+    text-align: center;
+    color: #64748b;
+    padding: 10px;
+    font-style: italic;
+  }
+  @media screen and (max-width: 820px) {
+    body { background: #f3f6fb; }
+    .sheet { width: 100%; margin: 12px 0; padding: 16px; min-height: auto; }
+    .kpi-row { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media print {
+    body { background: #ffffff; }
+    .print-actions { display: none !important; }
+    .sheet {
+      width: 100%;
+      margin: 0;
+      padding: 0;
+      box-shadow: none;
+      min-height: auto;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="print-actions">
+  <div class="print-actions-left">
+    <a href="{{ back_url }}" class="btn-doc btn-doc--secondary">&larr; Retour</a>
+    <div>
+      <div class="print-actions-title">
+        Rapport journalier &mdash; {{ cloture.date|date:"d/m/Y" }}
+        {% if nouveau %}<span class="success-pill">Cl&ocirc;ture enregistr&eacute;e</span>{% endif %}
+      </div>
+      <div class="print-actions-sub">
+        Vendeur : {{ cloture.vendeur.get_full_name|default:cloture.vendeur.username }} &middot; Taux : 1 $ USD = {{ taux|floatformat:0 }} CDF
+      </div>
+    </div>
+  </div>
+  <div class="print-actions-btns">
+    <button type="button" class="btn-doc btn-doc--primary" onclick="window.print()">
+      <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+      Imprimer / PDF
+    </button>
+  </div>
+</div>
+
+<div class="sheet">
+  <div class="doc-header">
+    <div class="doc-brand">
+      <div class="doc-brand-logo">
+        {% if config and config.logo %}
+          <img src="{{ config.logo.url }}" alt="Logo">
+        {% else %}
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <polygon points="12 2 19 12 14 12 18 19 6 19 10 12 5 12 12 2" />
+            <line x1="12" y1="19" x2="12" y2="22" />
+          </svg>
+        {% endif %}
+      </div>
+      <div>
+        <div class="doc-brand-name">{{ config.nom|default:"LA SCIERIE DE KOLWEZI" }}</div>
+        <div class="doc-brand-meta">
+          {% if config.adresse %}{{ config.adresse }}{% endif %}
+          {% if config.telephone %} &middot; T&eacute;l : {{ config.telephone }}{% endif %}
+          {% if config.rccm %}<br>RCCM : {{ config.rccm }}{% endif %}
+          {% if config.id_national %} &middot; ID Nat : {{ config.id_national }}{% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="doc-right">
+      <div class="doc-title">Rapport Journalier de Vente</div>
+      <div class="doc-sub">Journ&eacute;e du <strong>{{ cloture.date|date:"d F Y" }}</strong></div>
+      <div class="doc-sub">Cl&ocirc;tur&eacute;e le {{ cloture.cloturee_at|date:"d/m/Y à H:i" }}</div>
+    </div>
+  </div>
+
+  <div class="meta-banner">
+    <div>Vendeur : <strong>{{ cloture.vendeur.get_full_name|default:cloture.vendeur.username }}</strong></div>
+    <div>Taux appliqu&eacute; : <strong>1 $ USD = {{ taux|floatformat:0 }} CDF</strong></div>
+    <div>
+      Statut :
+      <strong>{% if cloture.validee_par_admin %}V&eacute;rifi&eacute;e{% else %}En attente de v&eacute;rification{% endif %}</strong>
+    </div>
+  </div>
+
+  <div class="kpi-row">
+    <div class="kpi-box">
+      <div class="kpi-box-label">Ventes du jour</div>
+      <div class="kpi-box-val">{{ cloture.total_ventes|floatformat:0 }} CDF</div>
+      <div class="kpi-box-usd">{{ cloture.total_ventes_usd|floatformat:2 }} $ USD</div>
+      <div class="kpi-box-sub">{{ cloture.nb_ventes }} vente{{ cloture.nb_ventes|pluralize }} valid&eacute;e{{ cloture.nb_ventes|pluralize }}</div>
+    </div>
+
+    <div class="kpi-box">
+      <div class="kpi-box-label">Entr&eacute;es caisse</div>
+      <div class="kpi-box-val">+ {{ cloture.total_entrees|floatformat:0 }} CDF</div>
+      <div class="kpi-box-usd">{{ cloture.total_entrees_usd|floatformat:2 }} $ USD</div>
+      <div class="kpi-box-sub">Sciage, charges, locations</div>
+    </div>
+
+    <div class="kpi-box">
+      <div class="kpi-box-label">D&eacute;penses</div>
+      <div class="kpi-box-val">&minus; {{ cloture.total_depenses|floatformat:0 }} CDF</div>
+      <div class="kpi-box-usd">{{ cloture.total_depenses_usd|floatformat:2 }} $ USD</div>
+      <div class="kpi-box-sub">D&eacute;penses approuv&eacute;es</div>
+    </div>
+
+    <div class="kpi-box kpi-box--highlight">
+      <div class="kpi-box-label">Solde net du jour</div>
+      <div class="kpi-box-val">{{ cloture.solde_theorique|floatformat:0 }} CDF</div>
+      <div class="kpi-box-usd">{{ cloture.solde_theorique_usd|floatformat:2 }} $ USD</div>
+      <div class="kpi-box-sub">Ventes + Entr&eacute;es &minus; D&eacute;penses</div>
+    </div>
+  </div>
+
+  <div class="sec-title">
+    Bilan de fermeture de caisse
+    <span>Comparaison entre calcul th&eacute;orique et argent compt&eacute;</span>
+  </div>
+  <table>
+    <thead>
+      <tr>
+        <th>Rubrique</th>
+        <th class="num">Montant en CDF</th>
+        <th class="num">&Eacute;quivalent en $ USD</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Total des ventes valid&eacute;es ({{ cloture.nb_ventes }})</td>
+        <td class="num">{{ cloture.total_ventes|floatformat:0 }} CDF</td>
+        <td class="num">{{ cloture.total_ventes_usd|floatformat:2 }} $ USD</td>
+      </tr>
+      <tr>
+        <td>(+) Autres entr&eacute;es de caisse</td>
+        <td class="num">{{ cloture.total_entrees|floatformat:0 }} CDF</td>
+        <td class="num">{{ cloture.total_entrees_usd|floatformat:2 }} $ USD</td>
+      </tr>
+      <tr>
+        <td>(&minus;) D&eacute;penses approuv&eacute;es</td>
+        <td class="num">{{ cloture.total_depenses|floatformat:0 }} CDF</td>
+        <td class="num">{{ cloture.total_depenses_usd|floatformat:2 }} $ USD</td>
+      </tr>
+      <tr class="tfoot-row">
+        <td>Solde th&eacute;orique attendu en caisse</td>
+        <td class="num">{{ cloture.solde_theorique|floatformat:0 }} CDF</td>
+        <td class="num">{{ cloture.solde_theorique_usd|floatformat:2 }} $ USD</td>
+      </tr>
+      <tr>
+        <td><strong>Argent r&eacute;ellement compt&eacute; par le vendeur</strong></td>
+        <td class="num"><strong>{{ cloture.montant_compte|floatformat:0 }} CDF</strong></td>
+        <td class="num"><strong>{{ cloture.montant_compte_usd|floatformat:2 }} $ USD</strong></td>
+      </tr>
+      <tr>
+        <td><strong>&Eacute;cart de caisse (Compt&eacute; &minus; Attendu)</strong></td>
+        <td class="num" style="color:{% if cloture.ecart < 0 %}#b91c1c{% elif cloture.ecart > 0 %}#1d4ed8{% else %}#0f172a{% endif %};font-weight:800;">
+          {% if cloture.ecart > 0 %}+{% endif %}{{ cloture.ecart|floatformat:0 }} CDF
+        </td>
+        <td class="num" style="color:{% if cloture.ecart < 0 %}#b91c1c{% elif cloture.ecart > 0 %}#1d4ed8{% else %}#0f172a{% endif %};font-weight:800;">
+          {% if cloture.ecart_usd > 0 %}+{% endif %}{{ cloture.ecart_usd|floatformat:2 }} $ USD
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  {% if cloture.note %}
+  <div class="note-box">
+    <strong>Remarque du vendeur :</strong> {{ cloture.note }}
+  </div>
+  {% endif %}
+
+  <div class="sec-title">
+    1. D&eacute;tail des ventes du jour
+    <span>{{ resume.nb_ventes }} vente{{ resume.nb_ventes|pluralize }}</span>
+  </div>
+  <table>
+    <thead>
+      <tr>
+        <th>Re&ccedil;u</th>
+        <th>Heure</th>
+        <th>Client</th>
+        <th class="num">Montant (CDF)</th>
+        <th class="num">Montant ($ USD)</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for v in resume.ventes_validees %}
+      <tr>
+        <td><strong>{{ v.reference }}</strong></td>
+        <td>{{ v.validee_at|date:"H:i" }}</td>
+        <td>{{ v.client.nom|default:"Client de passage" }}</td>
+        <td class="num">{{ v.montant_total|floatformat:0 }} CDF</td>
+        <td class="num">{{ v.montant_usd|floatformat:2 }} $ USD</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="5" class="empty-row">Aucune vente valid&eacute;e enregistr&eacute;e ce jour.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <div class="sec-title">
+    2. Autres entr&eacute;es de caisse
+    <span>{{ resume.entrees_validees|length }} entr&eacute;e{{ resume.entrees_validees|length|pluralize }}</span>
+  </div>
+  <table>
+    <thead>
+      <tr>
+        <th>Heure</th>
+        <th>Motif</th>
+        <th>Pr&eacute;cision</th>
+        <th class="num">Montant (CDF)</th>
+        <th class="num">Montant ($ USD)</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for e in resume.entrees_validees %}
+      <tr>
+        <td>{{ e.date|date:"H:i" }}</td>
+        <td>{{ e.get_motif_display }}</td>
+        <td>{{ e.motif_detail|default:"&mdash;" }}</td>
+        <td class="num">{{ e.montant|floatformat:0 }} CDF</td>
+        <td class="num">{{ e.montant_usd|floatformat:2 }} $ USD</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="5" class="empty-row">Aucune autre entr&eacute;e enregistr&eacute;e ce jour.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <div class="sec-title">
+    3. D&eacute;penses approuv&eacute;es du jour
+    <span>{{ resume.depenses_approuvees|length }} d&eacute;pense{{ resume.depenses_approuvees|length|pluralize }}</span>
+  </div>
+  <table>
+    <thead>
+      <tr>
+        <th>Heure</th>
+        <th>Motif de la d&eacute;pense</th>
+        <th class="num">Montant (CDF)</th>
+        <th class="num">Montant ($ USD)</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for d in resume.depenses_approuvees %}
+      <tr>
+        <td>{{ d.approuvee_at|date:"H:i" }}</td>
+        <td>{{ d.motif|default:"Dépense caisse" }}</td>
+        <td class="num">{{ d.montant_total|floatformat:0 }} CDF</td>
+        <td class="num">{{ d.montant_usd|floatformat:2 }} $ USD</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="4" class="empty-row">Aucune d&eacute;pense approuv&eacute;e ce jour.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  {% if resume.depenses_attente %}
+  <div class="note-box">
+    <strong>Note :</strong> {{ resume.depenses_attente|length }} d&eacute;pense{{ resume.depenses_attente|length|pluralize }} encore en attente de validation admin (non d&eacute;duite{{ resume.depenses_attente|length|pluralize }} du solde ci-dessus).
+  </div>
+  {% endif %}
+
+  <div class="signatures">
+    <div class="sig-box">
+      <div>Fait &agrave; {{ config.ville|default:"Kolwezi" }}, le {{ cloture.date|date:"d/m/Y" }}</div>
+      <div class="sig-line">Signature du Vendeur ({{ cloture.vendeur.get_full_name|default:cloture.vendeur.username }})</div>
+    </div>
+    <div class="sig-box">
+      <div>{% if cloture.validee_par_admin and cloture.validee_par %}Valid&eacute; par {{ cloture.validee_par.get_full_name|default:cloture.validee_par.username }}{% else %}Contr&ocirc;le &amp; Validation{% endif %}</div>
+      <div class="sig-line">Visa de l'Administrateur</div>
+    </div>
+  </div>
+</div>
+
+{% if auto_print %}
+<script>
+window.addEventListener('load', function() {
+  setTimeout(function() { window.print(); }, 350);
+});
+</script>
+{% endif %}
+</body>
+</html>

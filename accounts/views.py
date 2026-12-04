@@ -147,7 +147,7 @@ def dashboard_admin(request):
     # Données graphiques — donut catégories
     labels_cat_chart = [c["nom"] for c in stats_categories]
     data_cat_chart = [float(c["total"]) for c in stats_categories]
-    palette = ["#1d4ed8", "#3b82f6", "#059669", "#d97706", "#6366f1", "#f59e0b", "#0f172a"]
+    palette = ["#1d4ed8", "#3b82f6", "#0284c7", "#d97706", "#6366f1", "#f59e0b", "#0f172a"]
     colors_cat = palette[:len(stats_categories)]
 
     ctx = {
@@ -287,6 +287,7 @@ from .models import ConfigurationEntreprise
 
 @admin_required
 def configuration(request):
+    from decimal import Decimal, InvalidOperation
     config = ConfigurationEntreprise.get()
     if request.method == "POST":
         config.nom = request.POST.get("nom", config.nom)
@@ -301,6 +302,18 @@ def configuration(request):
         config.telephone2 = request.POST.get("telephone2", "")
         config.email = request.POST.get("email", "")
         config.site_web = request.POST.get("site_web", "")
+
+        raw_taux = (request.POST.get("taux_change") or "").replace(" ", "").replace(",", ".").strip()
+        if raw_taux:
+            try:
+                taux = Decimal(raw_taux)
+                if taux <= 0:
+                    raise InvalidOperation()
+                config.taux_change = taux
+            except (InvalidOperation, ValueError):
+                messages.error(request, "Veuillez saisir un taux de change valide supérieur à 0.")
+                return redirect("configuration")
+
         if request.POST.get("supprimer_logo") == "1":
             config.logo = None
         elif "logo" in request.FILES:
@@ -308,4 +321,7 @@ def configuration(request):
         config.save()
         messages.success(request, "Paramètres de la scierie enregistrés avec succès.")
         return redirect("configuration")
-    return render(request, "accounts/configuration.html", {"config": config})
+    return render(request, "accounts/configuration.html", {
+        "config": config,
+        "taux_change_input": f"{config.taux_change or Decimal('2850'):.2f}",
+    })

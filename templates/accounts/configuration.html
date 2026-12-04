@@ -109,6 +109,33 @@
 
       <!-- Right Column (5 cols) -->
       <div class="col-span-12 md:col-span-5 flex flex-col gap-6">
+        <!-- Taux de change -->
+        <div class="card p-5" x-data="{ taux: {{ taux_change_input|default:'2850' }} }">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="card-title text-base font-600">Taux de change ($ / CDF)</h2>
+            <span class="badge badge--green">Dollars &amp; CDF</span>
+          </div>
+          <p class="text-xs text-muted mb-3">Utilis&eacute; pour afficher automatiquement les montants en Dollars ($ USD) et en Francs Congolais (CDF) sur les cl&ocirc;tures et rapports.</p>
+
+          <div class="form-group mb-3">
+            <label for="id_taux_change" class="form-label form-label--required text-xs">1 Dollar ($ USD) vaut combien en CDF ?</label>
+            <div class="flex items-center gap-2">
+              <span class="badge badge--gray" style="padding:10px 12px !important;font-size:0.85rem !important;">1 $ USD =</span>
+              <input id="id_taux_change" name="taux_change" type="number" step="0.01" min="1"
+                     x-model.number="taux"
+                     value="{{ taux_change_input }}"
+                     class="form-control font-800 font-tabular flex-1"
+                     style="font-size:1.1rem !important;" required>
+              <span class="badge badge--gray" style="padding:10px 12px !important;font-size:0.85rem !important;">CDF</span>
+            </div>
+          </div>
+
+          <div class="card-subtle flex items-center justify-between text-xs">
+            <span class="text-muted">Exemple de conversion :</span>
+            <strong class="font-tabular" x-text="'100 $ USD = ' + ((Number(taux) || 0) * 100).toLocaleString('fr-FR') + ' CDF'"></strong>
+          </div>
+        </div>
+
         <!-- Préférences simples -->
         <div class="card p-5">
           <div class="flex items-center justify-between mb-4">

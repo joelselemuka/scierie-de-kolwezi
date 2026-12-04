@@ -590,43 +590,88 @@ def vente_supprimer(request, pk):
     return redirect("historique_ventes")
 
 
-def _resume_jour_vendeur(user, date_cible):
-    """Calcule le résumé de caisse d'un vendeur pour une date donnée."""
+def _get_taux_change():
+    from decimal import Decimal
+    from accounts.models import ConfigurationEntreprise
+    try:
+        cfg = ConfigurationEntreprise.get()
+        rate = Decimal(cfg.taux_change or 0)
+        return rate if rate > 0 else Decimal("2850")
+    except Exception:
+        return Decimal("2850")
+
+
+def _to_usd(amount, rate):
+    from decimal import Decimal, ROUND_HALF_UP
+    r = Decimal(rate or 0)
+    if r <= 0:
+        r = Decimal("2850")
+    return (Decimal(amount or 0) / r).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+
+def _resume_jour_vendeur(user, date_cible, taux=None):
+    """Calcule le résumé complet de caisse d'un vendeur pour une date donnée (CDF et USD)."""
     from finances.models import EntreeCaisse, Depense
     from decimal import Decimal
 
-    ventes_validees = Vente.objects.filter(
-        vendeur=user, statut="validee", validee_at__date=date_cible
-    ).select_related("client").order_by("-validee_at")
+    rate = Decimal(taux) if taux and Decimal(taux) > 0 else _get_taux_change()
 
-    total_ventes = ventes_validees.aggregate(t=Sum("montant_total"))["t"] or Decimal("0")
-    nb_ventes = ventes_validees.count()
+    ventes_validees = list(
+        Vente.objects.filter(vendeur=user, statut="validee", validee_at__date=date_cible)
+        .select_related("client")
+        .order_by("validee_at")
+    )
+    for v in ventes_validees:
+        v.montant_usd = _to_usd(v.montant_total, rate)
 
-    total_entrees = (
+    entrees_validees = list(
         EntreeCaisse.objects.filter(auteur=user, statut="validee", date__date=date_cible)
-        .aggregate(t=Sum("montant"))["t"] or Decimal("0")
+        .order_by("date")
     )
-    total_depenses = (
+    for e in entrees_validees:
+        e.montant_usd = _to_usd(e.montant, rate)
+
+    depenses_approuvees = list(
         Depense.objects.filter(auteur=user, statut="approuvee", approuvee_at__date=date_cible)
-        .aggregate(t=Sum("montant_total"))["t"] or Decimal("0")
+        .order_by("approuvee_at")
     )
-    nb_depenses_attente = Depense.objects.filter(
-        auteur=user, statut="en_attente", date__date=date_cible
-    ).count()
+    for d in depenses_approuvees:
+        d.montant_usd = _to_usd(d.montant_total, rate)
+
+    depenses_attente = list(
+        Depense.objects.filter(auteur=user, statut="en_attente", date__date=date_cible)
+        .order_by("date")
+    )
+    for d in depenses_attente:
+        d.montant_usd = _to_usd(d.montant_total, rate)
+
+    total_ventes = sum((Decimal(v.montant_total or 0) for v in ventes_validees), Decimal("0"))
+    nb_ventes = len(ventes_validees)
+    total_entrees = sum((Decimal(e.montant or 0) for e in entrees_validees), Decimal("0"))
+    total_depenses = sum((Decimal(d.montant_total or 0) for d in depenses_approuvees), Decimal("0"))
+    nb_depenses_attente = len(depenses_attente)
     nb_brouillons = Vente.objects.filter(
         vendeur=user, statut="brouillon", updated_at__date=date_cible
     ).count()
 
-    solde_theorique = Decimal(total_ventes) + Decimal(total_entrees) - Decimal(total_depenses)
+    solde_theorique = total_ventes + total_entrees - total_depenses
     return {
         "ventes_validees": ventes_validees,
+        "entrees_validees": entrees_validees,
+        "depenses_approuvees": depenses_approuvees,
+        "depenses_attente": depenses_attente,
         "nb_ventes": nb_ventes,
-        "total_ventes": Decimal(total_ventes),
-        "total_entrees": Decimal(total_entrees),
-        "total_depenses": Decimal(total_depenses),
+        "total_ventes": total_ventes,
+        "total_ventes_usd": _to_usd(total_ventes, rate),
+        "total_entrees": total_entrees,
+        "total_entrees_usd": _to_usd(total_entrees, rate),
+        "total_depenses": total_depenses,
+        "total_depenses_usd": _to_usd(total_depenses, rate),
         "nb_depenses_attente": nb_depenses_attente,
         "nb_brouillons": nb_brouillons,
         "solde_theorique": solde_theorique,
+        "solde_theorique_usd": _to_usd(solde_theorique, rate),
+        "taux_change": rate,
     }
 
 
@@ -635,13 +680,14 @@ def cloture_journaliere(request):
     from decimal import Decimal, InvalidOperation
     today = timezone.now().date()
     user = request.user
+    taux = _get_taux_change()
     cloture = ClotureJournaliere.objects.filter(vendeur=user, date=today).first()
-    resume = _resume_jour_vendeur(user, today)
+    resume = _resume_jour_vendeur(user, today, taux=(cloture.taux_change if cloture else taux))
 
     if request.method == "POST":
         if cloture:
             messages.info(request, "Votre journée est déjà clôturée.")
-            return redirect("cloture_journaliere")
+            return redirect("cloture_rapport", pk=cloture.pk)
 
         raw_montant = (request.POST.get("montant_compte") or "").replace(" ", "").replace(",", ".").strip()
         try:
@@ -655,7 +701,7 @@ def cloture_journaliere(request):
         note = (request.POST.get("note") or "").strip()
         ecart = montant_compte - resume["solde_theorique"]
 
-        ClotureJournaliere.objects.create(
+        new_cloture = ClotureJournaliere.objects.create(
             date=today,
             vendeur=user,
             nb_ventes=resume["nb_ventes"],
@@ -665,17 +711,47 @@ def cloture_journaliere(request):
             solde_theorique=resume["solde_theorique"],
             montant_compte=montant_compte,
             ecart=ecart,
+            taux_change=taux,
             note=note,
         )
-        messages.success(request, "Votre caisse du jour a bien été clôturée.")
-        return redirect("cloture_journaliere")
+        messages.success(request, "Votre caisse du jour a bien été clôturée. Voici votre rapport prêt à imprimer.")
+        return redirect(f"{reverse('cloture_rapport', kwargs={'pk': new_cloture.pk})}?nouveau=1")
 
     historique_clotures = ClotureJournaliere.objects.filter(vendeur=user).order_by("-date")[:10]
     return render(request, "ventes/cloture_journaliere.html", {
         "today": today,
         "cloture": cloture,
         "resume": resume,
+        "taux_change": cloture.taux_change if cloture else taux,
+        "taux_change_js": f"{(cloture.taux_change if cloture else taux):.2f}",
         "historique_clotures": historique_clotures,
+    })
+
+
+@login_required
+def cloture_rapport(request, pk):
+    from accounts.models import ConfigurationEntreprise
+    cloture = get_object_or_404(ClotureJournaliere.objects.select_related("vendeur", "validee_par"), pk=pk)
+    if not (request.user.est_admin or cloture.vendeur_id == request.user.pk):
+        messages.error(request, "Vous n'avez pas accès à ce rapport.")
+        return redirect("nouvelle_vente")
+
+    taux = cloture.taux_change if cloture.taux_change and cloture.taux_change > 0 else _get_taux_change()
+    resume = _resume_jour_vendeur(cloture.vendeur, cloture.date, taux=taux)
+    try:
+        config = ConfigurationEntreprise.get()
+    except Exception:
+        config = None
+
+    back_url = reverse("clotures_liste") if request.user.est_admin else reverse("cloture_journaliere")
+    return render(request, "ventes/rapport_cloture.html", {
+        "cloture": cloture,
+        "resume": resume,
+        "taux": taux,
+        "config": config,
+        "nouveau": request.GET.get("nouveau") == "1",
+        "auto_print": request.GET.get("auto_print") == "1",
+        "back_url": back_url,
     })
 
 
@@ -683,6 +759,7 @@ def cloture_journaliere(request):
 def clotures_liste(request):
     from accounts.models import User
     today = timezone.now().date()
+    taux = _get_taux_change()
     date_filtre = request.GET.get("date", "")
     vendeur_filtre = request.GET.get("vendeur", "")
 
@@ -705,9 +782,12 @@ def clotures_liste(request):
         "date_filtre": date_filtre,
         "vendeur_filtre": vendeur_filtre,
         "today": today,
+        "taux_change": taux,
         "nb_clotures_jour": nb_clotures_jour,
         "total_declare_jour": total_declare_jour,
+        "total_declare_jour_usd": _to_usd(total_declare_jour, taux),
         "ecart_total_jour": ecart_total_jour,
+        "ecart_total_jour_usd": _to_usd(ecart_total_jour, taux),
         "nb_a_verifier": nb_a_verifier,
     })
 

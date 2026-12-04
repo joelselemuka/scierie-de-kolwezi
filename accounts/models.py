@@ -59,6 +59,12 @@ class ConfigurationEntreprise(models.Model):
 
     # Preferences
     monnaie = models.CharField(max_length=10, default="FCFA")
+    taux_change = models.DecimalField(
+        "Taux de change (1 USD en CDF)",
+        max_digits=12,
+        decimal_places=2,
+        default=2850,
+    )
     exercice_debut = models.PositiveSmallIntegerField("Mois debut exercice", default=1)
 
     class Meta:

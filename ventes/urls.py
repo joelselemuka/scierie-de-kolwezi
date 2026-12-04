@@ -9,6 +9,7 @@ urlpatterns = [
     path("ventes/valider/", views.vente_valider, name="vente_valider"),
     path("ventes/cloture/", views.cloture_journaliere, name="cloture_journaliere"),
     path("ventes/clotures/", views.clotures_liste, name="clotures_liste"),
+    path("ventes/clotures/<int:pk>/rapport/", views.cloture_rapport, name="cloture_rapport"),
     path("ventes/clotures/<int:pk>/valider/", views.cloture_valider_admin, name="cloture_valider_admin"),
     path("ventes/clotures/<int:pk>/rouvrir/", views.cloture_rouvrir, name="cloture_rouvrir"),
     path("ventes/tableau-de-bord/", views.tableau_de_bord_ventes, name="ventes_tableau_de_bord"),

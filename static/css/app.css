@@ -4730,12 +4730,62 @@ h1, h2, h3, .page-title, .dashboard-title, .kpi-value, .cart-total-amount, .sc-s
 
 .text-green-900,
 .text-green {
-  color: #059669 !important;
+  color: #1d4ed8 !important;
 }
 
 [data-theme="dark"] .text-green-900,
 [data-theme="dark"] .text-green {
-  color: #34d399 !important;
+  color: #60a5fa !important;
+}
+
+.badge-green,
+.badge--green,
+.badge--validee,
+.badge--paye {
+  background: #eff6ff !important;
+  color: #1d4ed8 !important;
+  border: 1px solid #bfdbfe !important;
+}
+
+[data-theme="dark"] .badge-green,
+[data-theme="dark"] .badge--green,
+[data-theme="dark"] .badge--validee,
+[data-theme="dark"] .badge--paye {
+  background: #172554 !important;
+  color: #93c5fd !important;
+  border: 1px solid #1e40af !important;
+}
+
+.toast-success,
+.notice--success {
+  background: #eff6ff !important;
+  color: #1e40af !important;
+  border-color: #bfdbfe !important;
+  border-left: 4px solid #1d4ed8 !important;
+}
+
+[data-theme="dark"] .toast-success,
+[data-theme="dark"] .notice--success {
+  background: #172554 !important;
+  color: #93c5fd !important;
+  border-color: #1e40af !important;
+  border-left: 4px solid #60a5fa !important;
+}
+
+.status-dot {
+  background: #2563eb !important;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2) !important;
+}
+
+[data-theme="dark"] {
+  --sc-brand-900: #dbeafe;
+  --sc-brand-800: #93c5fd;
+  --sc-brand-700: #60a5fa;
+  --sc-brand-600: #3b82f6;
+  --sc-brand-500: #2563eb;
+  --sc-status-valid-bg: #172554;
+  --sc-status-valid-text: #93c5fd;
+  --sc-status-valid-border: #1e40af;
 }
 
 [data-theme="dark"] .table thead,
@@ -4998,8 +5048,8 @@ h1, h2, h3, .page-title, .dashboard-title, .kpi-value, .cart-total-amount, .sc-s
 }
 
 [data-theme="dark"] .pos-client-trigger--selected {
-  background: #112a23;
-  border-color: #34d399;
+  background: #172554;
+  border-color: #60a5fa;
 }
 
 .pos-client-avatar {
@@ -5017,8 +5067,8 @@ h1, h2, h3, .page-title, .dashboard-title, .kpi-value, .cart-total-amount, .sc-s
 }
 
 [data-theme="dark"] .pos-client-avatar {
-  background: #173c31;
-  color: #6ee7b7;
+  background: #1e3a8a;
+  color: #bfdbfe;
 }
 
 .pos-client-list {
@@ -5088,7 +5138,7 @@ h1, h2, h3, .page-title, .dashboard-title, .kpi-value, .cart-total-amount, .sc-s
 .pos-cat-tile:hover {
   border-color: var(--green-900);
   background: var(--green-50);
-  box-shadow: 0 6px 18px rgba(15, 61, 51, 0.08);
+  box-shadow: 0 6px 18px rgba(29, 78, 216, 0.08);
   transform: translateY(-2px);
 }
 
@@ -5097,8 +5147,8 @@ h1, h2, h3, .page-title, .dashboard-title, .kpi-value, .cart-total-amount, .sc-s
 }
 
 [data-theme="dark"] .pos-cat-tile:hover {
-  border-color: #34d399;
-  background: #132c25;
+  border-color: #60a5fa;
+  background: #172554;
 }
 
 .pos-cat-tile-top {
@@ -5151,8 +5201,8 @@ h1, h2, h3, .page-title, .dashboard-title, .kpi-value, .cart-total-amount, .sc-s
 }
 
 [data-theme="dark"] .sc-tab-pill.is-active {
-  background: #10b981;
-  color: #06211b;
+  background: #3b82f6;
+  color: #ffffff;
 }
 
 /* Barre flottante panier sur mobile */

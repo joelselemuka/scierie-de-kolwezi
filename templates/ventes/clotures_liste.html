@@ -32,8 +32,8 @@
           <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
         </span>
       </div>
-      <div class="kpi-value text-green">{{ total_declare_jour|floatformat:0 }} FC</div>
-      <div class="kpi-meta">Argent d&eacute;clar&eacute; en caisse</div>
+      <div class="kpi-value text-green">{{ total_declare_jour|floatformat:0 }} CDF</div>
+      <div class="kpi-meta">{{ total_declare_jour_usd|floatformat:2 }} $ USD (taux : {{ taux_change|floatformat:0 }})</div>
     </div>
 
     <div class="kpi-card">
@@ -43,8 +43,8 @@
           <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
         </span>
       </div>
-      <div class="kpi-value {% if ecart_total_jour < 0 %}text-red{% endif %}">{{ ecart_total_jour|floatformat:0 }} FC</div>
-      <div class="kpi-meta">Diff&eacute;rence entre compt&eacute; et attendu</div>
+      <div class="kpi-value {% if ecart_total_jour < 0 %}text-red{% endif %}">{{ ecart_total_jour|floatformat:0 }} CDF</div>
+      <div class="kpi-meta">{{ ecart_total_jour_usd|floatformat:2 }} $ USD</div>
     </div>
 
     <div class="kpi-card">
@@ -100,15 +100,21 @@
               {% if c.note %}<div class="text-xs text-muted">{{ c.note|truncatechars:60 }}</div>{% endif %}
             </td>
             <td class="td-right font-tabular">{{ c.nb_ventes }}</td>
-            <td class="td-right font-tabular">{{ c.solde_theorique|floatformat:0 }} FC</td>
-            <td class="td-right font-tabular font-700">{{ c.montant_compte|floatformat:0 }} FC</td>
+            <td class="td-right font-tabular">
+              <div>{{ c.solde_theorique|floatformat:0 }} CDF</div>
+              <div class="text-xs text-muted">{{ c.solde_theorique_usd|floatformat:2 }} $</div>
+            </td>
+            <td class="td-right font-tabular">
+              <div class="font-700">{{ c.montant_compte|floatformat:0 }} CDF</div>
+              <div class="text-xs text-green font-600">{{ c.montant_compte_usd|floatformat:2 }} $</div>
+            </td>
             <td class="td-right font-tabular font-700">
               {% if c.ecart == 0 %}
-              <span class="badge badge--green">0 FC</span>
+              <span class="badge badge--green">0 CDF</span>
               {% elif c.ecart < 0 %}
-              <span class="badge badge--red">{{ c.ecart|floatformat:0 }} FC</span>
+              <span class="badge badge--red">{{ c.ecart|floatformat:0 }} CDF</span>
               {% else %}
-              <span class="badge badge--yellow">+{{ c.ecart|floatformat:0 }} FC</span>
+              <span class="badge badge--yellow">+{{ c.ecart|floatformat:0 }} CDF</span>
               {% endif %}
             </td>
             <td>
@@ -120,6 +126,9 @@
             </td>
             <td class="td-right">
               <div class="flex items-center justify-end gap-2">
+                <a href="{% url 'cloture_rapport' c.pk %}" target="_blank" class="btn btn--secondary btn--sm">
+                  Rapport
+                </a>
                 {% if not c.validee_par_admin %}
                 <form method="post" action="{% url 'cloture_valider_admin' c.pk %}">
                   {% csrf_token %}

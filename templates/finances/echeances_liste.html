@@ -78,13 +78,13 @@
   {% endif %}
 
   {% if not echeances_en_retard and not echeances_urgentes %}
-  <div class="alert-strip mb-4" style="border-radius:var(--radius-lg, 12px);border-left:5px solid #16a34a;background:rgba(22,163,74,0.06);padding:12px 18px;border:1px solid rgba(22,163,74,0.2);">
+  <div class="alert-strip mb-4" style="border-radius:var(--radius-lg, 12px);border-left:5px solid #1d4ed8;background:rgba(29,78,216,0.06);padding:12px 18px;border:1px solid rgba(29,78,216,0.2);">
     <div class="flex items-center gap-3">
-      <span style="color:#16a34a;">
+      <span style="color:#1d4ed8;">
         <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
       </span>
       <div class="text-xs text-muted">
-        <strong class="font-600" style="color:#15803d;">Vos &eacute;ch&eacute;ances sont &agrave; jour.</strong> Aucun paiement en retard d&eacute;tect&eacute;.
+        <strong class="font-600" style="color:#1e40af;">Vos &eacute;ch&eacute;ances sont &agrave; jour.</strong> Aucun paiement en retard d&eacute;tect&eacute;.
         {% if echeances_a_venir %}
         Prochaine obligation &agrave; surveiller : <strong>{{ echeances_a_venir.0.libelle }}</strong> le {{ echeances_a_venir.0.prochaine_echeance|date:"d F Y" }} (dans {{ echeances_a_venir.0.jours_restants }} jours).
         {% endif %}
