@@ -5,13 +5,13 @@
  * Queue POST hors ligne + Background Sync
  */
 
-const APP_VERSION  = 'sciellerie-v12';
+const APP_VERSION  = 'sciellerie-v13';
 const STATIC_CACHE = `${APP_VERSION}-static`;
 const PAGES_CACHE  = `${APP_VERSION}-pages`;
 const SYNC_TAG     = 'bg-sync-queue';
 
 const STATIC_ASSETS = [
-  '/static/css/app.css?v=20261204h',
+  '/static/css/app.css?v=20261204i',
   '/static/js/app.js',
   '/static/js/htmx.min.js',
   '/static/js/alpine.min.js',
