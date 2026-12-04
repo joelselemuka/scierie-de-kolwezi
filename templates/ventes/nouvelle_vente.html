@@ -162,52 +162,54 @@
               <span class="pos-wood-cta" x-text="activeCat === cat.key ? 'Fermer ▲' : '+ Choisir'"></span>
             </button>
 
-            <!-- Panneau Accordéon Inline -->
+            <!-- Panneau Accordéon Inline (compact et structuré) -->
             <div class="pos-wood-acc-panel" x-show="activeCat === cat.key" x-cloak>
-              <div class="flex items-center justify-between gap-2 mb-3">
-                <span class="text-xs text-muted">Tarif client appliqu&eacute; :</span>
-                <span class="badge badge--green" x-text="getProfilLabel()"></span>
-              </div>
 
               <template x-if="cat.key === 'dimension_fixe'">
-                <div class="form-group mb-3">
-                  <label class="form-label font-700">1. Choisissez la dimension *</label>
-                  <div class="grid grid-2 gap-2">
-                    <button type="button" class="btn" :class="activeDim === '4×8' ? 'btn--primary' : 'btn--secondary'" @click="selectDimension('4×8')">4&times;8 &middot; Planche</button>
-                    <button type="button" class="btn" :class="activeDim === '5×5' ? 'btn--primary' : 'btn--secondary'" @click="selectDimension('5×5')">5&times;5 &middot; Chevron</button>
-                    <button type="button" class="btn" :class="activeDim === '2×20' ? 'btn--primary' : 'btn--secondary'" @click="selectDimension('2×20')">2&times;20 &middot; Volige</button>
-                    <button type="button" class="btn" :class="activeDim === '2×15' ? 'btn--primary' : 'btn--secondary'" @click="selectDimension('2×15')">2&times;15 &middot; Planchette</button>
+                <div>
+                  <div class="flex items-center justify-between gap-2 mb-2">
+                    <label class="form-label font-700 mb-0">Dimension *</label>
+                    <span class="badge badge--green" x-text="'Tarif ' + getProfilLabel()"></span>
+                  </div>
+                  <div class="pos-acc-dims">
+                    <button type="button" class="pos-dim-chip" :class="activeDim === '4×8' ? 'is-active' : ''" @click="selectDimension('4×8')">4&times;8 &middot; Planche</button>
+                    <button type="button" class="pos-dim-chip" :class="activeDim === '5×5' ? 'is-active' : ''" @click="selectDimension('5×5')">5&times;5 &middot; Chevron</button>
+                    <button type="button" class="pos-dim-chip" :class="activeDim === '2×20' ? 'is-active' : ''" @click="selectDimension('2×20')">2&times;20 &middot; Volige</button>
+                    <button type="button" class="pos-dim-chip" :class="activeDim === '2×15' ? 'is-active' : ''" @click="selectDimension('2×15')">2&times;15 &middot; Planchette</button>
                   </div>
                 </div>
               </template>
 
               <template x-if="cat.key === 'deuxieme'">
-                <div class="form-group mb-3">
-                  <label class="form-label font-700">Pr&eacute;cision qualit&eacute; (facultatif)</label>
-                  <input type="text" x-model="deuxiemeQualite" class="form-control" placeholder="Ex: Deuxième choix standard">
+                <div>
+                  <div class="flex items-center justify-between gap-2 mb-1.5">
+                    <label class="form-label font-700 mb-0">Qualit&eacute; (facultatif)</label>
+                    <span class="badge badge--green" x-text="'Tarif ' + getProfilLabel()"></span>
+                  </div>
+                  <input type="text" x-model="deuxiemeQualite" class="form-control pos-acc-input" style="font-weight:500 !important;" placeholder="Ex: Deuxième choix standard">
                 </div>
               </template>
 
               <template x-if="cat.key === 'special'">
-                <div class="grid grid-2 gap-3 mb-3">
+                <div class="pos-acc-fields">
                   <div class="form-group mb-0">
                     <label class="form-label font-700">Dimensions demand&eacute;es *</label>
-                    <input type="text" x-model="specialDimensions" class="form-control" placeholder="Ex: 3×12×240">
+                    <input type="text" x-model="specialDimensions" class="form-control pos-acc-input" style="font-weight:500 !important;" placeholder="Ex: 3×12×240">
                   </div>
                   <div class="form-group mb-0">
                     <label class="form-label font-700">Remarque</label>
-                    <input type="text" x-model="specialRepere" class="form-control" placeholder="Ex: Raboté">
+                    <input type="text" x-model="specialRepere" class="form-control pos-acc-input" style="font-weight:500 !important;" placeholder="Ex: Raboté">
                   </div>
                 </div>
               </template>
 
-              <div class="grid grid-2 gap-3">
+              <div class="pos-acc-fields">
                 <div class="form-group mb-0">
                   <label class="form-label font-700" x-text="getQuantiteLabel() + ' *'"></label>
-                  <div class="flex items-center gap-2">
-                    <button type="button" class="btn btn--secondary" style="width:46px;height:46px;font-size:1.3rem;font-weight:800;" @click="if (quantite > 1) quantite--">&minus;</button>
-                    <input type="number" min="1" step="1" x-model.number="quantite" class="form-control text-center font-800 font-tabular" style="height:46px !important;font-size:1.2rem !important;" required>
-                    <button type="button" class="btn btn--secondary" style="width:46px;height:46px;font-size:1.3rem;font-weight:800;" @click="quantite++">&#43;</button>
+                  <div class="pos-acc-stepper">
+                    <button type="button" class="pos-acc-step-btn" @click="if (quantite > 1) quantite--" aria-label="Diminuer">&minus;</button>
+                    <input type="number" min="1" step="1" x-model.number="quantite" class="form-control pos-acc-input text-center font-tabular" required>
+                    <button type="button" class="pos-acc-step-btn" @click="quantite++" aria-label="Augmenter">&#43;</button>
                   </div>
                   <div class="pos-qty-presets">
                     <template x-for="n in [1, 5, 10, 20, 50]" :key="n">
@@ -217,20 +219,25 @@
                 </div>
 
                 <div class="form-group mb-0">
-                  <label class="form-label font-700" x-text="getPrixLabel() + ' (CDF) *'"></label>
-                  <input type="number" step="any" min="0" x-model.number="prix" class="form-control font-800 font-tabular" style="height:46px !important;font-size:1.15rem !important;" required>
-                  <div class="text-xs text-muted mt-1" x-text="quantite + ' ' + getUniteName(quantite) + ' × ' + formatMoney(prix) + ' CDF'"></div>
+                  <div class="flex items-center justify-between gap-2">
+                    <label class="form-label font-700" x-text="getPrixLabel() + ' (CDF) *'"></label>
+                    <template x-if="cat.key !== 'dimension_fixe' && cat.key !== 'deuxieme'">
+                      <span class="text-xs font-700 text-green" x-text="getProfilLabel()"></span>
+                    </template>
+                  </div>
+                  <input type="number" step="any" min="0" x-model.number="prix" class="form-control pos-acc-input font-tabular" required>
+                  <div class="text-xs text-muted mt-1.5 font-tabular" x-text="quantite + ' ' + getUniteName(quantite) + ' × ' + formatMoney(prix) + ' CDF'"></div>
                 </div>
               </div>
 
               <div class="pos-acc-summary">
-                <div>
-                  <div class="text-xs text-muted">Sous-total ligne</div>
-                  <div class="font-800 text-lg text-green font-tabular" x-text="formatMoney(montantLigne()) + ' CDF'"></div>
+                <div class="flex items-baseline gap-2">
+                  <span class="text-xs text-muted">Sous-total :</span>
+                  <span class="font-800 text-base text-green font-tabular" x-text="formatMoney(montantLigne()) + ' CDF'"></span>
                 </div>
                 <div class="flex items-center gap-2">
-                  <button type="button" class="btn btn--secondary btn--sm" @click="activeCat = ''">Annuler</button>
-                  <button type="button" class="btn btn--primary" @click="validerAjoutItem()">&check; Ajouter au ticket</button>
+                  <button type="button" class="btn btn--secondary btn--sm" @click="activeCat = ''">Fermer</button>
+                  <button type="button" class="btn btn--primary btn--sm" @click="validerAjoutItem()">&check; Ajouter au ticket</button>
                 </div>
               </div>
             </div>
@@ -742,38 +749,38 @@ function posApp() {
       {
         key: 'dimension_fixe',
         title: 'Dimensions fixes',
-        sub: '4×8, 5×5, 2×20, 2×15 · vendu à la pièce',
-        svg: '<svg width="42" height="34" viewBox="0 0 128 108" fill="none"><path d="M12 70L52 35H112L72 70H12Z" fill="#eff6ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#1d4ed8"/><path d="M72 70L112 35V52L72 87V70Z" fill="#dbeafe" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#1d4ed8"/><path d="M12 70H72V87H12V70Z" fill="#dbeafe" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#1d4ed8"/><path d="M25 64L48 45M55 64L80 45" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke="#d97706"/></svg>'
+        sub: '4×8, 5×5, 2×20, 2×15 · à la pièce',
+        svg: '<svg width="34" height="28" viewBox="0 0 128 108" fill="none"><path d="M12 70L52 35H112L72 70H12Z" fill="#eff6ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#1d4ed8"/><path d="M72 70L112 35V52L72 87V70Z" fill="#dbeafe" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#1d4ed8"/><path d="M12 70H72V87H12V70Z" fill="#dbeafe" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#1d4ed8"/><path d="M25 64L48 45M55 64L80 45" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke="#d97706"/></svg>'
       },
       {
         key: 'voluges',
         title: 'Voluges',
-        sub: 'Vendu par charge',
-        svg: '<svg width="42" height="34" viewBox="0 0 128 108" fill="none"><path d="M18 66L61 29H76L33 66H18ZM33 66L76 29V39L33 76H18V66M48 81L91 44H108L65 81H48ZM65 81L108 44V54L65 91H48V81" fill="#dbeafe" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#1d4ed8"/><path d="M30 61L62 34M61 75L92 49" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke="#d97706"/></svg>'
+        sub: 'Par charge',
+        svg: '<svg width="34" height="28" viewBox="0 0 128 108" fill="none"><path d="M18 66L61 29H76L33 66H18ZM33 66L76 29V39L33 76H18V66M48 81L91 44H108L65 81H48ZM65 81L108 44V54L65 91H48V81" fill="#dbeafe" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#1d4ed8"/><path d="M30 61L62 34M61 75L92 49" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke="#d97706"/></svg>'
       },
       {
         key: 'dechets',
         title: 'Déchets',
-        sub: 'Vendu par charge',
-        svg: '<svg width="42" height="34" viewBox="0 0 128 108" fill="none"><path d="M18 66L39 50L53 59L46 78L28 81L18 66ZM65 36L78 23L99 38L85 51L65 36ZM67 70L86 59L109 76L91 91L71 85L67 70Z" fill="#dbeafe" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#1d4ed8"/><path d="M30 66L43 60M77 37L85 40M78 76L91 79" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" stroke="#d97706"/></svg>'
+        sub: 'Par charge',
+        svg: '<svg width="34" height="28" viewBox="0 0 128 108" fill="none"><path d="M18 66L39 50L53 59L46 78L28 81L18 66ZM65 36L78 23L99 38L85 51L65 36ZM67 70L86 59L109 76L91 91L71 85L67 70Z" fill="#dbeafe" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#1d4ed8"/><path d="M30 66L43 60M77 37L85 40M78 76L91 79" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" stroke="#d97706"/></svg>'
       },
       {
         key: 'deuxieme',
         title: 'Deuxième',
-        sub: 'Vendu à la pièce selon qualité',
-        svg: '<svg width="42" height="34" viewBox="0 0 128 108" fill="none"><path d="M16 62L54 38H108L70 62H16Z" fill="#eff6ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#1d4ed8"/><path d="M70 62L108 38V55L70 79V62Z" fill="#dbeafe" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#1d4ed8"/><path d="M16 62H70V79H16V62Z" fill="#dbeafe" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#1d4ed8"/></svg>'
+        sub: 'À la pièce selon qualité',
+        svg: '<svg width="34" height="28" viewBox="0 0 128 108" fill="none"><path d="M16 62L54 38H108L70 62H16Z" fill="#eff6ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#1d4ed8"/><path d="M70 62L108 38V55L70 79V62Z" fill="#dbeafe" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#1d4ed8"/><path d="M16 62H70V79H16V62Z" fill="#dbeafe" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#1d4ed8"/></svg>'
       },
       {
         key: 'relaves',
         title: 'Relaves',
-        sub: 'Vendu par charge',
-        svg: '<svg width="42" height="34" viewBox="0 0 128 108" fill="none"><path d="M18 67C21.3333 59.6667 27.6667 55.6667 37 55L67 30C73 30.6667 78.3333 29.3333 83 26C90.3333 29.3333 99 29.6667 109 27L106 47L68 83C62.6667 85 56.6667 84.3333 50 81C40 84.3333 29.3333 84 18 80V67Z" fill="#dbeafe" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#1d4ed8"/><path d="M41 60C51 56.6667 60.3333 51.3333 69 44" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke="#d97706"/></svg>'
+        sub: 'Par charge',
+        svg: '<svg width="34" height="28" viewBox="0 0 128 108" fill="none"><path d="M18 67C21.3333 59.6667 27.6667 55.6667 37 55L67 30C73 30.6667 78.3333 29.3333 83 26C90.3333 29.3333 99 29.6667 109 27L106 47L68 83C62.6667 85 56.6667 84.3333 50 81C40 84.3333 29.3333 84 18 80V67Z" fill="#dbeafe" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#1d4ed8"/><path d="M41 60C51 56.6667 60.3333 51.3333 69 44" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke="#d97706"/></svg>'
       },
       {
         key: 'special',
         title: 'Commande spéciale',
         sub: 'Dimensions sur mesure',
-        svg: '<svg width="42" height="34" viewBox="0 0 128 108" fill="none"><path d="M14 63L48 42H98L64 63H14Z" fill="#eff6ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#1d4ed8"/><path d="M64 63L98 42V58L64 79V63Z" fill="#dbeafe" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#1d4ed8"/><path d="M14 63H64V79H14V63Z" fill="#dbeafe" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#1d4ed8"/><circle cx="94" cy="76" r="15" fill="#1d4ed8"/><path d="M94 69V83M87 76H101" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#ffffff"/></svg>'
+        svg: '<svg width="34" height="28" viewBox="0 0 128 108" fill="none"><path d="M14 63L48 42H98L64 63H14Z" fill="#eff6ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#1d4ed8"/><path d="M64 63L98 42V58L64 79V63Z" fill="#dbeafe" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#1d4ed8"/><path d="M14 63H64V79H14V63Z" fill="#dbeafe" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#1d4ed8"/><circle cx="94" cy="76" r="15" fill="#1d4ed8"/><path d="M94 69V83M87 76H101" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#ffffff"/></svg>'
       }
     ],
     clientsList: CLIENTS_INIT,

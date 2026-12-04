@@ -5765,8 +5765,8 @@ h1, h2, h3, .page-title, .dashboard-title, .kpi-value, .cart-total-amount, .sc-s
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
-  padding: 14px 18px;
+  gap: 12px;
+  padding: 11px 16px;
   background: transparent;
   border: none;
   border-bottom: 1px solid var(--border);
@@ -5794,21 +5794,21 @@ h1, h2, h3, .page-title, .dashboard-title, .kpi-value, .cart-total-amount, .sc-s
 .pos-wood-info {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
   min-width: 0;
   flex: 1;
 }
 
 .pos-wood-name {
   font-family: var(--font-display);
-  font-size: 1rem;
-  font-weight: 800;
+  font-size: 0.92rem;
+  font-weight: 700;
   color: var(--txt);
   line-height: 1.2;
 }
 
 .pos-wood-sub {
-  font-size: 0.78rem;
+  font-size: 0.74rem;
   color: var(--txt-3);
   margin-top: 2px;
 }
@@ -5816,12 +5816,12 @@ h1, h2, h3, .page-title, .dashboard-title, .kpi-value, .cart-total-amount, .sc-s
 .pos-wood-cta {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 7px 14px;
-  border-radius: 8px;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 6px;
   background: var(--green-100);
   color: var(--green-900);
-  font-size: 0.8rem;
+  font-size: 0.74rem;
   font-weight: 700;
   flex-shrink: 0;
 }
@@ -5847,18 +5847,18 @@ h1, h2, h3, .page-title, .dashboard-title, .kpi-value, .cart-total-amount, .sc-s
 .pos-qty-presets {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 10px;
+  gap: 6px;
+  margin-top: 8px;
 }
 
 .pos-qty-preset-btn {
-  padding: 6px 14px;
-  border-radius: 8px;
+  padding: 3px 9px;
+  border-radius: 6px;
   border: 1px solid var(--border-2);
-  background: var(--surface-subtle);
-  color: var(--txt);
+  background: var(--surface);
+  color: var(--txt-2);
   font-weight: 700;
-  font-size: 0.84rem;
+  font-size: 0.74rem;
   cursor: pointer;
 }
 
@@ -5867,6 +5867,11 @@ h1, h2, h3, .page-title, .dashboard-title, .kpi-value, .cart-total-amount, .sc-s
   background: var(--green-100);
   border-color: var(--green-900);
   color: var(--green-900);
+}
+
+[data-theme="dark"] .pos-qty-preset-btn {
+  background: #111827;
+  color: #cbd5e1;
 }
 
 [data-theme="dark"] .pos-qty-preset-btn.is-active {
@@ -6002,13 +6007,114 @@ h1, h2, h3, .page-title, .dashboard-title, .kpi-value, .cart-total-amount, .sc-s
 }
 
 .pos-wood-acc-panel {
-  padding: 16px 18px 18px;
+  padding: 14px 18px 16px;
   background: var(--surface-subtle);
   border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
 }
 
 [data-theme="dark"] .pos-wood-acc-panel {
   background: #0f172a;
+}
+
+.pos-acc-dims {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pos-dim-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 7px;
+  border: 1px solid var(--border-2);
+  background: var(--surface);
+  color: var(--txt);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 120ms ease;
+}
+
+.pos-dim-chip:hover {
+  border-color: var(--green-900);
+}
+
+.pos-dim-chip.is-active {
+  background: #1d4ed8;
+  border-color: #1d4ed8;
+  color: #ffffff;
+}
+
+[data-theme="dark"] .pos-dim-chip {
+  background: #161f30;
+  border-color: #334155;
+  color: #e2e8f0;
+}
+
+[data-theme="dark"] .pos-dim-chip.is-active {
+  background: #3b82f6;
+  border-color: #3b82f6;
+  color: #ffffff;
+}
+
+.pos-acc-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  align-items: start;
+}
+
+@media (max-width: 560px) {
+  .pos-acc-fields {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+}
+
+.pos-acc-stepper {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pos-acc-step-btn {
+  width: 34px;
+  height: 36px;
+  border-radius: 7px;
+  border: 1px solid var(--border-2);
+  background: var(--surface);
+  color: var(--txt);
+  font-size: 1rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.pos-acc-step-btn:hover {
+  border-color: var(--green-900);
+  color: var(--green-900);
+}
+
+[data-theme="dark"] .pos-acc-step-btn {
+  background: #161f30;
+  border-color: #334155;
+  color: #f1f5f9;
+}
+
+.pos-acc-input {
+  height: 36px !important;
+  font-size: 0.92rem !important;
+  font-weight: 700 !important;
+  padding: 4px 10px !important;
 }
 
 .pos-acc-summary {
@@ -6019,7 +6125,6 @@ h1, h2, h3, .page-title, .dashboard-title, .kpi-value, .cart-total-amount, .sc-s
   gap: 12px;
   padding-top: 12px;
   border-top: 1px solid var(--border);
-  margin-top: 12px;
 }
 
 
