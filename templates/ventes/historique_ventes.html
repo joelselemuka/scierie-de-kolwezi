@@ -2,12 +2,7 @@
 {% load static %}
 {% block title %}Historique des ventes &amp; Factures{% endblock %}
 
-{% block subbar %}
-<div class="subbar">
-  <span class="subbar-left">Administration &rsaquo; Historique des ventes &amp; Factures</span>
-  <span class="subbar-right">{{ nb_total }} facture{{ nb_total|pluralize }} au total</span>
-</div>
-{% endblock %}
+{% block subbar %}{% endblock %}
 
 {% block content %}
 <div class="page-content">
@@ -42,63 +37,65 @@
     </a>
   </div>
 
-  <!-- Main Card -->
-  <div class="card p-5 mb-6">
-    <div class="flex items-center justify-between mb-4">
-      <h2 class="card-title text-base font-600">Journal des ventes</h2>
-      <span class="text-xs text-muted font-500">{% now "d F Y" %}</span>
+  <!-- Tableau principal plat (sans carte) -->
+  <div class="flat-panel mb-6">
+    <div class="flat-section-head">
+      <h2 class="flat-section-title">Liste des ventes</h2>
+      <span class="text-xs text-muted font-500">{{ nb_total }} vente{{ nb_total|pluralize }} au total</span>
     </div>
 
-    <!-- Filter Bar -->
-    <div class="table-filter-bar">
-      <div class="search-wrap">
-        <svg class="search-icon" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-        <input type="search" name="q" aria-label="Rechercher par référence ou client" class="form-control" placeholder="Rechercher par référence ou client..."
-               value="{{ q_filtre }}"
-               hx-get="{% url 'historique_ventes' %}"
-               hx-trigger="input changed delay:300ms"
-               hx-target="#historique-table-container"
-               hx-include="[name]">
+    <div class="flat-section-body">
+      <!-- Barre de recherche simple -->
+      <div class="table-filter-bar">
+        <div class="search-wrap">
+          <svg class="search-icon" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="search" name="q" aria-label="Rechercher par numéro ou client" class="form-control" placeholder="Chercher un client ou un numéro de reçu..."
+                 value="{{ q_filtre }}"
+                 hx-get="{% url 'historique_ventes' %}"
+                 hx-trigger="input changed delay:300ms"
+                 hx-target="#historique-table-container"
+                 hx-include="[name]">
+        </div>
+        <div class="filter-item">
+          <input type="date" name="date" aria-label="Filtrer par date" class="form-control" value="{{ date_filtre }}"
+                 hx-get="{% url 'historique_ventes' %}"
+                 hx-trigger="change"
+                 hx-target="#historique-table-container"
+                 hx-include="[name]">
+        </div>
+        <div class="filter-item filter-item--select">
+          <select name="statut" aria-label="Filtrer par état" class="form-control"
+                  hx-get="{% url 'historique_ventes' %}"
+                  hx-trigger="change"
+                  hx-target="#historique-table-container"
+                  hx-include="[name]">
+            <option value="">&Eacute;tat : tous</option>
+            <option value="validee" {% if statut_filtre == 'validee' %}selected{% endif %}>Valid&eacute;e</option>
+            <option value="brouillon" {% if statut_filtre == 'brouillon' %}selected{% endif %}>Mise de c&ocirc;t&eacute;</option>
+            <option value="annulee" {% if statut_filtre == 'annulee' %}selected{% endif %}>Annul&eacute;e</option>
+          </select>
+        </div>
+        <div class="filter-item filter-item--select">
+          <select name="categorie" aria-label="Filtrer par bois" class="form-control"
+                  hx-get="{% url 'historique_ventes' %}"
+                  hx-trigger="change"
+                  hx-target="#historique-table-container"
+                  hx-include="[name]">
+            <option value="">Bois : tous</option>
+            <option value="dimensions_fixes">Dimensions fixes</option>
+            <option value="voluges">Voluges</option>
+            <option value="dechets">D&eacute;chets</option>
+            <option value="deuxieme">Deuxi&egrave;me</option>
+            <option value="relaves">Relaves</option>
+            <option value="commandes_speciales">Commandes sp&eacute;ciales</option>
+          </select>
+        </div>
+        <a href="{% url 'historique_ventes' %}" class="btn btn--secondary btn--sm">Tout voir</a>
       </div>
-      <div class="filter-item">
-        <input type="date" name="date" aria-label="Filtrer par date" class="form-control" value="{{ date_filtre }}"
-               hx-get="{% url 'historique_ventes' %}"
-               hx-trigger="change"
-               hx-target="#historique-table-container"
-               hx-include="[name]">
-      </div>
-      <div class="filter-item filter-item--select">
-        <select name="statut" aria-label="Filtrer par statut" class="form-control"
-                hx-get="{% url 'historique_ventes' %}"
-                hx-trigger="change"
-                hx-target="#historique-table-container"
-                hx-include="[name]">
-          <option value="">Statut : tous</option>
-          <option value="validee" {% if statut_filtre == 'validee' %}selected{% endif %}>Valid&eacute;e</option>
-          <option value="brouillon" {% if statut_filtre == 'brouillon' %}selected{% endif %}>Brouillon</option>
-          <option value="annulee" {% if statut_filtre == 'annulee' %}selected{% endif %}>Annul&eacute;e</option>
-        </select>
-      </div>
-      <div class="filter-item filter-item--select">
-        <select name="categorie" aria-label="Filtrer par catégorie" class="form-control"
-                hx-get="{% url 'historique_ventes' %}"
-                hx-trigger="change"
-                hx-target="#historique-table-container"
-                hx-include="[name]">
-          <option value="">Cat&eacute;gorie : toutes</option>
-          <option value="dimensions_fixes">Dimensions fixes</option>
-          <option value="voluges">Voluges</option>
-          <option value="dechets">D&eacute;chets</option>
-          <option value="deuxieme">Deuxi&egrave;me</option>
-          <option value="relaves">Relaves</option>
-          <option value="commandes_speciales">Commandes sp&eacute;ciales</option>
-        </select>
-      </div>
-      <a href="{% url 'historique_ventes' %}" class="btn btn--secondary btn--sm">Tout afficher</a>
-    </div>
 
-    <div id="historique-table-container">
-      {% include 'ventes/partials/historique_table.html' %}
+      <div id="historique-table-container">
+        {% include 'ventes/partials/historique_table.html' %}
+      </div>
     </div>
   </div>
 </div>

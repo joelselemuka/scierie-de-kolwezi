@@ -2,18 +2,7 @@
 {% load static %}
 {% block title %}Entrées complémentaires — La Scierie{% endblock %}
 
-{% block subbar %}
-<div class="topbar-sub">
-  <div class="topbar-sub-inner">
-    <div class="topbar-sub-left">
-      <span class="badge badge-gray" style="font-size:11px;font-weight:600;background:#f2efe9;color:#575248;">Encaissements directs en caisse</span>
-    </div>
-    <div class="topbar-sub-right">
-      <span class="text-xs text-muted">Validation automatique</span>
-    </div>
-  </div>
-</div>
-{% endblock %}
+{% block subbar %}{% endblock %}
 
 {% block content %}
 <div class="page-content">
@@ -25,6 +14,11 @@
       </div>
       <p class="page-subtitle">Argent re&ccedil;u hors vente de bois (sciage, vente de charges, locations).</p>
     </div>
+    {% if not request.user.est_admin %}
+    <div class="page-header-actions">
+      <a href="{% url 'nouvelle_vente' %}" class="btn btn--secondary">Retour &agrave; la caisse</a>
+    </div>
+    {% endif %}
   </div>
 
   <!-- Contenu dynamique (KPIs + Filtres + Table + Détail) -->

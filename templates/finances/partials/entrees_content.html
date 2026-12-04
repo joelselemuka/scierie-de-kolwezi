@@ -1,37 +1,34 @@
 {% load static %}
 <div id="entrees-content" class="w-full">
-  <!-- 4 KPIs Grid dynamiques -->
-  <div class="kpi-grid kpi-grid-4 mb-6">
-    <div class="kpi-card kpi-card--accent">
-      <div class="kpi-label">Total des entr&eacute;es</div>
-      <div class="kpi-value text-green">{{ kpi_total_entrees|floatformat:0 }} FC</div>
-      <div class="kpi-sub">{{ entrees|length }} entr&eacute;e{{ entrees|length|pluralize }} &middot; selon filtre</div>
+  <!-- Bandeau résumé 1 ligne (sans cartes KPI) -->
+  <div class="summary-strip">
+    <div class="summary-strip-item">
+      <span class="summary-strip-label">Total des rentr&eacute;es</span>
+      <span class="summary-strip-value text-green">{{ kpi_total_entrees|floatformat:0 }} CDF</span>
+      <span class="summary-strip-sub">{{ entrees|length }} entr&eacute;e{{ entrees|length|pluralize }}</span>
     </div>
-    <div class="kpi-card">
-      <div class="kpi-label">Sciage</div>
-      <div class="kpi-value">{{ kpis_motifs.sciage|floatformat:0 }} FC</div>
-      <div class="kpi-sub">Prestations de sciage</div>
+    <div class="summary-strip-item">
+      <span class="summary-strip-label">Sciage</span>
+      <span class="summary-strip-value">{{ kpis_motifs.sciage|floatformat:0 }} CDF</span>
     </div>
-    <div class="kpi-card">
-      <div class="kpi-label">Charges &amp; Locations</div>
-      <div class="kpi-value">{{ kpis_motifs.vente_charges|add:kpis_motifs.locations|floatformat:0 }} FC</div>
-      <div class="kpi-sub">Charges ({{ kpis_motifs.vente_charges|floatformat:0 }}) + Loc ({{ kpis_motifs.locations|floatformat:0 }})</div>
+    <div class="summary-strip-item">
+      <span class="summary-strip-label">Charges &amp; Locations</span>
+      <span class="summary-strip-value">{{ kpis_motifs.vente_charges|add:kpis_motifs.locations|floatformat:0 }} CDF</span>
     </div>
-    <div class="kpi-card">
-      <div class="kpi-label">Solde net caisse</div>
-      <div class="kpi-value font-700">{{ solde_comptabilise|floatformat:0 }} FC</div>
-      <div class="kpi-sub">Ventes + Entr&eacute;es &minus; D&eacute;penses</div>
+    <div class="summary-strip-item">
+      <span class="summary-strip-label">Solde net caisse</span>
+      <span class="summary-strip-value">{{ solde_comptabilise|floatformat:0 }} CDF</span>
     </div>
   </div>
 
-  <!-- Master-Detail Grid -->
+  <!-- Master-Detail Grid plat -->
   <div class="master-detail-grid">
     <!-- Left Column: Table of entries & Filters -->
     <div class="flex flex-col gap-6">
-      <div class="card p-5">
-        <div class="flex items-center justify-between mb-4">
-          <h2 class="card-title text-base">
-            Journal des entr&eacute;es
+      <div class="flat-panel">
+        <div class="flat-section-head">
+          <h2 class="flat-section-title">
+            Journal des rentr&eacute;es
             {% if filtre_date %}&middot; <span class="text-muted font-normal text-sm">{{ filtre_date }}</span>{% endif %}
           </h2>
           {% if filtre_date or filtre_auteur or filtre_motif %}
@@ -40,10 +37,12 @@
              hx-target="#entrees-content"
              hx-push-url="true"
              class="btn btn--ghost btn--sm text-xs">
-            R&eacute;initialiser les filtres
+            Tout voir
           </a>
           {% endif %}
         </div>
+
+        <div class="flat-section-body">
         
         <!-- Filter bar : Date, Auteur, Motif -->
         <form id="entrees-filter-form"
@@ -87,6 +86,7 @@
 
         <div id="entrees-table-container">
           {% include 'finances/partials/entrees_table.html' %}
+        </div>
         </div>
       </div>
     </div>

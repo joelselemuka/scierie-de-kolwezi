@@ -107,184 +107,190 @@
     </div>
   </div>
 
-  <!-- ═══ GRILLE PRINCIPALE ÉPURÉE ═══ -->
-  <div class="pos-grid">
+  <!-- ═══ CAISSE PLATE SANS CARTES (1. Client -> 2. Bois -> 3. Ticket) ═══ -->
+  <div class="pos-register">
 
-    <!-- COLONNE GAUCHE : 1. Client + 2. Bois -->
-    <div class="pos-left-col">
+    <!-- COLONNE GAUCHE : 1. Client + 2. Liste des bois -->
+    <div class="pos-register-left">
 
-      <!-- Étape 1 : Bouton Client ouvrant le Client Sheet -->
+      <!-- Étape 1 : Qui achète ? -->
+      <div class="pos-step-bar">
+        <div class="pos-step-title">
+          <span class="step-number step-number--active">1</span>
+          Qui ach&egrave;te ?
+        </div>
+        <template x-if="client">
+          <span class="badge badge--green" x-text="'Tarif ' + getProfilLabel()"></span>
+        </template>
+      </div>
+
       <button type="button"
-              class="pos-client-trigger"
-              :class="client ? 'pos-client-trigger--selected' : ''"
+              class="pos-client-bar"
+              :class="client ? 'pos-client-bar--selected' : ''"
               @click="openSheet('client')">
         <div class="flex items-center gap-3" style="min-width:0;">
           <div class="pos-client-avatar" x-text="client ? getClientInitials() : '1'">1</div>
           <div style="min-width:0;">
-            <div class="text-xs text-muted font-600">
-              <span x-show="!client">&Eacute;tape 1 &middot; Client</span>
-              <span x-show="client" class="text-green">Client s&eacute;lectionn&eacute;</span>
-            </div>
             <div class="font-800 text-base" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"
                  x-text="client ? getClientName() : 'Toucher ici pour choisir le client'"></div>
+            <div class="text-xs text-muted" x-text="client ? 'Client prêt · touchez pour changer' : 'Obligatoire avant de valider le reçu'"></div>
           </div>
         </div>
-        <div class="flex items-center gap-2" style="flex-shrink:0;">
-          <template x-if="client">
-            <span class="badge badge--green" x-text="'Tarif ' + getProfilLabel()"></span>
-          </template>
-          <span class="btn btn--secondary btn--sm" x-text="client ? 'Changer' : 'Choisir'">Choisir</span>
-        </div>
+        <span class="btn btn--secondary btn--sm" x-text="client ? 'Changer' : 'Choisir'">Choisir</span>
       </button>
 
-      <!-- Étape 2 : Grille des 6 catégories de bois -->
-      <div class="card p-4">
-        <div class="flex items-center justify-between mb-3">
-          <div class="flex items-center gap-2">
-            <span class="step-number step-number--active">2</span>
-            <div>
-              <div class="font-800 text-base">Toucher un bois &agrave; vendre</div>
-              <div class="text-xs text-muted">Une fen&ecirc;tre s'ouvre pour indiquer la quantit&eacute;</div>
-            </div>
-          </div>
+      <!-- Étape 2 : Quel bois vendre ? -->
+      <div class="pos-step-bar">
+        <div class="pos-step-title">
+          <span class="step-number step-number--active">2</span>
+          Toucher le bois &agrave; ajouter
         </div>
-
-        <div class="pos-cat-grid">
-          <!-- 1. Dimensions fixes -->
-          <button type="button" class="pos-cat-tile" @click="selectCategory('dimension_fixe')">
-            <div class="pos-cat-tile-top">
-              <svg width="46" height="38" viewBox="0 0 128 108" fill="none">
-                <path d="M12 70L52 35H112L72 70H12Z" fill="#eff6ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#1d4ed8"/>
-                <path d="M72 70L112 35V52L72 87V70Z" fill="#dbeafe" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#1d4ed8"/>
-                <path d="M12 70H72V87H12V70Z" fill="#dbeafe" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#1d4ed8"/>
-                <path d="M25 64L48 45M55 64L80 45" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke="#d97706"/>
-                <path d="M22 79H62" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" stroke="#d97706"/>
-              </svg>
-              <span class="badge badge--gray">Pi&egrave;ce</span>
-            </div>
-            <div class="pos-cat-tile-title">Dimensions fixes</div>
-            <div class="pos-cat-tile-sub">4&times;8, 5&times;5, 2&times;20, 2&times;15</div>
-          </button>
-
-          <!-- 2. Voluges -->
-          <button type="button" class="pos-cat-tile" @click="selectCategory('voluges')">
-            <div class="pos-cat-tile-top">
-              <svg width="46" height="38" viewBox="0 0 128 108" fill="none">
-                <path d="M18 66L61 29H76L33 66H18ZM33 66L76 29V39L33 76H18V66M48 81L91 44H108L65 81H48ZM65 81L108 44V54L65 91H48V81" fill="#dbeafe" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#1d4ed8"/>
-                <path d="M30 61L62 34M61 75L92 49" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke="#d97706"/>
-              </svg>
-              <span class="badge badge--gray">Charge</span>
-            </div>
-            <div class="pos-cat-tile-title">Voluges</div>
-            <div class="pos-cat-tile-sub">Prix selon la charge</div>
-          </button>
-
-          <!-- 3. Déchets -->
-          <button type="button" class="pos-cat-tile" @click="selectCategory('dechets')">
-            <div class="pos-cat-tile-top">
-              <svg width="46" height="38" viewBox="0 0 128 108" fill="none">
-                <path d="M18 66L39 50L53 59L46 78L28 81L18 66ZM65 36L78 23L99 38L85 51L65 36ZM67 70L86 59L109 76L91 91L71 85L67 70Z" fill="#dbeafe" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#1d4ed8"/>
-                <path d="M30 66L43 60M77 37L85 40M78 76L91 79M30 34L37 27M53 91L57 86M106 56L111 50" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" stroke="#d97706"/>
-              </svg>
-              <span class="badge badge--gray">Charge</span>
-            </div>
-            <div class="pos-cat-tile-title">D&eacute;chets</div>
-            <div class="pos-cat-tile-sub">Prix selon la charge</div>
-          </button>
-
-          <!-- 4. Deuxième -->
-          <button type="button" class="pos-cat-tile" @click="selectCategory('deuxieme')">
-            <div class="pos-cat-tile-top">
-              <svg width="46" height="38" viewBox="0 0 128 108" fill="none">
-                <path d="M16 62L54 38H108L70 62H16Z" fill="#eff6ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#1d4ed8"/>
-                <path d="M70 62L108 38V55L70 79V62Z" fill="#dbeafe" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#1d4ed8"/>
-                <path d="M16 62H70V79H16V62Z" fill="#dbeafe" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#1d4ed8"/>
-                <path d="M28 57L49 43M57 56L79 42" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" stroke="#d97706"/>
-              </svg>
-              <span class="badge badge--gray">Pi&egrave;ce</span>
-            </div>
-            <div class="pos-cat-tile-title">Deuxi&egrave;me</div>
-            <div class="pos-cat-tile-sub">Selon qualit&eacute; et client</div>
-          </button>
-
-          <!-- 5. Relaves -->
-          <button type="button" class="pos-cat-tile" @click="selectCategory('relaves')">
-            <div class="pos-cat-tile-top">
-              <svg width="46" height="38" viewBox="0 0 128 108" fill="none">
-                <path d="M18 67C21.3333 59.6667 27.6667 55.6667 37 55L67 30C73 30.6667 78.3333 29.3333 83 26C90.3333 29.3333 99 29.6667 109 27L106 47L68 83C62.6667 85 56.6667 84.3333 50 81C40 84.3333 29.3333 84 18 80V67Z" fill="#dbeafe" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#1d4ed8"/>
-                <path d="M41 60C51 56.6667 60.3333 51.3333 69 44M64 56L88 35" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke="#d97706"/>
-              </svg>
-              <span class="badge badge--gray">Charge</span>
-            </div>
-            <div class="pos-cat-tile-title">Relaves</div>
-            <div class="pos-cat-tile-sub">Prix selon le client</div>
-          </button>
-
-          <!-- 6. Commandes spéciales -->
-          <button type="button" class="pos-cat-tile" @click="selectCategory('special')">
-            <div class="pos-cat-tile-top">
-              <svg width="46" height="38" viewBox="0 0 128 108" fill="none">
-                <path d="M14 63L48 42H98L64 63H14Z" fill="#eff6ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#1d4ed8"/>
-                <path d="M64 63L98 42V58L64 79V63Z" fill="#dbeafe" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#1d4ed8"/>
-                <path d="M14 63H64V79H14V63Z" fill="#dbeafe" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#1d4ed8"/>
-                <circle cx="94" cy="76" r="15" fill="#1d4ed8"/>
-                <path d="M94 69V83M87 76H101" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#ffffff"/>
-              </svg>
-              <span class="badge badge--gray">Sur mesure</span>
-            </div>
-            <div class="pos-cat-tile-title">Commande sp&eacute;ciale</div>
-            <div class="pos-cat-tile-sub">Dimensions sur demande</div>
-          </button>
-        </div>
+        <span class="text-xs text-muted">6 cat&eacute;gories</span>
       </div>
 
+      <div class="pos-wood-list">
+        <!-- 1. Dimensions fixes -->
+        <button type="button" class="pos-wood-row" @click="selectCategory('dimension_fixe')">
+          <div class="pos-wood-info">
+            <svg width="42" height="34" viewBox="0 0 128 108" fill="none" style="flex-shrink:0;">
+              <path d="M12 70L52 35H112L72 70H12Z" fill="#eff6ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#1d4ed8"/>
+              <path d="M72 70L112 35V52L72 87V70Z" fill="#dbeafe" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#1d4ed8"/>
+              <path d="M12 70H72V87H12V70Z" fill="#dbeafe" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#1d4ed8"/>
+              <path d="M25 64L48 45M55 64L80 45" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke="#d97706"/>
+            </svg>
+            <div>
+              <div class="pos-wood-name">Dimensions fixes</div>
+              <div class="pos-wood-sub">4&times;8, 5&times;5, 2&times;20, 2&times;15 &middot; vendu &agrave; la pi&egrave;ce</div>
+            </div>
+          </div>
+          <span class="pos-wood-cta">+ Ajouter</span>
+        </button>
+
+        <!-- 2. Voluges -->
+        <button type="button" class="pos-wood-row" @click="selectCategory('voluges')">
+          <div class="pos-wood-info">
+            <svg width="42" height="34" viewBox="0 0 128 108" fill="none" style="flex-shrink:0;">
+              <path d="M18 66L61 29H76L33 66H18ZM33 66L76 29V39L33 76H18V66M48 81L91 44H108L65 81H48ZM65 81L108 44V54L65 91H48V81" fill="#dbeafe" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#1d4ed8"/>
+              <path d="M30 61L62 34M61 75L92 49" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke="#d97706"/>
+            </svg>
+            <div>
+              <div class="pos-wood-name">Voluges</div>
+              <div class="pos-wood-sub">Vendu par charge</div>
+            </div>
+          </div>
+          <span class="pos-wood-cta">+ Ajouter</span>
+        </button>
+
+        <!-- 3. Déchets -->
+        <button type="button" class="pos-wood-row" @click="selectCategory('dechets')">
+          <div class="pos-wood-info">
+            <svg width="42" height="34" viewBox="0 0 128 108" fill="none" style="flex-shrink:0;">
+              <path d="M18 66L39 50L53 59L46 78L28 81L18 66ZM65 36L78 23L99 38L85 51L65 36ZM67 70L86 59L109 76L91 91L71 85L67 70Z" fill="#dbeafe" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#1d4ed8"/>
+              <path d="M30 66L43 60M77 37L85 40M78 76L91 79" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" stroke="#d97706"/>
+            </svg>
+            <div>
+              <div class="pos-wood-name">D&eacute;chets</div>
+              <div class="pos-wood-sub">Vendu par charge</div>
+            </div>
+          </div>
+          <span class="pos-wood-cta">+ Ajouter</span>
+        </button>
+
+        <!-- 4. Deuxième -->
+        <button type="button" class="pos-wood-row" @click="selectCategory('deuxieme')">
+          <div class="pos-wood-info">
+            <svg width="42" height="34" viewBox="0 0 128 108" fill="none" style="flex-shrink:0;">
+              <path d="M16 62L54 38H108L70 62H16Z" fill="#eff6ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#1d4ed8"/>
+              <path d="M70 62L108 38V55L70 79V62Z" fill="#dbeafe" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#1d4ed8"/>
+              <path d="M16 62H70V79H16V62Z" fill="#dbeafe" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#1d4ed8"/>
+            </svg>
+            <div>
+              <div class="pos-wood-name">Deuxi&egrave;me</div>
+              <div class="pos-wood-sub">Vendu &agrave; la pi&egrave;ce selon qualit&eacute;</div>
+            </div>
+          </div>
+          <span class="pos-wood-cta">+ Ajouter</span>
+        </button>
+
+        <!-- 5. Relaves -->
+        <button type="button" class="pos-wood-row" @click="selectCategory('relaves')">
+          <div class="pos-wood-info">
+            <svg width="42" height="34" viewBox="0 0 128 108" fill="none" style="flex-shrink:0;">
+              <path d="M18 67C21.3333 59.6667 27.6667 55.6667 37 55L67 30C73 30.6667 78.3333 29.3333 83 26C90.3333 29.3333 99 29.6667 109 27L106 47L68 83C62.6667 85 56.6667 84.3333 50 81C40 84.3333 29.3333 84 18 80V67Z" fill="#dbeafe" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#1d4ed8"/>
+              <path d="M41 60C51 56.6667 60.3333 51.3333 69 44" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke="#d97706"/>
+            </svg>
+            <div>
+              <div class="pos-wood-name">Relaves</div>
+              <div class="pos-wood-sub">Vendu par charge</div>
+            </div>
+          </div>
+          <span class="pos-wood-cta">+ Ajouter</span>
+        </button>
+
+        <!-- 6. Commandes spéciales -->
+        <button type="button" class="pos-wood-row" @click="selectCategory('special')">
+          <div class="pos-wood-info">
+            <svg width="42" height="34" viewBox="0 0 128 108" fill="none" style="flex-shrink:0;">
+              <path d="M14 63L48 42H98L64 63H14Z" fill="#eff6ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#1d4ed8"/>
+              <path d="M64 63L98 42V58L64 79V63Z" fill="#dbeafe" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#1d4ed8"/>
+              <path d="M14 63H64V79H14V63Z" fill="#dbeafe" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#1d4ed8"/>
+              <circle cx="94" cy="76" r="15" fill="#1d4ed8"/>
+              <path d="M94 69V83M87 76H101" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#ffffff"/>
+            </svg>
+            <div>
+              <div class="pos-wood-name">Commande sp&eacute;ciale</div>
+              <div class="pos-wood-sub">Dimensions sur mesure</div>
+            </div>
+          </div>
+          <span class="pos-wood-cta">+ Ajouter</span>
+        </button>
+      </div>
     </div>
 
-    <!-- COLONNE DROITE (DESKTOP) : 3. Ticket du client -->
-    <div class="pos-right-col pos-right-col--desktop">
-      <div class="cart-card">
-        <div class="cart-header">
-          <div class="cart-title">
-            <span class="step-number step-number--active">3</span>
-            Ticket du client
-          </div>
-          <span class="cart-badge" x-text="cart.length + ' article' + (cart.length > 1 ? 's' : '')">0 article</span>
+    <!-- COLONNE DROITE (DESKTOP) : 3. Ticket du client (tableau simple sans cartes) -->
+    <div class="pos-register-right pos-register-right--desktop">
+      <div class="pos-step-bar">
+        <div class="pos-step-title">
+          <span class="step-number step-number--active">3</span>
+          Ticket du client
+        </div>
+        <span class="cart-badge" x-text="cart.length + ' article' + (cart.length > 1 ? 's' : '')">0 article</span>
+      </div>
+
+      <div class="pos-ticket-body">
+        <div x-show="cart.length === 0" class="empty-state" style="padding:28px 12px;">
+          <div class="empty-state-title">Ticket vide</div>
+          <div class="empty-state-desc">Touchez un bois dans la liste &agrave; gauche pour l'ajouter ici.</div>
         </div>
 
-        <div x-show="cart.length === 0" class="empty-state" style="padding:26px 12px;">
-          <div class="empty-state-icon">
-            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-              <circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/>
-              <path d="M1 1h4l2.68 13.39a2 2 0 002 1.61h9.72a2 2 0 002-1.61L23 6H6"/>
-            </svg>
-          </div>
-          <div class="empty-state-title">Aucun bois ajout&eacute;</div>
-          <div class="empty-state-desc">Touchez un bois &agrave; gauche pour le mettre sur le ticket.</div>
-        </div>
-
-        <div class="cart-items-list" x-show="cart.length > 0" x-cloak>
-          <template x-for="(item, idx) in cart" :key="idx">
-            <div class="cart-item-card">
-              <div class="cart-item-main">
-                <div class="cart-item-name" x-text="item.nom"></div>
-                <div class="cart-item-cat" x-text="item.cat_label + (item.detail ? ' · ' + item.detail : '')"></div>
-                <div class="cart-item-meta">
-                  <span class="cart-qty-pill" x-text="item.qte + ' ' + item.unite"></span>
-                  <span class="text-xs text-muted font-tabular" x-text="'× ' + formatMoney(item.prix) + ' CDF'"></span>
-                </div>
-              </div>
-              <div class="cart-item-right">
-                <div class="cart-item-total" x-text="formatMoney(item.total) + ' CDF'"></div>
-                <div class="cart-item-actions">
-                  <span class="cart-item-edit" style="margin-top:0;" @click="editItem(idx)">Modifier</span>
+        <table class="cart-table" x-show="cart.length > 0" x-cloak>
+          <thead>
+            <tr>
+              <th>BOIS</th>
+              <th class="th-right">QT&Eacute;</th>
+              <th class="th-right">TOTAL</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <template x-for="(item, idx) in cart" :key="idx">
+              <tr>
+                <td>
+                  <div class="cart-item-name" x-text="item.nom"></div>
+                  <div class="cart-item-cat" x-text="formatMoney(item.prix) + ' CDF / ' + item.unite + (item.detail ? ' · ' + item.detail : '')"></div>
+                  <span class="cart-item-edit" @click="editItem(idx)">Modifier</span>
+                </td>
+                <td class="td-right font-700 font-tabular" x-text="item.qte + ' ' + item.unite"></td>
+                <td class="td-right font-800 font-tabular" x-text="formatMoney(item.total) + ' CDF'"></td>
+                <td class="td-right">
                   <button type="button" class="cart-item-remove" @click="removeItem(idx)" aria-label="Retirer">&times;</button>
-                </div>
-              </div>
-            </div>
-          </template>
-        </div>
+                </td>
+              </tr>
+            </template>
+          </tbody>
+        </table>
 
-        <!-- Note repliable (n'encombre pas la vue par défaut) -->
+        <!-- Remarque facultative -->
         <div class="mb-3" x-data="{ showNote: false }">
           <button type="button" class="btn btn--ghost btn--sm text-xs" @click="showNote = !showNote" style="padding-left:0;">
             <span x-text="showNote ? '− Masquer la remarque' : '+ Ajouter une remarque (facultatif)'"></span>
@@ -295,35 +301,35 @@
         </div>
 
         <!-- Encaissement & Calculateur de monnaie (CDF / $ USD) -->
-        <div class="cart-pay-card" x-show="cart.length > 0" x-cloak>
+        <div class="pos-pay-strip" x-show="cart.length > 0" x-cloak>
           <div class="cart-pay-head">
-            <span class="cart-pay-title">Encaissement &amp; Change</span>
+            <span class="cart-pay-title">Argent re&ccedil;u &amp; Monnaie</span>
             <span class="cart-rate-pill" x-text="'1 $ = ' + formatMoney(tauxChange) + ' CDF'"></span>
           </div>
 
           <div class="cart-pay-grid">
             <div class="cart-pay-field">
               <div class="cart-pay-labelrow">
-                <label for="pos-recu-cdf">Per&ccedil;u en CDF</label>
+                <label for="pos-recu-cdf">Re&ccedil;u en CDF</label>
                 <button type="button" class="cart-exact-btn" @click="setExactCdf()">Exact</button>
               </div>
               <input id="pos-recu-cdf" type="number" min="0" step="any" x-model="recuCdf" class="cart-pay-input" placeholder="0">
-              <div class="cart-pay-hint">Monnaie locale</div>
+              <div class="cart-pay-hint">Francs congolais</div>
             </div>
 
             <div class="cart-pay-field">
               <div class="cart-pay-labelrow">
-                <label for="pos-recu-usd">Per&ccedil;u en $ USD</label>
+                <label for="pos-recu-usd">Re&ccedil;u en $ USD</label>
                 <button type="button" class="cart-exact-btn" @click="setExactUsd()">Exact $</button>
               </div>
               <input id="pos-recu-usd" type="number" min="0" step="any" x-model="recuUsd" class="cart-pay-input" placeholder="0.00">
-              <div class="cart-pay-hint" x-text="Number(recuUsd) > 0 ? ('= ' + formatMoney((Number(recuUsd) || 0) * tauxChange) + ' CDF') : 'En dollars ($)'"></div>
+              <div class="cart-pay-hint" x-text="Number(recuUsd) > 0 ? ('= ' + formatMoney((Number(recuUsd) || 0) * tauxChange) + ' CDF') : 'Dollars ($)'"></div>
             </div>
           </div>
 
           <div x-show="hasPaymentInput()" x-cloak>
             <div class="flex items-center justify-between text-xs text-muted mt-2">
-              <span>Total per&ccedil;u : <strong class="font-tabular" x-text="formatMoney(totalRecuCdf()) + ' CDF (' + formatUsd(totalRecuUsd()) + ' $)'"></strong></span>
+              <span>Total re&ccedil;u : <strong class="font-tabular" x-text="formatMoney(totalRecuCdf()) + ' CDF (' + formatUsd(totalRecuUsd()) + ' $)'"></strong></span>
               <button type="button" class="cart-exact-btn" @click="clearPayment()">Effacer</button>
             </div>
 
@@ -339,7 +345,7 @@
           </div>
         </div>
 
-        <div class="cart-total-box">
+        <div class="cart-total-box" style="margin-top:auto;">
           <div class="cart-total-label">Total &agrave; payer</div>
           <div class="cart-total-amount" x-text="formatMoney(totalCart()) + ' CDF'">0 CDF</div>
           <div class="cart-total-usd" x-text="'&Eacute;quivalent : ' + formatUsd(totalCartUsd()) + ' $ USD'">0.00 $ USD</div>
@@ -360,8 +366,8 @@
             {% if cloture_aujourdhui %}
             Caisse ferm&eacute;e pour aujourd'hui.
             {% else %}
-            <span x-show="!client && cart.length === 0">Choisissez un client et touchez un bois pour commencer.</span>
-            <span x-show="!client && cart.length > 0">Il manque juste le client (&Eacute;tape 1).</span>
+            <span x-show="!client && cart.length === 0">1. Choisissez un client &middot; 2. Touchez un bois.</span>
+            <span x-show="!client && cart.length > 0">Il manque le client (&Eacute;tape 1).</span>
             <span x-show="client && cart.length === 0">Touchez un bois (&Eacute;tape 2) pour l'ajouter.</span>
             {% endif %}
           </div>
@@ -516,9 +522,14 @@
         <div class="form-group mb-4">
           <label class="form-label font-700" x-text="getQuantiteLabel() + ' *'"></label>
           <div class="flex items-center gap-2">
-            <button type="button" class="btn btn--secondary" style="width:52px;height:48px;font-size:1.3rem;font-weight:800;" @click="if (quantite > 1) quantite--">&minus;</button>
-            <input type="number" min="1" step="1" x-model.number="quantite" class="form-control text-center font-800 font-tabular" style="height:48px !important;font-size:1.3rem !important;" required>
-            <button type="button" class="btn btn--secondary" style="width:52px;height:48px;font-size:1.3rem;font-weight:800;" @click="quantite++">&#43;</button>
+            <button type="button" class="btn btn--secondary" style="width:56px;height:50px;font-size:1.4rem;font-weight:800;" @click="if (quantite > 1) quantite--">&minus;</button>
+            <input type="number" min="1" step="1" x-model.number="quantite" class="form-control text-center font-800 font-tabular" style="height:50px !important;font-size:1.35rem !important;" required>
+            <button type="button" class="btn btn--secondary" style="width:56px;height:50px;font-size:1.4rem;font-weight:800;" @click="quantite++">&#43;</button>
+          </div>
+          <div class="pos-qty-presets">
+            <template x-for="n in [1, 5, 10, 20, 50]" :key="n">
+              <button type="button" class="pos-qty-preset-btn" :class="Number(quantite) === n ? 'is-active' : ''" @click="quantite = n" x-text="n"></button>
+            </template>
           </div>
         </div>
 
@@ -556,29 +567,39 @@
         <button type="button" class="modal-close" onclick="closeModal('modal-journee')" aria-label="Fermer">&times;</button>
       </div>
 
-      <div class="modal-body">
-        <div class="grid grid-2 gap-3 mb-4">
-          <div class="card-subtle">
-            <div class="text-xs text-muted">Ventes du jour</div>
-            <div class="font-800 text-lg font-tabular mt-1" id="kpi-ventes-today">{{ ventes_today_amount|floatformat:0 }} FC</div>
-            <div class="text-xs text-muted">{{ ventes_today_count }} vente{{ ventes_today_count|pluralize }}</div>
-          </div>
-          <div class="card-subtle">
-            <div class="text-xs text-muted">Autres rentr&eacute;es</div>
-            <div class="font-800 text-lg font-tabular text-green mt-1" id="kpi-entrees-value" x-text="formatMoney(entreesTodayAmount) + ' FC'">{{ entrees_today_amount|floatformat:0 }} FC</div>
-            <div class="text-xs text-muted">Sciage, charges, loc.</div>
-          </div>
-          <div class="card-subtle">
-            <div class="text-xs text-muted">D&eacute;penses accept&eacute;es</div>
-            <div class="font-800 text-lg font-tabular mt-1" id="kpi-depenses-value">{{ depenses_today_amount|floatformat:0 }} FC</div>
-            <div class="text-xs text-muted">Valid&eacute;es par l'admin</div>
-          </div>
-          <div class="card-subtle" style="border-color:var(--green-600);background:var(--green-50);">
-            <div class="text-xs font-700 text-green">Solde en caisse</div>
-            <div class="font-800 text-lg font-tabular text-green mt-1" id="kpi-solde-value" x-text="formatMoney(soldeToday) + ' FC'">{{ solde_today|floatformat:0 }} FC</div>
-            <div class="text-xs text-muted">Argent attendu</div>
-          </div>
-        </div>
+      <div class="modal-body" style="padding:0;">
+        <table class="ledger-table">
+          <tbody>
+            <tr>
+              <td>
+                <div class="font-700">Ventes du jour</div>
+                <div class="text-xs text-muted">{{ ventes_today_count }} vente{{ ventes_today_count|pluralize }}</div>
+              </td>
+              <td class="td-right font-800 font-tabular" id="kpi-ventes-today">{{ ventes_today_amount|floatformat:0 }} CDF</td>
+            </tr>
+            <tr>
+              <td>
+                <div class="font-700">Autres rentr&eacute;es</div>
+                <div class="text-xs text-muted">Sciage, charges, locations</div>
+              </td>
+              <td class="td-right font-800 font-tabular text-green" id="kpi-entrees-value" x-text="'+ ' + formatMoney(entreesTodayAmount) + ' CDF'">{{ entrees_today_amount|floatformat:0 }} CDF</td>
+            </tr>
+            <tr>
+              <td>
+                <div class="font-700">D&eacute;penses accept&eacute;es</div>
+                <div class="text-xs text-muted">Valid&eacute;es par l'admin</div>
+              </td>
+              <td class="td-right font-800 font-tabular text-red" id="kpi-depenses-value">&minus; {{ depenses_today_amount|floatformat:0 }} CDF</td>
+            </tr>
+            <tr class="ledger-total">
+              <td>
+                <div class="font-800 text-green">Solde attendu en caisse</div>
+                <div class="text-xs text-muted">Argent &agrave; avoir en main</div>
+              </td>
+              <td class="td-right font-800 text-lg font-tabular text-green" id="kpi-solde-value" x-text="formatMoney(soldeToday) + ' CDF'">{{ solde_today|floatformat:0 }} CDF</td>
+            </tr>
+          </tbody>
+        </table>
       </div>
 
       <div class="modal-footer">
@@ -701,26 +722,25 @@
         <div class="empty-state-desc">Fermez ce ticket et touchez un bois pour l'ajouter.</div>
       </div>
 
-      <div class="cart-items-list" x-show="cart.length > 0">
-        <template x-for="(item, idx) in cart" :key="idx">
-          <div class="cart-item-card">
-            <div class="cart-item-main">
-              <div class="cart-item-name" x-text="item.nom"></div>
-              <div class="cart-item-meta">
-                <span class="cart-qty-pill" x-text="item.qte + ' ' + item.unite"></span>
-                <span class="text-xs text-muted font-tabular" x-text="'× ' + formatMoney(item.prix) + ' CDF'"></span>
-              </div>
-            </div>
-            <div class="cart-item-right">
-              <div class="cart-item-total" x-text="formatMoney(item.total) + ' CDF'"></div>
-              <div class="cart-item-actions">
-                <span class="cart-item-edit" style="margin-top:0;" @click="editItem(idx)">Modifier</span>
-                <button type="button" class="cart-item-remove" @click="removeItem(idx)" aria-label="Retirer">&times;</button>
-              </div>
-            </div>
-          </div>
-        </template>
-      </div>
+      <table class="cart-table" x-show="cart.length > 0">
+        <thead>
+          <tr><th>BOIS</th><th class="th-right">QT&Eacute;</th><th class="th-right">TOTAL</th><th></th></tr>
+        </thead>
+        <tbody>
+          <template x-for="(item, idx) in cart" :key="idx">
+            <tr>
+              <td>
+                <div class="cart-item-name" x-text="item.nom"></div>
+                <div class="cart-item-cat" x-text="formatMoney(item.prix) + ' CDF / ' + item.unite"></div>
+                <span class="cart-item-edit" @click="editItem(idx)">Modifier</span>
+              </td>
+              <td class="td-right font-700 font-tabular" x-text="item.qte + ' ' + item.unite"></td>
+              <td class="td-right font-800 font-tabular" x-text="formatMoney(item.total) + ' CDF'"></td>
+              <td class="td-right"><button type="button" class="cart-item-remove" @click="removeItem(idx)">&times;</button></td>
+            </tr>
+          </template>
+        </tbody>
+      </table>
 
       <!-- Encaissement & Calculateur de monnaie (Mobile) -->
       <div class="cart-pay-card mt-3" x-show="cart.length > 0">

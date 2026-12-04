@@ -1,9 +1,9 @@
 {% load static %}
 {% if selected_entree %}
-<div class="card">
-  <div class="card-header flex items-center justify-between">
+<div class="flat-panel">
+  <div class="flat-section-head">
     <div>
-      <div class="card-title font-700">Entr&eacute;e {{ selected_entree.reference }}</div>
+      <div class="flat-section-title">Entr&eacute;e {{ selected_entree.reference }}</div>
       <div class="text-xs text-muted">
         {{ selected_entree.auteur.get_full_name|default:selected_entree.auteur.username }} &middot; {{ selected_entree.date|date:"d F Y à H:i" }}
       </div>
@@ -13,7 +13,7 @@
     </div>
   </div>
 
-  <div class="card-body">
+  <div class="flat-section-body">
     <!-- Informations détaillées -->
     <div class="form-group mb-3">
       <label class="form-label text-xs text-muted">Motif de l'entr&eacute;e</label>
@@ -78,8 +78,8 @@
   </div>
 </div>
 {% else %}
-<div class="card p-6 text-center text-muted">
+<div class="flat-panel p-6 text-center text-muted">
   <svg width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" class="mx-auto mb-2 text-muted" style="opacity:0.5;"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
-  <p class="text-sm font-500">S&eacute;lectionnez une entr&eacute;e dans la liste pour afficher son d&eacute;tail.</p>
+  <p class="text-sm font-500">Touchez une entr&eacute;e dans la liste pour voir les d&eacute;tails.</p>
 </div>
 {% endif %}

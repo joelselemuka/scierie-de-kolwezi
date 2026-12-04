@@ -15,7 +15,7 @@
         <span class="badge badge--yellow">Journ&eacute;e ouverte</span>
         {% endif %}
       </div>
-      <p class="page-subtitle">Faites le point sur vos ventes du {{ today|date:"d F Y" }} et fermez votre caisse en fin de journ&eacute;e.</p>
+      <p class="page-subtitle">V&eacute;rifiez vos chiffres du {{ today|date:"d F Y" }}, comptez votre argent et fermez la caisse. Taux : 1 $ USD = {{ taux_change|floatformat:0 }} CDF.</p>
     </div>
     <div class="page-header-actions">
       <a href="{% url 'nouvelle_vente' %}" class="btn btn--secondary">
@@ -25,15 +25,10 @@
       {% if cloture %}
       <a href="{% url 'cloture_rapport' cloture.pk %}?auto_print=1" target="_blank" class="btn btn--primary">
         <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
-        Rapport imprimable du jour
+        Imprimer le rapport du jour
       </a>
       {% endif %}
     </div>
-  </div>
-
-  <div class="card-subtle mb-4 flex items-center justify-between flex-wrap gap-2">
-    <div class="text-xs text-muted">Taux de change appliqu&eacute; : <strong style="color:var(--txt);">1 $ USD = {{ taux_change|floatformat:0 }} CDF</strong></div>
-    <div class="text-xs text-muted">Les montants sont affich&eacute;s en Francs Congolais (CDF) et en Dollars ($ USD).</div>
   </div>
 
   <!-- Avertissements simples s'il reste des choses en attente -->
@@ -44,268 +39,235 @@
     </span>
     <div>
       <strong>Petit rappel avant de fermer :</strong>
-      {% if resume.nb_brouillons %}Vous avez {{ resume.nb_brouillons }} vente{{ resume.nb_brouillons|pluralize }} mise{{ resume.nb_brouillons|pluralize }} de c&ocirc;t&eacute; (non encaiss&eacute;e{{ resume.nb_brouillons|pluralize }}). {% endif %}
+      {% if resume.nb_brouillons %}Vous avez {{ resume.nb_brouillons }} vente{{ resume.nb_brouillons|pluralize }} mise{{ resume.nb_brouillons|pluralize }} de c&ocirc;t&eacute;. {% endif %}
       {% if resume.nb_depenses_attente %}{{ resume.nb_depenses_attente }} d&eacute;pense{{ resume.nb_depenses_attente|pluralize }} attend{{ resume.nb_depenses_attente|pluralize:"ent" }} encore l'accord de l'administrateur.{% endif %}
     </div>
   </div>
   {% endif %}
 
-  <!-- 1. Résumé en 4 grands chiffres faciles à lire -->
-  <div class="kpi-grid kpi-grid--4 mb-6">
-    <div class="kpi-card">
-      <div class="kpi-head">
-        <div class="kpi-label">1. Ventes du jour</div>
-        <span class="kpi-icon-badge" aria-hidden="true">
-          <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 002 1.61h9.72a2 2 0 002-1.61L23 6H6"/></svg>
-        </span>
-      </div>
-      <div class="kpi-value">{% if cloture %}{{ cloture.total_ventes|floatformat:0 }}{% else %}{{ resume.total_ventes|floatformat:0 }}{% endif %} CDF</div>
-      <div class="text-xs font-700 text-green mt-0.5 font-tabular">
-        {% if cloture %}{{ cloture.total_ventes_usd|floatformat:2 }}{% else %}{{ resume.total_ventes_usd|floatformat:2 }}{% endif %} $ USD
-      </div>
-      <div class="kpi-meta">{% if cloture %}{{ cloture.nb_ventes }}{% else %}{{ resume.nb_ventes }}{% endif %} vente{% if cloture %}{{ cloture.nb_ventes|pluralize }}{% else %}{{ resume.nb_ventes|pluralize }}{% endif %} termin&eacute;e{% if cloture %}{{ cloture.nb_ventes|pluralize }}{% else %}{{ resume.nb_ventes|pluralize }}{% endif %}</div>
+  <!-- FEUILLE UNIQUE DE CLÔTURE (SANS CARTES) -->
+  <div class="flat-panel mb-6">
+
+    <!-- 1. Tableau simple des comptes du jour -->
+    <div class="flat-section-head">
+      <span class="flat-section-title">1. R&eacute;sum&eacute; de votre journ&eacute;e</span>
+      <span class="text-xs text-muted">En Francs (CDF) et en Dollars ($ USD)</span>
+    </div>
+    <div class="table-wrap">
+      <table class="ledger-table">
+        <thead>
+          <tr>
+            <th>Op&eacute;ration</th>
+            <th>Explication simple</th>
+            <th class="th-right">Montant (CDF)</th>
+            <th class="th-right">$ USD</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="font-700">1. Ventes du jour</td>
+            <td class="text-xs text-muted">{% if cloture %}{{ cloture.nb_ventes }}{% else %}{{ resume.nb_ventes }}{% endif %} vente{% if cloture %}{{ cloture.nb_ventes|pluralize }}{% else %}{{ resume.nb_ventes|pluralize }}{% endif %} valid&eacute;e{% if cloture %}{{ cloture.nb_ventes|pluralize }}{% else %}{{ resume.nb_ventes|pluralize }}{% endif %}</td>
+            <td class="td-right font-800 font-tabular">{% if cloture %}{{ cloture.total_ventes|floatformat:0 }}{% else %}{{ resume.total_ventes|floatformat:0 }}{% endif %} CDF</td>
+            <td class="td-right font-700 font-tabular text-green">{% if cloture %}{{ cloture.total_ventes_usd|floatformat:2 }}{% else %}{{ resume.total_ventes_usd|floatformat:2 }}{% endif %} $</td>
+          </tr>
+          <tr>
+            <td class="font-700">2. Autres rentr&eacute;es</td>
+            <td class="text-xs text-muted">Sciage, charges ou locations</td>
+            <td class="td-right font-800 font-tabular text-green">+ {% if cloture %}{{ cloture.total_entrees|floatformat:0 }}{% else %}{{ resume.total_entrees|floatformat:0 }}{% endif %} CDF</td>
+            <td class="td-right font-700 font-tabular text-green">+ {% if cloture %}{{ cloture.total_entrees_usd|floatformat:2 }}{% else %}{{ resume.total_entrees_usd|floatformat:2 }}{% endif %} $</td>
+          </tr>
+          <tr>
+            <td class="font-700">3. D&eacute;penses accept&eacute;es</td>
+            <td class="text-xs text-muted">Argent sorti de la caisse</td>
+            <td class="td-right font-800 font-tabular text-red">&minus; {% if cloture %}{{ cloture.total_depenses|floatformat:0 }}{% else %}{{ resume.total_depenses|floatformat:0 }}{% endif %} CDF</td>
+            <td class="td-right font-700 font-tabular text-red">&minus; {% if cloture %}{{ cloture.total_depenses_usd|floatformat:2 }}{% else %}{{ resume.total_depenses_usd|floatformat:2 }}{% endif %} $</td>
+          </tr>
+          <tr class="ledger-total">
+            <td class="font-800 text-green">Total attendu dans la caisse</td>
+            <td class="text-xs text-muted">Ventes + Rentr&eacute;es &minus; D&eacute;penses</td>
+            <td class="td-right font-800 text-lg font-tabular text-green">{% if cloture %}{{ cloture.solde_theorique|floatformat:0 }}{% else %}{{ resume.solde_theorique|floatformat:0 }}{% endif %} CDF</td>
+            <td class="td-right font-800 font-tabular text-green">{% if cloture %}{{ cloture.solde_theorique_usd|floatformat:2 }}{% else %}{{ resume.solde_theorique_usd|floatformat:2 }}{% endif %} $</td>
+          </tr>
+        </tbody>
+      </table>
     </div>
 
-    <div class="kpi-card">
-      <div class="kpi-head">
-        <div class="kpi-label">2. Autres rentr&eacute;es</div>
-        <span class="kpi-icon-badge" aria-hidden="true">
-          <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
-        </span>
-      </div>
-      <div class="kpi-value text-green">+ {% if cloture %}{{ cloture.total_entrees|floatformat:0 }}{% else %}{{ resume.total_entrees|floatformat:0 }}{% endif %} CDF</div>
-      <div class="text-xs font-700 text-green mt-0.5 font-tabular">
-        {% if cloture %}{{ cloture.total_entrees_usd|floatformat:2 }}{% else %}{{ resume.total_entrees_usd|floatformat:2 }}{% endif %} $ USD
-      </div>
-      <div class="kpi-meta">Sciage, charges ou locations</div>
-    </div>
-
-    <div class="kpi-card">
-      <div class="kpi-head">
-        <div class="kpi-label">3. D&eacute;penses accept&eacute;es</div>
-        <span class="kpi-icon-badge" aria-hidden="true">
-          <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>
-        </span>
-      </div>
-      <div class="kpi-value">&minus; {% if cloture %}{{ cloture.total_depenses|floatformat:0 }}{% else %}{{ resume.total_depenses|floatformat:0 }}{% endif %} CDF</div>
-      <div class="text-xs font-700 text-muted mt-0.5 font-tabular">
-        {% if cloture %}{{ cloture.total_depenses_usd|floatformat:2 }}{% else %}{{ resume.total_depenses_usd|floatformat:2 }}{% endif %} $ USD
-      </div>
-      <div class="kpi-meta">Argent sorti de la caisse</div>
-    </div>
-
-    <div class="kpi-card kpi-card--primary">
-      <div class="kpi-head">
-        <div class="kpi-label">Total attendu en caisse</div>
-        <span class="kpi-icon-badge" aria-hidden="true">
-          <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
-        </span>
-      </div>
-      <div class="kpi-value">{% if cloture %}{{ cloture.solde_theorique|floatformat:0 }}{% else %}{{ resume.solde_theorique|floatformat:0 }}{% endif %} CDF</div>
-      <div class="text-xs font-700 mt-0.5 font-tabular" style="color:var(--green-800);">
-        {% if cloture %}{{ cloture.solde_theorique_usd|floatformat:2 }}{% else %}{{ resume.solde_theorique_usd|floatformat:2 }}{% endif %} $ USD
-      </div>
-      <div class="kpi-meta">Ce que vous devez avoir</div>
-    </div>
-  </div>
-
-  <!-- 2. Zone d'action principale : Formulaire OU Fiche de clôture effectuée -->
-  <div class="grid grid-cols-12 gap-6 mb-6">
-    <div class="col-span-12 md:col-span-7">
+    <!-- 2. Action : fermer la caisse OU fiche déjà fermée -->
+    <div class="flat-section-head" style="border-top:1px solid var(--border);">
+      <span class="flat-section-title">2. Compter l'argent et fermer la caisse</span>
       {% if cloture %}
-      <div class="card p-6">
-        <div class="flex items-center justify-between gap-3 mb-4 flex-wrap">
-          <div class="flex items-center gap-3">
-            <div class="kpi-icon-badge" style="width:42px;height:42px;background:var(--green-900);color:#fff;">
-              <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
-            </div>
-            <div>
-              <h2 class="card-title">Journ&eacute;e cl&ocirc;tur&eacute;e avec succ&egrave;s</h2>
-              <div class="text-xs text-muted">Enregistr&eacute;e le {{ cloture.cloturee_at|date:"d/m/Y à H:i" }}</div>
-            </div>
-          </div>
-          {% if cloture.validee_par_admin %}
-          <span class="badge badge--green">V&eacute;rifi&eacute;e par l'admin</span>
-          {% else %}
-          <span class="badge badge--yellow">En attente de v&eacute;rification</span>
-          {% endif %}
-        </div>
-
-        <div class="grid grid-cols-3 gap-4 mb-4">
-          <div class="card-subtle">
-            <div class="text-xs text-muted mb-1">Montant attendu</div>
-            <div class="font-700 text-lg font-tabular">{{ cloture.solde_theorique|floatformat:0 }} CDF</div>
-            <div class="text-xs text-muted font-tabular">{{ cloture.solde_theorique_usd|floatformat:2 }} $ USD</div>
-          </div>
-          <div class="card-subtle">
-            <div class="text-xs text-muted mb-1">Argent compt&eacute;</div>
-            <div class="font-700 text-lg font-tabular text-green">{{ cloture.montant_compte|floatformat:0 }} CDF</div>
-            <div class="text-xs font-600 text-green font-tabular">{{ cloture.montant_compte_usd|floatformat:2 }} $ USD</div>
-          </div>
-          <div class="card-subtle">
-            <div class="text-xs text-muted mb-1">Diff&eacute;rence</div>
-            <div class="font-700 text-lg font-tabular {% if cloture.ecart < 0 %}text-red{% elif cloture.ecart > 0 %}text-green{% endif %}">
-              {% if cloture.ecart == 0 %}0 CDF (Exact){% elif cloture.ecart > 0 %}+{{ cloture.ecart|floatformat:0 }} CDF{% else %}{{ cloture.ecart|floatformat:0 }} CDF{% endif %}
-            </div>
-            <div class="text-xs text-muted font-tabular">{{ cloture.ecart_usd|floatformat:2 }} $ USD</div>
-          </div>
-        </div>
-
-        {% if cloture.note %}
-        <div class="card-subtle mb-4">
-          <div class="text-xs font-600 text-muted mb-1">Votre remarque :</div>
-          <div class="text-sm">{{ cloture.note }}</div>
-        </div>
+        {% if cloture.validee_par_admin %}
+        <span class="badge badge--green">V&eacute;rifi&eacute;e par l'admin</span>
+        {% else %}
+        <span class="badge badge--yellow">En attente de v&eacute;rification</span>
         {% endif %}
-
-        <div class="flex items-center gap-3 mb-4 flex-wrap">
-          <a href="{% url 'cloture_rapport' cloture.pk %}" target="_blank" class="btn btn--primary">
-            <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-            Ouvrir le rapport journalier
-          </a>
-          <a href="{% url 'cloture_rapport' cloture.pk %}?auto_print=1" target="_blank" class="btn btn--secondary">
-            Imprimer directement
-          </a>
-        </div>
-
-        <div class="notice notice--success">
-          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
-          <span>Votre caisse est ferm&eacute;e pour aujourd'hui. Si vous devez refaire une vente, demandez &agrave; l'administrateur de rouvrir la journ&eacute;e.</span>
-        </div>
-      </div>
-      {% else %}
-      <div class="card p-6">
-        <h2 class="card-title mb-1">Compter l'argent et fermer la caisse</h2>
-        <p class="text-xs text-muted mb-5">Comptez votre caisse, inscrivez le total en CDF ci-dessous, puis cliquez pour fermer et obtenir votre rapport imprimable.</p>
-
-        <form method="post" id="form-cloture">
-          {% csrf_token %}
-
-          <div class="form-group mb-4">
-            <div class="flex items-center justify-between mb-1.5 gap-2 flex-wrap">
-              <label for="id_montant_compte" class="form-label form-label--required mb-0" style="font-size:0.86rem !important;font-weight:700 !important;">
-                Combien d'argent avez-vous compt&eacute; ? (CDF)
-              </label>
-              <button type="button" class="btn btn--secondary btn--sm" @click="montantCompte = soldeTheorique">
-                C'est exact ({{ resume.solde_theorique|floatformat:0 }} CDF)
-              </button>
-            </div>
-            <input id="id_montant_compte" name="montant_compte" type="number" step="1" min="0"
-                   x-model.number="montantCompte"
-                   class="form-control font-800 font-tabular"
-                   style="height:54px !important;font-size:1.4rem !important;"
-                   placeholder="Ex: {{ resume.solde_theorique|floatformat:0 }}" required>
-            <div class="text-xs font-700 text-green mt-1.5 font-tabular" x-text="'Équivalent en Dollars : ' + formatUsd(montantCompte) + ' $ USD (taux : 1 $ = ' + tauxChange + ' CDF)'"></div>
-          </div>
-
-          <!-- Aperçu instantané et rassurant de l'écart -->
-          <div class="p-4 rounded mb-4" style="border-radius:12px;border:1px solid var(--border);background:var(--surface-subtle);">
-            <div class="flex items-center justify-between gap-3 flex-wrap">
-              <div>
-                <div class="text-xs text-muted">V&eacute;rification automatique</div>
-                <div class="font-700 text-base mt-0.5" x-text="messageEcart()"></div>
-              </div>
-              <span class="badge"
-                    :class="ecart() === 0 ? 'badge--green' : (ecart() < 0 ? 'badge--red' : 'badge--yellow')"
-                    x-text="badgeEcart()"
-                    style="font-size:0.82rem !important;padding:6px 12px !important;">
-              </span>
-            </div>
-          </div>
-
-          <div class="form-group mb-5">
-            <label for="id_note_cloture" class="form-label">Remarque (facultatif)</label>
-            <textarea id="id_note_cloture" name="note" class="form-control form-control--textarea" rows="2"
-                      placeholder="Ex: Tout s'est bien pass&eacute;, ou expliquer s'il manque un peu de monnaie..."></textarea>
-          </div>
-
-          <button type="button" class="btn btn--primary btn--lg btn-block"
-                  style="height:52px;font-size:0.96rem;"
-                  onclick="scConfirm({title:'Fermer la caisse du jour ?', message:'Une fois ferm&eacute;e, vous ne pourrez plus ajouter de nouvelles ventes aujourd\'hui sans l\'accord de l\'administrateur.', confirmText:'Oui, fermer ma caisse', danger:false}, function(){ document.getElementById('form-cloture').submit(); })">
-            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
-            Cl&ocirc;turer ma journ&eacute;e maintenant
-          </button>
-        </form>
-      </div>
       {% endif %}
     </div>
 
-    <!-- Colonne droite : Mes ventes du jour + Mes dernières clôtures -->
-    <div class="col-span-12 md:col-span-5 flex flex-col gap-6">
-      <div class="card p-5">
-        <div class="flex items-center justify-between mb-3">
-          <h3 class="card-title text-base">Ventes d'aujourd'hui</h3>
-          <span class="badge badge--gray">{{ resume.nb_ventes }} vente{{ resume.nb_ventes|pluralize }}</span>
-        </div>
-        {% if resume.ventes_validees %}
-        <div class="table-wrap">
-          <table class="table">
-            <thead>
-              <tr>
-                <th>Re&ccedil;u</th>
-                <th>Client</th>
-                <th class="th-right">Montant</th>
-              </tr>
-            </thead>
-            <tbody>
-              {% for v in resume.ventes_validees|slice:":8" %}
-              <tr>
-                <td><a href="{% url 'detail_vente' v.pk %}" class="font-600 text-green">{{ v.reference }}</a></td>
-                <td>{{ v.client.nom|default:"Client de passage" }}</td>
-                <td class="td-right font-700 font-tabular">{{ v.montant_total|floatformat:0 }} FC</td>
-              </tr>
-              {% endfor %}
-            </tbody>
-          </table>
-        </div>
-        {% else %}
-        <div class="empty-state" style="padding:20px 10px;">
-          <div class="empty-state-title">Aucune vente aujourd'hui</div>
-          <div class="empty-state-desc">Vos ventes valid&eacute;es de la journ&eacute;e s'afficheront ici.</div>
-        </div>
-        {% endif %}
+    <div class="flat-section-body">
+      {% if cloture %}
+      <div class="table-wrap mb-4">
+        <table class="ledger-table">
+          <tbody>
+            <tr>
+              <td class="font-700">Argent attendu</td>
+              <td class="td-right font-800 font-tabular">{{ cloture.solde_theorique|floatformat:0 }} CDF ({{ cloture.solde_theorique_usd|floatformat:2 }} $)</td>
+            </tr>
+            <tr>
+              <td class="font-700">Argent compt&eacute; en main</td>
+              <td class="td-right font-800 font-tabular text-green">{{ cloture.montant_compte|floatformat:0 }} CDF ({{ cloture.montant_compte_usd|floatformat:2 }} $)</td>
+            </tr>
+            <tr>
+              <td class="font-700">Diff&eacute;rence (&Eacute;cart)</td>
+              <td class="td-right font-800 font-tabular {% if cloture.ecart < 0 %}text-red{% elif cloture.ecart > 0 %}text-green{% endif %}">
+                {% if cloture.ecart == 0 %}0 CDF (Compte exact){% elif cloture.ecart > 0 %}+{{ cloture.ecart|floatformat:0 }} CDF{% else %}{{ cloture.ecart|floatformat:0 }} CDF{% endif %}
+                ({{ cloture.ecart_usd|floatformat:2 }} $)
+              </td>
+            </tr>
+            {% if cloture.note %}
+            <tr>
+              <td class="font-700">Votre remarque</td>
+              <td class="td-right">{{ cloture.note }}</td>
+            </tr>
+            {% endif %}
+          </tbody>
+        </table>
       </div>
 
-      <div class="card p-5">
-        <h3 class="card-title text-base mb-3">Mes journ&eacute;es pr&eacute;c&eacute;dentes</h3>
-        {% if historique_clotures %}
-        <div class="table-wrap">
-          <table class="table">
-            <thead>
-              <tr>
-                <th>Date</th>
-                <th class="th-right">Compt&eacute;</th>
-                <th class="th-right">&Eacute;tat</th>
-              </tr>
-            </thead>
-            <tbody>
-              {% for c in historique_clotures %}
-              <tr>
-                <td class="font-600">{{ c.date|date:"d/m/Y" }}</td>
-                <td class="td-right font-tabular">
-                  <div class="font-700">{{ c.montant_compte|floatformat:0 }} CDF</div>
-                  <div class="text-xs text-muted">{{ c.montant_compte_usd|floatformat:2 }} $</div>
-                </td>
-                <td class="td-right">
-                  <div class="flex items-center justify-end gap-1.5">
-                    {% if c.validee_par_admin %}
-                    <span class="badge badge--green">V&eacute;rifi&eacute;e</span>
-                    {% else %}
-                    <span class="badge badge--yellow">&Agrave; v&eacute;rifier</span>
-                    {% endif %}
-                    <a href="{% url 'cloture_rapport' c.pk %}" target="_blank" class="btn btn--secondary btn--sm">Rapport</a>
-                  </div>
-                </td>
-              </tr>
-              {% endfor %}
-            </tbody>
-          </table>
-        </div>
-        {% else %}
-        <p class="text-xs text-muted">Aucune cl&ocirc;ture enregistr&eacute;e auparavant.</p>
-        {% endif %}
+      <div class="flex items-center gap-3 mb-4 flex-wrap">
+        <a href="{% url 'cloture_rapport' cloture.pk %}" target="_blank" class="btn btn--primary">
+          Ouvrir le rapport journalier
+        </a>
+        <a href="{% url 'cloture_rapport' cloture.pk %}?auto_print=1" target="_blank" class="btn btn--secondary">
+          Imprimer le rapport (A4)
+        </a>
       </div>
+
+      <div class="notice notice--success">
+        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+        <span>Votre caisse est ferm&eacute;e pour aujourd'hui ({{ cloture.cloturee_at|date:"d/m/Y à H:i" }}). Demandez &agrave; l'administrateur pour rouvrir si besoin.</span>
+      </div>
+      {% else %}
+      <form method="post" id="form-cloture">
+        {% csrf_token %}
+
+        <div class="form-group mb-4">
+          <div class="flex items-center justify-between mb-1.5 gap-2 flex-wrap">
+            <label for="id_montant_compte" class="form-label form-label--required mb-0" style="font-size:0.9rem !important;font-weight:700 !important;">
+              Combien d'argent avez-vous compt&eacute; en main ? (CDF)
+            </label>
+            <button type="button" class="btn btn--secondary btn--sm" @click="montantCompte = soldeTheorique">
+              Le compte est exact ({{ resume.solde_theorique|floatformat:0 }} CDF)
+            </button>
+          </div>
+          <input id="id_montant_compte" name="montant_compte" type="number" step="1" min="0"
+                 x-model.number="montantCompte"
+                 class="form-control font-800 font-tabular"
+                 style="height:54px !important;font-size:1.4rem !important;"
+                 placeholder="Ex: {{ resume.solde_theorique|floatformat:0 }}" required>
+          <div class="text-xs font-700 text-green mt-1.5 font-tabular" x-text="'Équivalent en Dollars : ' + formatUsd(montantCompte) + ' $ USD (taux : 1 $ = ' + tauxChange + ' CDF)'"></div>
+        </div>
+
+        <div class="flex items-center justify-between gap-3 flex-wrap p-3 mb-4" style="border:1px solid var(--border);border-radius:8px;background:var(--surface-subtle);">
+          <div>
+            <div class="text-xs text-muted">V&eacute;rification automatique</div>
+            <div class="font-700 text-base mt-0.5" x-text="messageEcart()"></div>
+          </div>
+          <span class="badge"
+                :class="ecart() === 0 ? 'badge--green' : (ecart() < 0 ? 'badge--red' : 'badge--yellow')"
+                x-text="badgeEcart()"
+                style="font-size:0.84rem !important;padding:6px 12px !important;">
+          </span>
+        </div>
+
+        <div class="form-group mb-5">
+          <label for="id_note_cloture" class="form-label">Remarque (facultatif)</label>
+          <textarea id="id_note_cloture" name="note" class="form-control form-control--textarea" rows="2"
+                    placeholder="Ex: Tout s'est bien pass&eacute;, ou expliquer s'il manque un peu de monnaie..."></textarea>
+        </div>
+
+        <button type="button" class="btn btn--primary btn--lg btn-block"
+                style="height:52px;font-size:0.98rem;"
+                onclick="scConfirm({title:'Fermer la caisse du jour ?', message:'Une fois ferm&eacute;e, vous ne pourrez plus ajouter de nouvelles ventes aujourd\'hui sans l\'accord de l\'administrateur.', confirmText:'Oui, fermer ma caisse', danger:false}, function(){ document.getElementById('form-cloture').submit(); })">
+          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+          Fermer ma caisse et ouvrir le rapport
+        </button>
+      </form>
+      {% endif %}
     </div>
+  </div>
+
+  <!-- 3. Tableaux simples en bas de page (sans cartes) -->
+  <div class="flat-panel mb-6">
+    <div class="flat-section-head">
+      <span class="flat-section-title">Ventes d'aujourd'hui ({{ resume.nb_ventes }})</span>
+    </div>
+    {% if resume.ventes_validees %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Re&ccedil;u</th>
+            <th>Client</th>
+            <th class="th-right">Montant</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for v in resume.ventes_validees|slice:":12" %}
+          <tr>
+            <td><a href="{% url 'detail_vente' v.pk %}" class="font-700 text-green">{{ v.reference }}</a></td>
+            <td>{{ v.client.nom|default:"Client de passage" }}</td>
+            <td class="td-right font-700 font-tabular">{{ v.montant_total|floatformat:0 }} CDF</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="p-4 text-sm text-muted">Aucune vente valid&eacute;e aujourd'hui.</div>
+    {% endif %}
+  </div>
+
+  <div class="flat-panel">
+    <div class="flat-section-head">
+      <span class="flat-section-title">Mes cl&ocirc;tures pr&eacute;c&eacute;dentes</span>
+    </div>
+    {% if historique_clotures %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th class="th-right">Compt&eacute;</th>
+            <th class="th-right">&Eacute;tat &amp; Rapport</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in historique_clotures %}
+          <tr>
+            <td class="font-600">{{ c.date|date:"d/m/Y" }}</td>
+            <td class="td-right font-tabular">
+              <span class="font-700">{{ c.montant_compte|floatformat:0 }} CDF</span>
+              <span class="text-xs text-muted">({{ c.montant_compte_usd|floatformat:2 }} $)</span>
+            </td>
+            <td class="td-right">
+              <div class="flex items-center justify-end gap-2">
+                {% if c.validee_par_admin %}
+                <span class="badge badge--green">V&eacute;rifi&eacute;e</span>
+                {% else %}
+                <span class="badge badge--yellow">&Agrave; v&eacute;rifier</span>
+                {% endif %}
+                <a href="{% url 'cloture_rapport' c.pk %}" target="_blank" class="btn btn--secondary btn--sm">Rapport</a>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="p-4 text-sm text-muted">Aucune cl&ocirc;ture enregistr&eacute;e auparavant.</div>
+    {% endif %}
   </div>
 
 </div>
