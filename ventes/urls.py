@@ -3,8 +3,8 @@ from . import views
 from accounts import views as accounts_views
 
 urlpatterns = [
-    path("", accounts_views.dashboard_admin, name="dashboard_admin"),
-    path("dashboard/", accounts_views.dashboard_admin, name="dashboard_admin_alt"),
+    path("", accounts_views.accueil, name="accueil"),
+    path("dashboard/", accounts_views.dashboard_admin, name="dashboard_admin"),
     path("ventes/nouvelle/", views.nouvelle_vente, name="nouvelle_vente"),
     path("ventes/valider/", views.vente_valider, name="vente_valider"),
     path("ventes/cloture/", views.cloture_journaliere, name="cloture_journaliere"),

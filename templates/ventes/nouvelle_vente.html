@@ -124,7 +124,7 @@
         </template>
       </div>
 
-      <!-- Résumé 1 ligne quand le client est déjà choisi -->
+      <!-- Résumé 1 ligne quand le client est choisi et la recherche refermée -->
       <div x-show="client && !clientPickerOpen" x-cloak class="pos-client-bar pos-client-bar--selected" style="cursor:default;">
         <div class="flex items-center gap-3" style="min-width:0;">
           <div class="pos-client-avatar" x-text="getClientInitials()"></div>
@@ -133,20 +133,26 @@
             <div class="text-xs text-muted">Client s&eacute;lectionn&eacute;</div>
           </div>
         </div>
-        <button type="button" class="btn btn--secondary btn--sm" @click="clientPickerOpen = true">Changer</button>
+        <div class="flex items-center gap-2">
+          <button type="button" class="btn btn--secondary btn--sm" @click="openClientSearch()">Changer</button>
+          <button type="button" class="btn btn--ghost btn--sm" @click="clearClient()" title="Retirer le client">Retirer</button>
+        </div>
       </div>
 
-      <!-- Sélecteur direct sur place (1 clic sur un client ou recherche) -->
-      <div x-show="!client || clientPickerOpen" class="pos-client-box">
+      <!-- Recherche client : liste dynamique cachée au départ, s'ouvre uniquement lors de la recherche -->
+      <div x-show="!client || clientPickerOpen" class="pos-client-box"
+           @click.outside="if (client && clientPickerOpen) { confirmClientPicker(); }">
         <div class="pos-client-searchbar">
           <div class="pos-client-search flex-1 mb-0">
             <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-            <input id="pos-client-search-input" type="search" x-model="clientSearch" class="form-control pos-acc-input" style="font-weight:500 !important;" placeholder="Taper le nom du client...">
+            <input id="pos-client-search-input" type="search" x-model="clientSearch"
+                   class="form-control pos-acc-input" style="font-weight:500 !important;"
+                   placeholder="Rechercher un client par nom ou t&eacute;l&eacute;phone...">
           </div>
           <button type="button" class="btn btn--secondary btn--sm" @click="showNewClientForm = !showNewClientForm">
             <span x-text="showNewClientForm ? 'Annuler' : '+ Nouveau'"></span>
           </button>
-          <button type="button" x-show="client" x-cloak class="btn btn--ghost btn--sm" @click="clientPickerOpen = false">Fermer</button>
+          <button type="button" x-show="client" x-cloak class="btn btn--primary btn--sm" @click="confirmClientPicker()">OK</button>
         </div>
 
         <!-- Ajout rapide inline (sans quitter la page) -->
@@ -172,18 +178,43 @@
           </div>
         </form>
 
-        <!-- Liste directe en puces cliquables (1 tap) -->
-        <div class="pos-client-quick" x-show="!showNewClientForm">
-          <template x-for="c in quickClients()" :key="c.pk">
-            <button type="button" class="pos-client-chip"
-                    :class="String(client) === String(c.pk) ? 'is-selected' : ''"
-                    @click="pickClient(c)">
-              <span x-text="c.nom"></span>
-              <span class="pos-client-chip-tag" x-text="'(' + c.profilLabel + ')'"></span>
-            </button>
-          </template>
-          <div x-show="filteredClients().length === 0" class="text-xs text-muted py-1">
-            Aucun client trouv&eacute;. Cliquez sur « + Nouveau » pour l'ajouter.
+        <!-- Liste dynamique cachée au départ : visible uniquement quand clientSearch est saisi -->
+        <div class="pos-client-results"
+             x-show="!showNewClientForm && (clientSearch || '').trim().length > 0"
+             x-cloak
+             role="listbox"
+             aria-label="R&eacute;sultats recherche client">
+          <div class="pos-client-results-head">
+            <span x-text="searchResults().length + ' client(s) trouv\u00e9(s) \u2014 cochez une seule ligne'"></span>
+            <button type="button" x-show="client" x-cloak class="btn btn--primary btn--xs" @click="confirmClientPicker()">Valider</button>
+          </div>
+          <div class="pos-client-results-body">
+            <template x-for="c in searchResults()" :key="c.pk">
+              <div role="option"
+                   tabindex="0"
+                   class="pos-client-check-row"
+                   :class="String(client) === String(c.pk) ? 'is-selected' : ''"
+                   :aria-selected="String(client) === String(c.pk)"
+                   @click="toggleClientChoice(c)"
+                   @keydown.enter.prevent="toggleClientChoice(c)"
+                   @keydown.space.prevent="toggleClientChoice(c)">
+                <input type="checkbox"
+                       class="pos-client-checkbox"
+                       :checked="String(client) === String(c.pk)"
+                       @click.stop.prevent="toggleClientChoice(c)"
+                       :aria-label="'S\u00e9lectionner ' + c.nom">
+                <div class="pos-client-check-main">
+                  <div style="min-width:0;">
+                    <span class="pos-client-check-name" x-text="c.nom"></span>
+                    <span class="pos-client-check-meta" x-show="c.tel" x-text="c.tel"></span>
+                  </div>
+                  <span class="pos-client-check-tag" x-text="c.profilLabel"></span>
+                </div>
+              </div>
+            </template>
+            <div x-show="searchResults().length === 0" class="text-xs text-muted" style="padding:12px;">
+              Aucun client trouv&eacute;. Cliquez sur &laquo; + Nouveau &raquo; pour l'ajouter.
+            </div>
           </div>
         </div>
       </div>
@@ -820,28 +851,54 @@ function posApp() {
 
     filteredClients() {
       const q = (this.clientSearch || '').trim().toLowerCase();
-      if (!q) return this.clientsList;
+      if (!q) return [];
       return this.clientsList.filter(c =>
         c.nom.toLowerCase().includes(q) || (c.tel && c.tel.toLowerCase().includes(q))
       );
     },
 
-    quickClients() {
-      const list = this.filteredClients();
-      if ((this.clientSearch || '').trim()) {
-        return list.slice(0, 12);
-      }
-      const sorted = [...list].sort((a, b) => {
-        const aPass = /passage|comptoir/i.test(a.nom) ? 0 : 1;
-        const bPass = /passage|comptoir/i.test(b.nom) ? 0 : 1;
-        return aPass - bPass;
+    searchResults() {
+      return this.filteredClients().slice(0, 15);
+    },
+
+    openClientSearch() {
+      this.clientPickerOpen = true;
+      this.showNewClientForm = false;
+      this.$nextTick(() => {
+        const el = document.getElementById('pos-client-search-input');
+        if (el) el.focus();
       });
-      return sorted.slice(0, 8);
+    },
+
+    confirmClientPicker() {
+      this.clientPickerOpen = false;
+      this.clientSearch = '';
+      this.showNewClientForm = false;
+    },
+
+    clearClient() {
+      this.client = '';
+      this.setProfil('detail');
+      this.clientSearch = '';
+      this.clientPickerOpen = false;
+    },
+
+    toggleClientChoice(c) {
+      if (String(this.client) === String(c.pk)) {
+        this.client = '';
+        this.setProfil('detail');
+      } else {
+        this.client = String(c.pk);
+        this.setProfil(c.profil);
+        this.clientPickerOpen = true;
+      }
+      this.showNewClientForm = false;
     },
 
     pickClient(c) {
       this.client = String(c.pk);
       this.setProfil(c.profil);
+      this.clientSearch = '';
       this.clientPickerOpen = false;
       this.showNewClientForm = false;
       this.closeSheet();

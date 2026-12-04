@@ -8,6 +8,15 @@ from .models import User
 from .decorators import admin_required
 
 
+def accueil(request):
+    """Point d'entrée racine (/) : oriente directement selon le rôle sans message d'erreur."""
+    if not request.user.is_authenticated:
+        return redirect("connexion")
+    if request.user.est_admin:
+        return redirect("dashboard_admin")
+    return redirect("nouvelle_vente")
+
+
 def connexion(request):
     if request.user.is_authenticated:
         if request.user.est_admin:
@@ -21,7 +30,8 @@ def connexion(request):
         if user and user.actif:
             login(request, user)
             next_url = request.GET.get("next", "")
-            if not next_url:
+            admin_prefixes = ("/dashboard", "/utilisateurs", "/configuration", "/rapports", "/catalogue", "/stock")
+            if not next_url or next_url == "/" or (not user.est_admin and next_url.startswith(admin_prefixes)):
                 next_url = "dashboard_admin" if user.est_admin else "nouvelle_vente"
             return redirect(next_url)
         else:
