@@ -5,15 +5,6 @@
 {% block content %}
 <div class="page-content">
 
-  <!-- Fil d'Ariane -->
-  <div class="breadcrumb mb-2">
-    <span>Administration</span>
-    <span class="breadcrumb-sep">&rsaquo;</span>
-    <a href="{% url 'stock_liste' %}" class="text-muted">Gestion du stock</a>
-    <span class="breadcrumb-sep">&rsaquo;</span>
-    <span>Mouvements</span>
-  </div>
-
   <!-- En-tête -->
   <div class="page-header mb-4">
     <div class="page-header-main">
@@ -21,7 +12,7 @@
         <h1 class="page-title">Mouvements de stock</h1>
         <span class="badge badge--gray">{{ total_mouvements }} mouvement{{ total_mouvements|pluralize }}</span>
       </div>
-      <p class="page-subtitle">Historique d&eacute;taill&eacute; des entr&eacute;es (approvisionnements), sorties (ventes, pertes) et ajustements d'inventaire.</p>
+      <p class="page-subtitle">Historique des entr&eacute;es et sorties de bois.</p>
     </div>
     <div class="page-header-actions">
       <a href="{% url 'stock_liste' %}" class="btn btn--secondary flex items-center gap-1.5">

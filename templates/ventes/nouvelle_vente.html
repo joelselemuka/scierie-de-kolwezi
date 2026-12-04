@@ -27,7 +27,7 @@
 .pos-sale-banner-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 </style>
 
-<div class="page-content" x-data="posApp()" x-init="initData()" @keydown.escape.window="closeSheet()">
+<div class="page-content" x-data="posApp()" x-init="initData()" @keydown.escape.window="closeSheet(); closeAllModals();">
 
   <!-- En-tête ultra-simple -->
   <div class="pos-simple-header">
@@ -44,8 +44,8 @@
     </div>
 
     <div class="flex items-center gap-2 flex-wrap">
-      <!-- Bouton compact ouvrant le Sheet Ma Journée (remplace les 4 gros blocs KPI + 2 boutons) -->
-      <button type="button" class="pos-day-pill" @click="openSheet('caisse', 'resume')">
+      <!-- Résumé Ma Journée (Modale centrée) -->
+      <button type="button" class="pos-day-pill" onclick="openModal('modal-journee')">
         <span class="status-dot"></span>
         <div style="text-align:left;">
           <div class="text-xs text-muted" style="line-height:1.1;">Ma journ&eacute;e</div>
@@ -54,9 +54,14 @@
         <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="color:var(--txt-3);"><polyline points="9 18 15 12 9 6"/></svg>
       </button>
 
-      <button type="button" class="btn btn--secondary" @click="openSheet('caisse', 'depense')">
+      <button type="button" class="btn btn--secondary" onclick="openModal('modal-depense')">
         <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
-        D&eacute;pense / Rentr&eacute;e
+        D&eacute;pense
+      </button>
+
+      <button type="button" class="btn btn--secondary" onclick="openModal('modal-entree')">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+        Rentr&eacute;e
       </button>
 
       <a href="{% url 'cloture_journaliere' %}" class="btn btn--primary">
@@ -139,7 +144,7 @@
             <span class="step-number step-number--active">2</span>
             <div>
               <div class="font-800 text-base">Toucher un bois &agrave; vendre</div>
-              <div class="text-xs text-muted">Une fiche s'ouvre sur le c&ocirc;t&eacute; pour mettre la quantit&eacute;</div>
+              <div class="text-xs text-muted">Une fen&ecirc;tre s'ouvre pour indiquer la quantit&eacute;</div>
             </div>
           </div>
         </div>
@@ -149,11 +154,11 @@
           <button type="button" class="pos-cat-tile" @click="selectCategory('dimension_fixe')">
             <div class="pos-cat-tile-top">
               <svg width="46" height="38" viewBox="0 0 128 108" fill="none">
-                <path d="M12 70L52 35H112L72 70H12Z" fill="#F5F1E7" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#0F3D33"/>
-                <path d="M72 70L112 35V52L72 87V70Z" fill="#E5D7BF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#0F3D33"/>
-                <path d="M12 70H72V87H12V70Z" fill="#E5D7BF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#0F3D33"/>
-                <path d="M25 64L48 45M55 64L80 45" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke="#C26D2D"/>
-                <path d="M22 79H62" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" stroke="#C26D2D"/>
+                <path d="M12 70L52 35H112L72 70H12Z" fill="#eff6ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#1d4ed8"/>
+                <path d="M72 70L112 35V52L72 87V70Z" fill="#dbeafe" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#1d4ed8"/>
+                <path d="M12 70H72V87H12V70Z" fill="#dbeafe" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#1d4ed8"/>
+                <path d="M25 64L48 45M55 64L80 45" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke="#d97706"/>
+                <path d="M22 79H62" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" stroke="#d97706"/>
               </svg>
               <span class="badge badge--gray">Pi&egrave;ce</span>
             </div>
@@ -165,8 +170,8 @@
           <button type="button" class="pos-cat-tile" @click="selectCategory('voluges')">
             <div class="pos-cat-tile-top">
               <svg width="46" height="38" viewBox="0 0 128 108" fill="none">
-                <path d="M18 66L61 29H76L33 66H18ZM33 66L76 29V39L33 76H18V66M48 81L91 44H108L65 81H48ZM65 81L108 44V54L65 91H48V81" fill="#E5D7BF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#0F3D33"/>
-                <path d="M30 61L62 34M61 75L92 49" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke="#C26D2D"/>
+                <path d="M18 66L61 29H76L33 66H18ZM33 66L76 29V39L33 76H18V66M48 81L91 44H108L65 81H48ZM65 81L108 44V54L65 91H48V81" fill="#dbeafe" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#1d4ed8"/>
+                <path d="M30 61L62 34M61 75L92 49" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke="#d97706"/>
               </svg>
               <span class="badge badge--gray">Charge</span>
             </div>
@@ -178,8 +183,8 @@
           <button type="button" class="pos-cat-tile" @click="selectCategory('dechets')">
             <div class="pos-cat-tile-top">
               <svg width="46" height="38" viewBox="0 0 128 108" fill="none">
-                <path d="M18 66L39 50L53 59L46 78L28 81L18 66ZM65 36L78 23L99 38L85 51L65 36ZM67 70L86 59L109 76L91 91L71 85L67 70Z" fill="#E5D7BF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#0F3D33"/>
-                <path d="M30 66L43 60M77 37L85 40M78 76L91 79M30 34L37 27M53 91L57 86M106 56L111 50" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" stroke="#C26D2D"/>
+                <path d="M18 66L39 50L53 59L46 78L28 81L18 66ZM65 36L78 23L99 38L85 51L65 36ZM67 70L86 59L109 76L91 91L71 85L67 70Z" fill="#dbeafe" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#1d4ed8"/>
+                <path d="M30 66L43 60M77 37L85 40M78 76L91 79M30 34L37 27M53 91L57 86M106 56L111 50" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" stroke="#d97706"/>
               </svg>
               <span class="badge badge--gray">Charge</span>
             </div>
@@ -191,10 +196,10 @@
           <button type="button" class="pos-cat-tile" @click="selectCategory('deuxieme')">
             <div class="pos-cat-tile-top">
               <svg width="46" height="38" viewBox="0 0 128 108" fill="none">
-                <path d="M16 62L54 38H108L70 62H16Z" fill="#F5F1E7" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#0F3D33"/>
-                <path d="M70 62L108 38V55L70 79V62Z" fill="#E5D7BF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#0F3D33"/>
-                <path d="M16 62H70V79H16V62Z" fill="#E5D7BF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#0F3D33"/>
-                <path d="M28 57L49 43M57 56L79 42" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" stroke="#C26D2D"/>
+                <path d="M16 62L54 38H108L70 62H16Z" fill="#eff6ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#1d4ed8"/>
+                <path d="M70 62L108 38V55L70 79V62Z" fill="#dbeafe" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#1d4ed8"/>
+                <path d="M16 62H70V79H16V62Z" fill="#dbeafe" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#1d4ed8"/>
+                <path d="M28 57L49 43M57 56L79 42" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" stroke="#d97706"/>
               </svg>
               <span class="badge badge--gray">Pi&egrave;ce</span>
             </div>
@@ -206,8 +211,8 @@
           <button type="button" class="pos-cat-tile" @click="selectCategory('relaves')">
             <div class="pos-cat-tile-top">
               <svg width="46" height="38" viewBox="0 0 128 108" fill="none">
-                <path d="M18 67C21.3333 59.6667 27.6667 55.6667 37 55L67 30C73 30.6667 78.3333 29.3333 83 26C90.3333 29.3333 99 29.6667 109 27L106 47L68 83C62.6667 85 56.6667 84.3333 50 81C40 84.3333 29.3333 84 18 80V67Z" fill="#E5D7BF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#0F3D33"/>
-                <path d="M41 60C51 56.6667 60.3333 51.3333 69 44M64 56L88 35" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke="#C26D2D"/>
+                <path d="M18 67C21.3333 59.6667 27.6667 55.6667 37 55L67 30C73 30.6667 78.3333 29.3333 83 26C90.3333 29.3333 99 29.6667 109 27L106 47L68 83C62.6667 85 56.6667 84.3333 50 81C40 84.3333 29.3333 84 18 80V67Z" fill="#dbeafe" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#1d4ed8"/>
+                <path d="M41 60C51 56.6667 60.3333 51.3333 69 44M64 56L88 35" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke="#d97706"/>
               </svg>
               <span class="badge badge--gray">Charge</span>
             </div>
@@ -219,11 +224,11 @@
           <button type="button" class="pos-cat-tile" @click="selectCategory('special')">
             <div class="pos-cat-tile-top">
               <svg width="46" height="38" viewBox="0 0 128 108" fill="none">
-                <path d="M14 63L48 42H98L64 63H14Z" fill="#F5F1E7" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#0F3D33"/>
-                <path d="M64 63L98 42V58L64 79V63Z" fill="#E5D7BF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#0F3D33"/>
-                <path d="M14 63H64V79H14V63Z" fill="#E5D7BF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#0F3D33"/>
-                <circle cx="94" cy="76" r="15" fill="#0F3D33"/>
-                <path d="M94 69V83M87 76H101" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#F5F1E7"/>
+                <path d="M14 63L48 42H98L64 63H14Z" fill="#eff6ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#1d4ed8"/>
+                <path d="M64 63L98 42V58L64 79V63Z" fill="#dbeafe" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#1d4ed8"/>
+                <path d="M14 63H64V79H14V63Z" fill="#dbeafe" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#1d4ed8"/>
+                <circle cx="94" cy="76" r="15" fill="#1d4ed8"/>
+                <path d="M94 69V83M87 76H101" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#ffffff"/>
               </svg>
               <span class="badge badge--gray">Sur mesure</span>
             </div>
@@ -341,7 +346,7 @@
       <div class="text-xs" style="opacity:0.8;" x-text="cart.length + ' article' + (cart.length > 1 ? 's' : '') + (client ? ' · ' + getClientName() : ' · Sans client')"></div>
       <div class="font-800 text-lg font-tabular" x-text="formatMoney(totalCart()) + ' FC'">0 FC</div>
     </div>
-    <span class="btn btn--sm" style="background:#ffffff;color:#0f3d33;font-weight:800;">
+    <span class="btn btn--sm" style="background:#ffffff;color:#1d4ed8;font-weight:800;">
       Voir le ticket &rarr;
     </span>
   </div>
@@ -422,116 +427,100 @@
   </aside>
 
   <!-- ══════════════════════════════════════════════════════════════════
-       SHEET 2 : AJOUTER UN BOIS AU TICKET
+       MODALE CENTRÉE : AJOUTER UN BOIS AU TICKET
        ══════════════════════════════════════════════════════════════════ -->
-  <aside class="sc-sheet" :class="activeSheet === 'item' ? 'is-open' : ''" aria-label="Ajouter un bois">
-    <div class="sc-sheet-handle"></div>
-    <div class="sc-sheet-header">
-      <div>
-        <div class="sc-sheet-kicker">&Eacute;tape 2 &middot; Ajouter au ticket</div>
-        <div class="sc-sheet-title" x-text="getCategoryTitle()">Bois</div>
-      </div>
-      <button type="button" class="modal-close" @click="closeSheet()" aria-label="Fermer">&times;</button>
-    </div>
-
-    <div class="sc-sheet-body">
-      <!-- Tarif appliqué -->
-      <div class="card-subtle mb-4 flex items-center justify-between gap-2">
-        <span class="text-xs text-muted">Tarif utilis&eacute; :</span>
-        <span class="badge badge--green" x-text="getProfilLabel()"></span>
-      </div>
-
-      <!-- Dimensions fixes -->
-      <template x-if="activeCat === 'dimension_fixe'">
-        <div class="form-group mb-4">
-          <label class="form-label font-700">Choisissez la dimension *</label>
-          <div class="grid grid-2 gap-2">
-            <button type="button" class="btn" :class="activeDim === '4×8' ? 'btn--primary' : 'btn--secondary'" @click="selectDimension('4×8')">4&times;8 &middot; Planche</button>
-            <button type="button" class="btn" :class="activeDim === '5×5' ? 'btn--primary' : 'btn--secondary'" @click="selectDimension('5×5')">5&times;5 &middot; Chevron</button>
-            <button type="button" class="btn" :class="activeDim === '2×20' ? 'btn--primary' : 'btn--secondary'" @click="selectDimension('2×20')">2&times;20 &middot; Volige</button>
-            <button type="button" class="btn" :class="activeDim === '2×15' ? 'btn--primary' : 'btn--secondary'" @click="selectDimension('2×15')">2&times;15 &middot; Planchette</button>
-          </div>
-        </div>
-      </template>
-
-      <!-- Deuxième choix -->
-      <template x-if="activeCat === 'deuxieme'">
-        <div class="form-group mb-4">
-          <label class="form-label font-700">Pr&eacute;cision qualit&eacute; (facultatif)</label>
-          <input type="text" x-model="deuxiemeQualite" class="form-control" placeholder="Ex: Deuxième choix standard">
-        </div>
-      </template>
-
-      <!-- Commande spéciale -->
-      <template x-if="activeCat === 'special'">
-        <div class="grid grid-2 gap-3 mb-4">
-          <div class="form-group mb-0">
-            <label class="form-label font-700">Dimensions demand&eacute;es *</label>
-            <input type="text" x-model="specialDimensions" class="form-control" placeholder="Ex: 3×12×240">
-          </div>
-          <div class="form-group mb-0">
-            <label class="form-label font-700">Remarque</label>
-            <input type="text" x-model="specialRepere" class="form-control" placeholder="Ex: Raboté">
-          </div>
-        </div>
-      </template>
-
-      <!-- Quantité avec gros boutons - / + -->
-      <div class="form-group mb-4">
-        <label class="form-label font-700" x-text="getQuantiteLabel() + ' *'"></label>
-        <div class="flex items-center gap-2">
-          <button type="button" class="btn btn--secondary" style="width:52px;height:48px;font-size:1.3rem;font-weight:800;" @click="if (quantite > 1) quantite--">&minus;</button>
-          <input type="number" min="1" step="1" x-model.number="quantite" class="form-control text-center font-800 font-tabular" style="height:48px !important;font-size:1.3rem !important;" required>
-          <button type="button" class="btn btn--secondary" style="width:52px;height:48px;font-size:1.3rem;font-weight:800;" @click="quantite++">&#43;</button>
-        </div>
-      </div>
-
-      <!-- Prix unitaire -->
-      <div class="form-group mb-4">
-        <label class="form-label font-700" x-text="getPrixLabel() + ' (FC) *'"></label>
-        <input type="number" step="any" min="0" x-model.number="prix" class="form-control font-800 font-tabular" style="height:48px !important;font-size:1.2rem !important;" required>
-      </div>
-
-      <!-- Sous-total -->
-      <div class="card-subtle flex items-center justify-between">
+  <div id="modal-article" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="modal-article-title">
+    <div class="modal" style="max-width:460px;">
+      <div class="modal-header">
         <div>
-          <div class="text-xs text-muted">Total pour cet article</div>
-          <div class="font-600 text-sm" x-text="quantite + ' ' + getUniteName(quantite) + ' × ' + formatMoney(prix) + ' FC'"></div>
+          <div class="text-xs font-700 text-muted" style="text-transform:uppercase;letter-spacing:0.06em;">&Eacute;tape 2 &middot; Ajouter au ticket</div>
+          <h3 class="modal-title" id="modal-article-title" x-text="getCategoryTitle()">Bois</h3>
         </div>
-        <div class="font-800 text-xl text-green font-tabular" x-text="formatMoney(montantLigne()) + ' FC'"></div>
+        <button type="button" class="modal-close" onclick="closeModal('modal-article')" aria-label="Fermer">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="card-subtle mb-4 flex items-center justify-between gap-2">
+          <span class="text-xs text-muted">Tarif utilis&eacute; :</span>
+          <span class="badge badge--green" x-text="getProfilLabel()"></span>
+        </div>
+
+        <template x-if="activeCat === 'dimension_fixe'">
+          <div class="form-group mb-4">
+            <label class="form-label font-700">Choisissez la dimension *</label>
+            <div class="grid grid-2 gap-2">
+              <button type="button" class="btn" :class="activeDim === '4×8' ? 'btn--primary' : 'btn--secondary'" @click="selectDimension('4×8')">4&times;8 &middot; Planche</button>
+              <button type="button" class="btn" :class="activeDim === '5×5' ? 'btn--primary' : 'btn--secondary'" @click="selectDimension('5×5')">5&times;5 &middot; Chevron</button>
+              <button type="button" class="btn" :class="activeDim === '2×20' ? 'btn--primary' : 'btn--secondary'" @click="selectDimension('2×20')">2&times;20 &middot; Volige</button>
+              <button type="button" class="btn" :class="activeDim === '2×15' ? 'btn--primary' : 'btn--secondary'" @click="selectDimension('2×15')">2&times;15 &middot; Planchette</button>
+            </div>
+          </div>
+        </template>
+
+        <template x-if="activeCat === 'deuxieme'">
+          <div class="form-group mb-4">
+            <label class="form-label font-700">Pr&eacute;cision qualit&eacute; (facultatif)</label>
+            <input type="text" x-model="deuxiemeQualite" class="form-control" placeholder="Ex: Deuxième choix standard">
+          </div>
+        </template>
+
+        <template x-if="activeCat === 'special'">
+          <div class="grid grid-2 gap-3 mb-4">
+            <div class="form-group mb-0">
+              <label class="form-label font-700">Dimensions demand&eacute;es *</label>
+              <input type="text" x-model="specialDimensions" class="form-control" placeholder="Ex: 3×12×240">
+            </div>
+            <div class="form-group mb-0">
+              <label class="form-label font-700">Remarque</label>
+              <input type="text" x-model="specialRepere" class="form-control" placeholder="Ex: Raboté">
+            </div>
+          </div>
+        </template>
+
+        <div class="form-group mb-4">
+          <label class="form-label font-700" x-text="getQuantiteLabel() + ' *'"></label>
+          <div class="flex items-center gap-2">
+            <button type="button" class="btn btn--secondary" style="width:52px;height:48px;font-size:1.3rem;font-weight:800;" @click="if (quantite > 1) quantite--">&minus;</button>
+            <input type="number" min="1" step="1" x-model.number="quantite" class="form-control text-center font-800 font-tabular" style="height:48px !important;font-size:1.3rem !important;" required>
+            <button type="button" class="btn btn--secondary" style="width:52px;height:48px;font-size:1.3rem;font-weight:800;" @click="quantite++">&#43;</button>
+          </div>
+        </div>
+
+        <div class="form-group mb-4">
+          <label class="form-label font-700" x-text="getPrixLabel() + ' (FC) *'"></label>
+          <input type="number" step="any" min="0" x-model.number="prix" class="form-control font-800 font-tabular" style="height:48px !important;font-size:1.2rem !important;" required>
+        </div>
+
+        <div class="card-subtle flex items-center justify-between">
+          <div>
+            <div class="text-xs text-muted">Total pour cet article</div>
+            <div class="font-600 text-sm" x-text="quantite + ' ' + getUniteName(quantite) + ' × ' + formatMoney(prix) + ' FC'"></div>
+          </div>
+          <div class="font-800 text-xl text-green font-tabular" x-text="formatMoney(montantLigne()) + ' FC'"></div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn--secondary" onclick="closeModal('modal-article')">Annuler</button>
+        <button type="button" class="btn btn--primary" @click="validerAjoutItem()">Ajouter au ticket</button>
       </div>
     </div>
-
-    <div class="sc-sheet-footer">
-      <button type="button" class="btn btn--secondary" @click="closeSheet()">Annuler</button>
-      <button type="button" class="btn btn--primary" style="flex:1;height:44px;" @click="validerAjoutItem()">
-        Ajouter au ticket
-      </button>
-    </div>
-  </aside>
+  </div>
 
   <!-- ══════════════════════════════════════════════════════════════════
-       SHEET 3 : MA JOURNÉE (RÉSUMÉ + DÉPENSE + AUTRE RENTRÉE)
+       MODALE CENTRÉE : MA JOURNÉE (RÉSUMÉ + LIEN CLÔTURE)
        ══════════════════════════════════════════════════════════════════ -->
-  <aside class="sc-sheet sc-sheet--wide" :class="activeSheet === 'caisse' ? 'is-open' : ''" aria-label="Ma journée et mouvements">
-    <div class="sc-sheet-handle"></div>
-    <div class="sc-sheet-header">
-      <div>
-        <div class="sc-sheet-kicker">Ma journ&eacute;e &middot; {% now "d F Y" %}</div>
-        <div class="sc-sheet-title">Caisse, d&eacute;penses &amp; rentr&eacute;es</div>
-      </div>
-      <button type="button" class="modal-close" @click="closeSheet()" aria-label="Fermer">&times;</button>
-    </div>
-
-    <div class="sc-sheet-body">
-      <div class="sc-tab-pills">
-        <button type="button" class="sc-tab-pill" :class="caisseTab === 'resume' ? 'is-active' : ''" @click="caisseTab = 'resume'">R&eacute;sum&eacute;</button>
-        <button type="button" class="sc-tab-pill" :class="caisseTab === 'depense' ? 'is-active' : ''" @click="caisseTab = 'depense'">D&eacute;pense</button>
-        <button type="button" class="sc-tab-pill" :class="caisseTab === 'entree' ? 'is-active' : ''" @click="caisseTab = 'entree'">Autre rentr&eacute;e</button>
+  <div id="modal-journee" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="modal-journee-title">
+    <div class="modal" style="max-width:480px;">
+      <div class="modal-header">
+        <div>
+          <div class="text-xs font-700 text-muted" style="text-transform:uppercase;letter-spacing:0.06em;">{% now "d F Y" %}</div>
+          <h3 class="modal-title" id="modal-journee-title">Ma journ&eacute;e en un coup d'&oelig;il</h3>
+        </div>
+        <button type="button" class="modal-close" onclick="closeModal('modal-journee')" aria-label="Fermer">&times;</button>
       </div>
 
-      <!-- Onglet 1 : Résumé du jour -->
-      <div x-show="caisseTab === 'resume'">
+      <div class="modal-body">
         <div class="grid grid-2 gap-3 mb-4">
           <div class="card-subtle">
             <div class="text-xs text-muted">Ventes du jour</div>
@@ -554,77 +543,109 @@
             <div class="text-xs text-muted">Argent attendu</div>
           </div>
         </div>
+      </div>
 
-        <a href="{% url 'cloture_journaliere' %}" class="btn btn--primary btn-block" style="height:48px;">
-          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+      <div class="modal-footer">
+        <button type="button" class="btn btn--secondary" onclick="closeModal('modal-journee')">Fermer</button>
+        <a href="{% url 'cloture_journaliere' %}" class="btn btn--primary">
           {% if cloture_aujourdhui %}Voir ma cl&ocirc;ture du jour{% else %}Cl&ocirc;turer ma journ&eacute;e{% endif %}
         </a>
       </div>
+    </div>
+  </div>
 
-      <!-- Onglet 2 : Dépense -->
-      <form x-show="caisseTab === 'depense'" x-cloak method="POST" action="{% url 'depense_creer' %}">
+  <!-- ══════════════════════════════════════════════════════════════════
+       MODALE CENTRÉE : ENREGISTRER UNE DÉPENSE
+       ══════════════════════════════════════════════════════════════════ -->
+  <div id="modal-depense" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="modal-depense-title">
+    <div class="modal" style="max-width:480px;">
+      <div class="modal-header">
+        <h3 class="modal-title" id="modal-depense-title">Noter une d&eacute;pense</h3>
+        <button type="button" class="modal-close" onclick="closeModal('modal-depense')" aria-label="Fermer">&times;</button>
+      </div>
+      <form method="POST" action="{% url 'depense_creer' %}">
         {% csrf_token %}
-        <p class="text-xs text-muted mb-3">Notez une d&eacute;pense (carburant, transport, achat...). L'administrateur devra la valider.</p>
-        <div class="flex-col gap-3 mb-4">
-          <template x-for="(d, i) in depensesLignes" :key="i">
-            <div class="card-subtle mb-2">
-              <div class="flex items-center justify-between mb-2">
-                <span class="text-xs font-700 text-muted" x-text="'Dépense #' + (i + 1)"></span>
-                <button type="button" class="btn btn--ghost btn--sm" @click="removeDepenseLigne(i)" x-show="depensesLignes.length > 1" style="color:var(--red-600);">Enlever</button>
-              </div>
-              <div class="form-group mb-2">
-                <label class="form-label">Pourquoi ? *</label>
-                <input type="text" name="motif[]" x-model="d.motif" class="form-control" placeholder="Ex: Carburant du groupe" required>
-              </div>
-              <div class="form-group mb-0">
-                <label class="form-label">Montant (FC) *</label>
-                <input type="number" step="any" min="0" name="montant[]" x-model.number="d.montant" class="form-control" placeholder="0" required>
-              </div>
-            </div>
-          </template>
-        </div>
-        <button type="button" class="btn btn--secondary btn--sm mb-4" @click="addDepenseLigne()">+ Ajouter une autre d&eacute;pense</button>
-        <button type="submit" class="btn btn--primary btn-block" style="height:46px;">Envoyer la d&eacute;pense</button>
-      </form>
-
-      <!-- Onglet 3 : Autre rentrée -->
-      <form x-show="caisseTab === 'entree'" x-cloak @submit.prevent="submitEntrees($event)">
-        {% csrf_token %}
-        <p class="text-xs text-muted mb-3">Argent re&ccedil;u hors vente de bois (sciage, vente de charges, location...).</p>
-        <div class="flex-col gap-3 mb-4">
-          <template x-for="(e, i) in entreesLignes" :key="i">
-            <div class="card-subtle mb-2">
-              <div class="flex items-center justify-between mb-2">
-                <span class="text-xs font-700 text-muted" x-text="'Rentrée #' + (i + 1)"></span>
-                <button type="button" class="btn btn--ghost btn--sm" @click="removeEntreeLigne(i)" x-show="entreesLignes.length > 1" style="color:var(--red-600);">Enlever</button>
-              </div>
-              <div class="grid grid-2 gap-3 mb-2">
-                <div class="form-group mb-0">
-                  <label class="form-label">Motif *</label>
-                  <select name="motif[]" x-model="e.motif" class="form-control" required>
-                    <option value="sciage">Sciage</option>
-                    <option value="vente_charges">Vente charges</option>
-                    <option value="locations">Locations</option>
-                    <option value="autres">Autres</option>
-                  </select>
+        <div class="modal-body">
+          <p class="text-xs text-muted mb-3">Notez une d&eacute;pense (carburant, transport, achat...). L'administrateur devra la valider.</p>
+          <div class="flex-col gap-3">
+            <template x-for="(d, i) in depensesLignes" :key="i">
+              <div class="card-subtle mb-2">
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-xs font-700 text-muted" x-text="'Dépense #' + (i + 1)"></span>
+                  <button type="button" class="btn btn--ghost btn--sm" @click="removeDepenseLigne(i)" x-show="depensesLignes.length > 1" style="color:var(--red-600);">Enlever</button>
+                </div>
+                <div class="form-group mb-2">
+                  <label class="form-label">Pourquoi ? *</label>
+                  <input type="text" name="motif[]" x-model="d.motif" class="form-control" placeholder="Ex: Carburant du groupe" required>
                 </div>
                 <div class="form-group mb-0">
                   <label class="form-label">Montant (FC) *</label>
-                  <input type="number" step="any" min="0" name="montant[]" x-model.number="e.montant" class="form-control" placeholder="0" required>
+                  <input type="number" step="any" min="0" name="montant[]" x-model.number="d.montant" class="form-control" placeholder="0" required>
                 </div>
               </div>
-              <div class="form-group mb-0" x-show="e.motif === 'autres'">
-                <label class="form-label">Pr&eacute;ciser *</label>
-                <input type="text" name="motif_detail[]" x-model="e.motif_detail" class="form-control" placeholder="Ex: Remboursement transport">
-              </div>
-            </div>
-          </template>
+            </template>
+          </div>
+          <button type="button" class="btn btn--secondary btn--sm mt-2" @click="addDepenseLigne()">+ Ajouter une autre d&eacute;pense</button>
         </div>
-        <button type="button" class="btn btn--secondary btn--sm mb-4" @click="addEntreeLigne()">+ Ajouter une autre rentr&eacute;e</button>
-        <button type="submit" class="btn btn--primary btn-block" style="height:46px;">Enregistrer la rentr&eacute;e</button>
+        <div class="modal-footer">
+          <button type="button" class="btn btn--secondary" onclick="closeModal('modal-depense')">Annuler</button>
+          <button type="submit" class="btn btn--primary">Envoyer la d&eacute;pense</button>
+        </div>
       </form>
     </div>
-  </aside>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════════
+       MODALE CENTRÉE : AUTRE RENTRÉE D'ARGENT
+       ══════════════════════════════════════════════════════════════════ -->
+  <div id="modal-entree" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="modal-entree-title">
+    <div class="modal" style="max-width:480px;">
+      <div class="modal-header">
+        <h3 class="modal-title" id="modal-entree-title">Autre rentr&eacute;e d'argent</h3>
+        <button type="button" class="modal-close" onclick="closeModal('modal-entree')" aria-label="Fermer">&times;</button>
+      </div>
+      <form @submit.prevent="submitEntrees($event)">
+        {% csrf_token %}
+        <div class="modal-body">
+          <p class="text-xs text-muted mb-3">Argent re&ccedil;u hors vente de bois (sciage, vente de charges, location...).</p>
+          <div class="flex-col gap-3">
+            <template x-for="(e, i) in entreesLignes" :key="i">
+              <div class="card-subtle mb-2">
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-xs font-700 text-muted" x-text="'Rentrée #' + (i + 1)"></span>
+                  <button type="button" class="btn btn--ghost btn--sm" @click="removeEntreeLigne(i)" x-show="entreesLignes.length > 1" style="color:var(--red-600);">Enlever</button>
+                </div>
+                <div class="grid grid-2 gap-3 mb-2">
+                  <div class="form-group mb-0">
+                    <label class="form-label">Motif *</label>
+                    <select name="motif[]" x-model="e.motif" class="form-control" required>
+                      <option value="sciage">Sciage</option>
+                      <option value="vente_charges">Vente charges</option>
+                      <option value="locations">Locations</option>
+                      <option value="autres">Autres</option>
+                    </select>
+                  </div>
+                  <div class="form-group mb-0">
+                    <label class="form-label">Montant (FC) *</label>
+                    <input type="number" step="any" min="0" name="montant[]" x-model.number="e.montant" class="form-control" placeholder="0" required>
+                  </div>
+                </div>
+                <div class="form-group mb-0" x-show="e.motif === 'autres'">
+                  <label class="form-label">Pr&eacute;ciser *</label>
+                  <input type="text" name="motif_detail[]" x-model="e.motif_detail" class="form-control" placeholder="Ex: Remboursement transport">
+                </div>
+              </div>
+            </template>
+          </div>
+          <button type="button" class="btn btn--secondary btn--sm mt-2" @click="addEntreeLigne()">+ Ajouter une autre rentr&eacute;e</button>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn--secondary" onclick="closeModal('modal-entree')">Annuler</button>
+          <button type="submit" class="btn btn--primary">Enregistrer la rentr&eacute;e</button>
+        </div>
+      </form>
+    </div>
+  </div>
 
   <!-- ══════════════════════════════════════════════════════════════════
        SHEET 4 (MOBILE) : TICKET DU CLIENT
@@ -727,9 +748,8 @@ function posApp() {
     isSubmitting: false,
     lastVente: null,
 
-    // Contrôle des Sheets
+    // Contrôle des Sheets (uniquement Client et Ticket mobile)
     activeSheet: '',
-    caisseTab: 'resume',
     showNewClientForm: false,
 
     entreesTodayAmount: {{ entrees_today_amount|default:0 }},
@@ -750,12 +770,16 @@ function posApp() {
       } catch (e) {}
     },
 
-    openSheet(name, tab) {
-      if (tab) this.caisseTab = tab;
+    openSheet(name) {
       this.activeSheet = name;
     },
     closeSheet() {
       this.activeSheet = '';
+    },
+    closeAllModals() {
+      ['modal-article', 'modal-journee', 'modal-depense', 'modal-entree'].forEach(id => {
+        if (window.closeModal) window.closeModal(id);
+      });
     },
 
     filteredClients() {
@@ -797,7 +821,7 @@ function posApp() {
       } else {
         this.updatePriceForCurrentSelection();
       }
-      this.openSheet('item');
+      if (window.openModal) window.openModal('modal-article');
     },
 
     selectDimension(dim) {
@@ -934,7 +958,7 @@ function posApp() {
         return;
       }
       this.ajouterAuPanier();
-      this.closeSheet();
+      if (window.closeModal) window.closeModal('modal-article');
     },
 
     ajouterAuPanier() {
@@ -980,7 +1004,8 @@ function posApp() {
       else if (item.cat === 'deuxieme') this.deuxiemeQualite = item.qualite || '';
       else if (item.cat === 'special') this.specialDimensions = item.dimensions || '';
       this.cart.splice(idx, 1);
-      this.openSheet('item');
+      this.closeSheet();
+      if (window.openModal) window.openModal('modal-article');
     },
 
     removeItem(idx) {
@@ -1024,7 +1049,7 @@ function posApp() {
         if (res.ok && data.success) {
           this.entreesTodayAmount = data.entrees_today_amount;
           this.soldeToday = data.solde_today;
-          this.closeSheet();
+          if (window.closeModal) window.closeModal('modal-entree');
           this.entreesLignes = [{ motif: 'sciage', motif_detail: '', montant: '' }];
           showToast(data.message || "Rentrée enregistrée.", "success");
         } else {

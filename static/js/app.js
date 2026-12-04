@@ -1,4 +1,4 @@
-﻿/* ================================================================
+/* ================================================================
    app.js — Sciellerie
    - Enregistrement du Service Worker
    - Indicateur online / offline
@@ -48,7 +48,7 @@ if ('serviceWorker' in navigator) {
   function updateStatus() {
     if (!banner) banner = createBanner();
     if (navigator.onLine) {
-      banner.style.background = '#1e3a2f';
+      banner.style.background = '#1d4ed8';
       banner.style.color       = '#fff';
       banner.textContent       = '✓ Connexion rétablie — Synchronisation en cours…';
       banner.style.display     = 'block';

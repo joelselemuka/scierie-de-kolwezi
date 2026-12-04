@@ -11,14 +11,10 @@
 
 {% block content %}
 <div class="page-content">
-  <div class="breadcrumb mb-2">
-    <span>Administration</span><span class="breadcrumb-sep">&rsaquo;</span><span>Clients</span><span class="breadcrumb-sep">&rsaquo;</span><span>Gestion des clients</span>
-  </div>
-  
   <div class="page-header flex items-center justify-between mb-4">
     <div class="page-header-main">
-      <h1 class="page-title">Gestion des clients</h1>
-      <p class="page-subtitle">R&eacute;pertoire officiel et profils tarifaires de la scierie (D&eacute;tail, Fid&egrave;le, Gros).</p>
+      <h1 class="page-title">Clients</h1>
+      <p class="page-subtitle">Liste de vos clients et leur tarif (D&eacute;tail, Fid&egrave;le ou Gros).</p>
     </div>
     <div class="page-header-actions">
       <button class="btn btn--primary" onclick="openModal('modal-creer-client')" id="btn-nouveau-client">
@@ -96,61 +92,6 @@
 
     <div id="clients-table-container">
       {% include 'clients/partials/table.html' %}
-    </div>
-  </div>
-
-  <!-- Bottom 2-Column Grid -->
-  <div class="grid grid-cols-12 gap-6">
-    <!-- Left Column: Nouveau client aperçu / direct creation form -->
-    <div class="col-span-12 md:col-span-7 card p-5">
-      <div class="flex items-center justify-between mb-3">
-        <h3 class="font-600 text-sm">Cr&eacute;ation rapide de client</h3>
-      </div>
-      <form method="post" action="{% url 'client_creer' %}">
-        {% csrf_token %}
-        <div class="form-group mb-3">
-          <label class="form-label text-xs form-label--required">Nom complet / Entreprise</label>
-          <input type="text" name="nom" class="form-control" placeholder="Ex: ETS Kasai Bois ou Jean Mukendi" required>
-        </div>
-
-        <div class="grid grid-cols-2 gap-4 mb-4">
-          <div>
-            <label class="form-label text-xs form-label--required">Profil tarifaire</label>
-            <select name="profil_tarifaire" class="form-control">
-              <option value="detail" selected>D&eacute;tail</option>
-              <option value="fidele">Fid&egrave;le</option>
-              <option value="gros">Gros</option>
-            </select>
-            <div class="text-xs text-muted mt-1">D&eacute;termine la grille tarifaire appliqu&eacute;e.</div>
-          </div>
-          <div>
-            <label class="form-label text-xs">T&eacute;l&eacute;phone / Contact</label>
-            <input type="text" name="telephone" class="form-control" placeholder="+243 ...">
-          </div>
-        </div>
-
-        <div class="flex items-center justify-between pt-2">
-          <span class="text-xs text-muted">Tous les champs avec * sont requis.</span>
-          <button type="submit" class="btn btn--primary">
-            Cr&eacute;er le client
-          </button>
-        </div>
-      </form>
-    </div>
-
-    <!-- Right Column: Profils et tarification -->
-    <div class="col-span-12 md:col-span-5 card p-5 flex flex-col justify-between">
-      <div>
-        <h3 class="font-600 text-base mb-3">Gestion des profils tarifaires</h3>
-        <p class="text-xs text-muted mb-4" style="line-height:1.6;">
-          Les profils <strong>Fid&egrave;le</strong>, <strong>D&eacute;tail</strong> et <strong>Gros</strong> s'appliquent automatiquement lors de la facturation. Les dimensions sp&eacute;ciales et charges compl&eacute;mentaires sont configurables dans le catalogue.
-        </p>
-      </div>
-      <div>
-        <a href="{% url 'catalogue_liste' %}" class="btn btn--outline btn--sm flex items-center gap-1.5" style="display:inline-flex;">
-          Acc&eacute;der au catalogue et tarifs &rarr;
-        </a>
-      </div>
     </div>
   </div>
 </div>

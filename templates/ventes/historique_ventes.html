@@ -11,14 +11,10 @@
 
 {% block content %}
 <div class="page-content">
-  <div class="breadcrumb mb-2">
-    <span>Administration</span><span class="breadcrumb-sep">&rsaquo;</span><span>Ventes</span><span class="breadcrumb-sep">&rsaquo;</span><span>Historique</span>
-  </div>
-
   <div class="page-header flex items-center justify-between mb-4">
     <div class="page-header-main">
-      <h1 class="page-title">Historique des ventes &amp; Factures</h1>
-      <p class="page-subtitle">Consultation des factures d'&eacute;mission, synth&egrave;se par statut et tra&ccedil;abilit&eacute; compl&egrave;te.</p>
+      <h1 class="page-title">Ventes &amp; Re&ccedil;us</h1>
+      <p class="page-subtitle">Toutes les ventes effectu&eacute;es, brouillons et tickets &agrave; r&eacute;imprimer.</p>
     </div>
     <div class="page-header-actions">
       {% if not request.user.est_admin %}
@@ -98,51 +94,11 @@
           <option value="commandes_speciales">Commandes sp&eacute;ciales</option>
         </select>
       </div>
+      <a href="{% url 'historique_ventes' %}" class="btn btn--secondary btn--sm">Tout afficher</a>
     </div>
 
     <div id="historique-table-container">
       {% include 'ventes/partials/historique_table.html' %}
-    </div>
-  </div>
-
-  <!-- Bottom 2-Column Grid -->
-  <div class="grid grid-cols-12 gap-6">
-    <!-- Left Column: Guide des statuts -->
-    <div class="col-span-12 md:col-span-6 card p-5">
-      <h3 class="font-600 text-sm mb-4">Statuts des factures</h3>
-      <div class="flex flex-col gap-3">
-        <div class="flex items-center gap-3">
-          <span class="badge badge--green" style="min-width:74px;justify-content:center;">Valid&eacute;e</span>
-          <span class="text-xs text-muted" style="line-height:1.5;">Vente d&eacute;finitive, d&eacute;duction de stock effectu&eacute;e et ticket imprimable.</span>
-        </div>
-        <div class="flex items-center gap-3">
-          <span class="badge badge--yellow" style="min-width:74px;justify-content:center;">Brouillon</span>
-          <span class="text-xs text-muted" style="line-height:1.5;">Enregistrement temporaire au comptoir, non d&eacute;duit des stocks.</span>
-        </div>
-        <div class="flex items-center gap-3">
-          <span class="badge badge--red" style="min-width:74px;justify-content:center;">Annul&eacute;e</span>
-          <span class="text-xs text-muted" style="line-height:1.5;">Facture annul&eacute;e ou invalid&eacute;e, non prise en compte dans les recettes.</span>
-        </div>
-      </div>
-    </div>
-
-    <!-- Right Column: Protection des opérations -->
-    <div class="col-span-12 md:col-span-6 card p-5 flex flex-col justify-between">
-      <div>
-        <div class="flex items-center justify-between mb-2">
-          <h3 class="font-600 text-sm">S&eacute;curit&eacute; des pi&egrave;ces comptables</h3>
-          <span class="badge badge--green text-xs">Protection admin</span>
-        </div>
-        <div class="text-xs text-muted mb-3" style="line-height:1.55;">
-          Conform&eacute;ment aux proc&eacute;dures administratives de la scierie, la cr&eacute;ation directe au comptoir est d&eacute;di&eacute;e aux vendeurs. Toute suppression d'une facture n&eacute;cessite la saisie obligatoire de votre mot de passe administrateur pour garantir la tra&ccedil;abilit&eacute; et la r&eacute;int&eacute;gration des stocks.
-        </div>
-      </div>
-      <div class="pt-2">
-        <a href="{% url 'historique_ventes' %}" class="btn btn--secondary btn--sm">
-          <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
-          R&eacute;initialiser la recherche
-        </a>
-      </div>
     </div>
   </div>
 </div>

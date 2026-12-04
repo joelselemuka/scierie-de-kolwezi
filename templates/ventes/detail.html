@@ -3,15 +3,11 @@
 
 {% block content %}
 <div class="page-content">
-
-  <div class="breadcrumb mb-2">
-    <a href="{% url 'historique_ventes' %}">Ventes</a>
-    <span class="breadcrumb-sep">&rsaquo;</span>
-    <span>{{ vente.reference }}</span>
-  </div>
-
   <div class="page-header flex items-center justify-between mb-4">
     <div class="page-header-main">
+      <div class="mb-1">
+        <a href="{% url 'historique_ventes' %}" class="text-xs text-muted">&larr; Retour aux ventes</a>
+      </div>
       <h1 class="page-title">{{ vente.reference }}</h1>
       <p class="page-subtitle">
         {{ vente.created_at|date:"d/m/Y H:i" }} &mdash;

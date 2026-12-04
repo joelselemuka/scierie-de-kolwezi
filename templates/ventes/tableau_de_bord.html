@@ -132,12 +132,12 @@
     <!-- Right Column: Pilotage, À reprendre, Gestion admin -->
     <div class="flex flex-col gap-6">
       <!-- Dark Forest Green Card: Pilotage des ventes -->
-      <div class="card p-5" style="background:#1e3a2b;color:#fff;">
+      <div class="card p-5" style="background:linear-gradient(135deg,#0f172a 0%,#1d4ed8 100%);color:#fff;">
         <h3 class="font-600 text-base mb-2" style="color:#fff;">Pilotage des ventes</h3>
-        <p class="text-xs mb-4" style="color:#d4e7da;line-height:1.6;">
+        <p class="text-xs mb-4" style="color:#dbeafe;line-height:1.6;">
           Supervisez les ventes et les brouillons de {{ target_vendeur.get_full_name|default:target_vendeur.username }}. La gestion des clients et du catalogue est réservée à l'administration.
         </p>
-        <a href="{% url 'historique_ventes' %}" class="btn btn-block text-center font-600" style="background:#fff;color:#1e3a2b;padding:10px;border-radius:8px;">
+        <a href="{% url 'historique_ventes' %}" class="btn btn-block text-center font-600" style="background:#fff;color:#1d4ed8;padding:10px;border-radius:8px;">
           Consulter l'historique &rarr;
         </a>
       </div>

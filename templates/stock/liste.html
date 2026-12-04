@@ -5,21 +5,14 @@
 {% block content %}
 <div class="page-content" x-data="stockApp()">
 
-  <!-- Fil d'Ariane -->
-  <div class="breadcrumb mb-2">
-    <span>Administration</span>
-    <span class="breadcrumb-sep">&rsaquo;</span>
-    <span>Gestion du stock</span>
-  </div>
-
   <!-- En-tête -->
   <div class="page-header mb-4">
     <div class="page-header-main">
       <div class="flex items-center gap-3">
-        <h1 class="page-title">Gestion du stock &amp; Approvisionnements</h1>
-        <span class="badge badge--green">En temps réel</span>
+        <h1 class="page-title">Stock</h1>
+        <span class="badge badge--green">En temps r&eacute;el</span>
       </div>
-      <p class="page-subtitle">Suivi automatique des entr&eacute;es (approvisionnements) et des sorties (ventes comptoir).</p>
+      <p class="page-subtitle">Quantit&eacute;s disponibles et ajouts de nouveau bois.</p>
     </div>
     {% if request.user.est_admin %}
     <div class="page-header-actions">

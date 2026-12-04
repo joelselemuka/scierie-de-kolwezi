@@ -21,18 +21,14 @@
 <form method="post" enctype="multipart/form-data">
   {% csrf_token %}
   <div class="page-content">
-    <div class="breadcrumb mb-2">
-      <span>Administration</span><span class="breadcrumb-sep">&rsaquo;</span><span>Paramètres</span><span class="breadcrumb-sep">&rsaquo;</span><span>Paramètres de la scierie</span>
-    </div>
-
     <div class="page-header flex items-center justify-between mb-4">
       <div class="page-header-main">
-        <h1 class="page-title">Paramètres de la scierie</h1>
-        <p class="page-subtitle">Identité de l'entreprise, reçus et règles de saisie des ventes.</p>
+        <h1 class="page-title">Ma scierie</h1>
+        <p class="page-subtitle">Nom, coordonn&eacute;es et r&eacute;glages simples de votre entreprise.</p>
       </div>
       <div class="page-header-actions">
         <button type="submit" class="btn btn--primary">
-          Enregistrer les paramètres
+          Enregistrer les changements
         </button>
       </div>
     </div>
@@ -106,125 +102,31 @@
           </div>
 
           <div class="text-xs text-muted pt-1">
-            Ces coordonnées apparaîtront sur les factures, bordereaux et reçus de caisse générés par l'application.
-          </div>
-        </div>
-
-        <!-- Règles de vente -->
-        <div class="card p-5">
-          <div class="flex items-center justify-between mb-4">
-            <h2 class="card-title text-base font-600">Règles de vente</h2>
-            <span class="badge badge--muted text-xs">Référentiel métier</span>
-          </div>
-
-          <div class="table-wrap mb-3">
-            <table class="table">
-              <thead>
-                <tr>
-                  <th>CATÉGORIE</th>
-                  <th>UNITÉ COMMERCIALE</th>
-                  <th>DÉTERMINATION DU PRIX</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td class="font-600 text-xs">Dimensions fixes</td>
-                  <td class="text-xs text-muted">Pièce</td>
-                  <td class="text-xs">Fidèle / Détail / Gros · 4×8, 5×5, 2×20, 2×15</td>
-                </tr>
-                <tr>
-                  <td class="font-600 text-xs">Voluges</td>
-                  <td class="text-xs text-muted">Charge</td>
-                  <td class="text-xs">Prix variable par charge</td>
-                </tr>
-                <tr>
-                  <td class="font-600 text-xs">Déchets</td>
-                  <td class="text-xs text-muted">Charge</td>
-                  <td class="text-xs">Prix variable par charge</td>
-                </tr>
-                <tr>
-                  <td class="font-600 text-xs">Deuxième</td>
-                  <td class="text-xs text-muted">Pièce</td>
-                  <td class="text-xs">Qualité et client</td>
-                </tr>
-                <tr>
-                  <td class="font-600 text-xs">Relaves</td>
-                  <td class="text-xs text-muted">Charge</td>
-                  <td class="text-xs">Selon le client</td>
-                </tr>
-                <tr>
-                  <td class="font-600 text-xs">Commandes spéciales</td>
-                  <td class="text-xs text-muted">Pièce</td>
-                  <td class="text-xs">Selon les dimensions du client</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-
-          <div class="text-xs text-muted pt-2 border-t">
-            Tarification dynamique appliquée en temps réel lors de la sélection des articles.
+            Ces informations apparaissent en haut des tickets de caisse et rapports.
           </div>
         </div>
       </div>
 
       <!-- Right Column (5 cols) -->
       <div class="col-span-12 md:col-span-5 flex flex-col gap-6">
-        <!-- Numérotation des reçus -->
+        <!-- Préférences simples -->
         <div class="card p-5">
           <div class="flex items-center justify-between mb-4">
-            <h2 class="card-title text-base font-600">Num&eacute;rotation des re&ccedil;us</h2>
-            <span class="badge badge--gray text-xs">Automatique</span>
-          </div>
-          
-          <div class="grid grid-cols-3 gap-3 mb-4">
-            <div>
-              <label for="cfg-prefix" class="form-label text-xs">Pr&eacute;fixe</label>
-              <input id="cfg-prefix" type="text" class="form-control" value="R" readonly>
-            </div>
-            <div>
-              <label for="cfg-year" class="form-label text-xs">Ann&eacute;e</label>
-              <input id="cfg-year" type="text" class="form-control" value="{% now 'Y' %}" readonly>
-            </div>
-            <div>
-              <label for="cfg-next" class="form-label text-xs">Prochain n&deg;</label>
-              <input id="cfg-next" type="text" class="form-control" value="1049" readonly>
-            </div>
+            <h2 class="card-title text-base font-600">Pr&eacute;f&eacute;rences d'affichage</h2>
           </div>
 
-          <div class="p-4 rounded text-center mb-3 bg-surface-2 border">
-            <div class="text-xs font-600 text-muted tracking-wider mb-1">PROCHAIN RE&Ccedil;U &middot; APER&Ccedil;U</div>
-            <div class="font-700 text-2xl font-tabular" style="letter-spacing:1px; color:var(--green-900);">R-{% now 'Y' %}-1049</div>
-          </div>
-
-          <div class="text-xs text-muted">
-            Format normalis&eacute; automatique (lecture seule) pour la tra&ccedil;abilit&eacute; des op&eacute;rations de caisse.
-          </div>
-        </div>
-
-        <!-- Préférences de présentation -->
-        <div class="card p-5">
-          <div class="flex items-center justify-between mb-4">
-            <h2 class="card-title text-base font-600">Pr&eacute;f&eacute;rences de pr&eacute;sentation</h2>
-            <span class="badge badge--gray text-xs">Affichage</span>
-          </div>
-          
-          <div class="form-group mb-3">
-            <label for="cfg-lang" class="form-label text-xs">Langue de l'espace</label>
+          <div class="form-group mb-4">
+            <label for="cfg-lang" class="form-label text-xs">Langue</label>
             <select id="cfg-lang" class="form-control">
               <option selected>Fran&ccedil;ais</option>
               <option>English</option>
             </select>
           </div>
 
-          <div class="form-group mb-4">
-            <label for="cfg-numfmt" class="form-label text-xs">Affichage des nombres (lecture seule)</label>
-            <input id="cfg-numfmt" type="text" class="form-control" value="1 234,50 · deux décimales" readonly>
-          </div>
-
           <div class="flex items-start gap-2 pt-1">
             <input type="checkbox" checked id="confirm_vente" class="cursor-pointer mt-0.5">
             <label for="confirm_vente" class="text-xs cursor-pointer font-500" style="line-height:1.4;">
-              Afficher une confirmation et l'accès au reçu après l'enregistrement d'une vente.
+              Afficher le bouton du re&ccedil;u juste apr&egrave;s chaque vente.
             </label>
           </div>
         </div>
