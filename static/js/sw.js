@@ -5,14 +5,14 @@
  * - File d'attente hors-ligne propre pour formulaires URL-encodés et requêtes AJAX
  */
 
-const APP_VERSION  = 'sciellerie-v18';
+const APP_VERSION  = 'sciellerie-v19';
 const STATIC_CACHE = `${APP_VERSION}-static`;
 const PAGES_CACHE  = `${APP_VERSION}-pages`;
 const SYNC_TAG     = 'bg-sync-queue';
 
 const STATIC_ASSETS = [
-  '/static/css/app.css?v=20261207a',
-  '/static/js/app.js?v=20261207a',
+  '/static/css/app.css?v=20261207b',
+  '/static/js/app.js?v=20261207b',
   '/static/js/htmx.min.js',
   '/static/js/alpine.min.js',
   '/app-icon/192.png',
@@ -59,6 +59,14 @@ async function cachePageResponse(cache, cacheKey, res) {
 }
 
 function fetchWithTimeout(request, ms) {
+  // IMPORTANT : pour mode === 'navigate', ne JAMAIS reconstruire Request avec { signal } ou redirect:'follow'
+  // sinon Chrome rejette les redirections 302 (/deconnexion/, /connexion/, /) avec ERR_FAILED ("Ce site est inaccessible").
+  if (request && typeof request === 'object' && request.mode === 'navigate') {
+    return Promise.race([
+      fetch(request),
+      new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), ms || 7000)),
+    ]);
+  }
   const controller = new AbortController();
   const id = setTimeout(() => controller.abort(), ms || 6000);
   return fetch(request, { signal: controller.signal }).finally(() => clearTimeout(id));
@@ -118,8 +126,8 @@ async function cacheFirst(request) {
 async function networkFirstPage(request) {
   const url = new URL(request.url);
   try {
-    const r = await fetchWithTimeout(new Request(request, { credentials: 'include', redirect: 'follow' }), 6000);
-    if (r.ok) {
+    const r = await fetchWithTimeout(request, 7000);
+    if (r.ok && r.type === 'basic' && !r.redirected) {
       const pc = await caches.open(PAGES_CACHE);
       await cachePageResponse(pc, request, r.clone());
     }
@@ -134,6 +142,12 @@ async function networkFirstPage(request) {
 
     const byPath = await pc.match(url.pathname, { ignoreSearch: true });
     if (byPath) return byPath;
+
+    if (url.pathname === '/connexion/' || url.pathname === '/deconnexion/' || url.pathname === '/deconexion/') {
+      const loginCached = (await pc.match('/connexion/', { ignoreSearch: true }))
+        || (await caches.match('/connexion/', { ignoreSearch: true }));
+      if (loginCached) return loginCached;
+    }
 
     if (url.pathname === '/' || url.pathname === '/dashboard/') {
       const posCached = (await pc.match('/ventes/nouvelle/', { ignoreSearch: true }))
@@ -161,6 +175,15 @@ async function networkFirst(request) {
 }
 
 async function handlePost(request) {
+  const url = new URL(request.url);
+  // Ne jamais mettre en file d'attente hors-ligne la connexion/déconnexion
+  if (url.pathname.startsWith('/connexion') || url.pathname.startsWith('/deconnexion') || url.pathname.startsWith('/deconexion')) {
+    try {
+      return await fetchWithTimeout(request, 12000);
+    } catch {
+      return (await caches.match('/offline/')) || offlineFallback();
+    }
+  }
   const cloned = request.clone();
   try {
     return await fetchWithTimeout(request, 12000);
@@ -217,15 +240,18 @@ a{display:inline-block;background:#1d4ed8;color:#fff;padding:10px 22px;border-ra
 
 function offlineFallback() {
   return new Response(
-    `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Hors ligne</title>
-<style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:system-ui,sans-serif;background:#f3f6fb;display:flex;align-items:center;justify-content:center;min-height:100vh;padding:20px}.box{max-width:400px;text-align:center}h1{font-size:1.3rem;font-weight:700;color:#0f172a;margin:16px 0 8px}p{font-size:.86rem;color:#64748b;line-height:1.6;margin-bottom:22px}a{background:#1d4ed8;color:#fff;padding:10px 24px;border-radius:8px;font-size:.88rem;font-weight:700;text-decoration:none;display:inline-block}</style>
+    `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Mode hors ligne</title>
+<style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:system-ui,-apple-system,sans-serif;background:#f3f6fb;color:#0f172a;display:flex;align-items:center;justify-content:center;min-height:100vh;padding:20px}.box{max-width:440px;width:100%;text-align:center}.pill{display:inline-block;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;padding:4px 12px;border-radius:99px;font-size:12px;font-weight:700;margin-bottom:14px}h1{font-size:1.45rem;font-weight:800;margin:0 0 10px}p{font-size:.9rem;color:#475569;line-height:1.6;margin-bottom:22px}.actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}a,button{background:#1d4ed8;color:#fff;padding:10px 18px;border-radius:8px;font-size:.86rem;font-weight:700;text-decoration:none;border:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}.btn-sec{background:#ffffff;color:#0f172a;border:1px solid #cbd5e1}</style>
 </head><body><div class="box">
-<svg width="40" height="40" fill="none" stroke="#64748b" stroke-width="1.6" viewBox="0 0 24 24"><line x1="1" y1="1" x2="23" y2="23"/><path d="M16.72 11.06A10.94 10.94 0 0119 12.55M5 12.55a10.94 10.94 0 015.17-2.39M10.71 5.05A16 16 0 0122.56 9M1.42 9a15.91 15.91 0 014.7-2.88M8.53 16.11a6 6 0 016.95 0M12 20h.01"/></svg>
-<h1>Vous &ecirc;tes hors ligne</h1>
-<p>Cette page n'a pas encore &eacute;t&eacute; ouverte sur cet appareil. Reconnectez-vous un instant puis appuyez sur R&eacute;essayer.</p>
-<a href="/" onclick="location.reload();return false">R&eacute;essayer</a>
-</div></body></html>`,
-    { status: 503, headers: { 'Content-Type': 'text/html;charset=utf-8' } }
+<div class="pill">Mode hors connexion</div>
+<h1>R&eacute;seau momentan&eacute;ment indisponible</h1>
+<p>Cette page n'a pas encore &eacute;t&eacute; ouverte sur cet appareil. Revenez &agrave; la caisse ou r&eacute;essayez d&egrave;s que le r&eacute;seau revient.</p>
+<div class="actions">
+<a href="/ventes/nouvelle/">Ouvrir la caisse</a>
+<button type="button" class="btn-sec" onclick="if(history.length>1){history.back()}else{location.href='/'}">&larr; Pr&eacute;c&eacute;dent</button>
+<button type="button" class="btn-sec" onclick="location.reload()">R&eacute;essayer</button>
+</div></div></body></html>`,
+    { status: 200, headers: { 'Content-Type': 'text/html;charset=utf-8' } }
   );
 }
 

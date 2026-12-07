@@ -1,92 +1,121 @@
 {% load static %}
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" data-theme="">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hors ligne &mdash; {% if config_entreprise %}{{ config_entreprise.nom }}{% else %}La Scierie{% endif %}</title>
 <link rel="icon" type="image/x-icon" href="/favicon.ico">
 <link rel="apple-touch-icon" href="/app-icon/180.png">
-<link rel="stylesheet" href="{% static 'css/app.css' %}">
+<link rel="stylesheet" href="{% static 'css/app.css' %}?v=20261207b">
+<script>
+(function(){
+  if (localStorage.getItem('sc-theme') === 'dark') {
+    document.documentElement.setAttribute('data-theme', 'dark');
+  }
+})();
+</script>
 <style>
-body {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 100vh;
-  background: var(--cream);
-  font-family: var(--font);
-}
-.offline-card {
-  background: var(--surface);
-  border: 1px solid var(--border-1);
-  border-radius: 20px;
-  padding: 56px 48px;
-  text-align: center;
-  max-width: 420px;
-  box-shadow: var(--shadow-md);
-}
-.offline-icon {
-  width: 72px; height: 72px;
-  background: var(--cream-dark);
-  border: 1px solid var(--border-1);
-  border-radius: 50%;
-  display: flex; align-items: center; justify-content: center;
-  margin: 0 auto 24px;
-  color: var(--text-3);
-}
-.offline-title {
-  font-size: 1.4rem;
-  font-weight: 800;
-  color: var(--text-1);
-  margin-bottom: 10px;
-}
-.offline-desc {
-  font-size: .83rem;
-  color: var(--text-3);
-  line-height: 1.7;
-  margin-bottom: 28px;
-}
-.offline-actions {
-  display: flex;
-  gap: 12px;
-  justify-content: center;
-}
-.offline-status {
-  margin-top: 24px;
-  padding: 12px 16px;
-  background: var(--cream-dark);
-  border-radius: 10px;
-  font-size: .75rem;
-  color: var(--text-3);
-}
-.offline-status strong { color: var(--text-2); }
+  .err-shell {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 32px 20px;
+    background: var(--bg, #f3f6fb);
+    color: var(--txt, #0f172a);
+    font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
+  }
+  .err-wrap {
+    max-width: 480px;
+    width: 100%;
+    text-align: center;
+    padding: 24px 0;
+  }
+  .err-logo {
+    width: 56px;
+    height: 56px;
+    margin: 0 auto 16px;
+    object-fit: contain;
+    display: block;
+  }
+  .err-code {
+    display: inline-block;
+    font-size: 0.78rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #1d4ed8;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    padding: 4px 12px;
+    border-radius: 99px;
+    margin-bottom: 14px;
+  }
+  .err-title {
+    font-family: 'Outfit', 'DM Sans', sans-serif;
+    font-size: 1.65rem;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    margin-bottom: 10px;
+  }
+  .err-desc {
+    font-size: 0.92rem;
+    color: var(--txt-2, #475569);
+    line-height: 1.6;
+    margin-bottom: 24px;
+  }
+  .err-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 18px;
+    border-radius: 9px;
+    font-size: 0.86rem;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+    border: 1px solid transparent;
+  }
+  .btn--primary { background: #1d4ed8; color: #ffffff; }
+  .btn--secondary { background: var(--surface, #ffffff); color: var(--txt, #0f172a); border-color: var(--border, #cbd5e1); }
+  .err-queue {
+    margin-top: 22px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--border, #e2e8f0);
+    font-size: 0.8rem;
+    color: var(--txt-2, #475569);
+  }
 </style>
 </head>
 <body>
-<div class="offline-card">
-  <div class="offline-icon">
-    <svg width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
-      <line x1="1" y1="1" x2="23" y2="23"/>
-      <path d="M16.72 11.06A10.94 10.94 0 0119 12.55M5 12.55a10.94 10.94 0 015.17-2.39M10.71 5.05A16 16 0 0122.56 9M1.42 9a15.91 15.91 0 014.7-2.88M8.53 16.11a6 6 0 016.95 0M12 20h.01"/>
-    </svg>
-  </div>
-  <h1 class="offline-title">Vous êtes hors ligne</h1>
-  <p class="offline-desc">
-    Vérifiez votre connexion réseau ou votre Wi-Fi.<br>
-    Les données saisies hors ligne seront <strong>synchronisées automatiquement</strong> à la reconnexion.
-  </p>
-  <div class="offline-actions">
-    <button class="btn btn--primary" onclick="location.reload()">
-      <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-        <polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/>
-      </svg>
-      Réessayer
-    </button>
-    <a href="/" class="btn btn--secondary">Accueil</a>
-  </div>
-  <div class="offline-status" id="offline-queue-info">
-    <strong>File d'attente :</strong> <span id="queue-count">0</span> action(s) en attente de synchronisation.
+<div class="err-shell">
+  <div class="err-wrap">
+    <img src="{% if config_entreprise and config_entreprise.logo %}{{ config_entreprise.logo.url }}{% else %}/app-icon/192.png{% endif %}"
+         alt="{% if config_entreprise %}{{ config_entreprise.nom }}{% else %}La Scierie{% endif %}"
+         class="err-logo" onerror="this.onerror=null;this.src='/app-icon/192.png'">
+    <div class="err-code">Mode hors connexion</div>
+    <h1 class="err-title">R&eacute;seau momentan&eacute;ment absent</h1>
+    <p class="err-desc">
+      Cette page n'est pas encore en m&eacute;moire sur cet appareil.<br>
+      Vous pouvez ouvrir la caisse ou revenir en arri&egrave;re pour continuer &agrave; enregistrer vos donn&eacute;es ; tout sera synchronis&eacute; automatiquement au retour du r&eacute;seau.
+    </p>
+    <div class="err-actions">
+      <a href="/ventes/nouvelle/" class="btn btn--primary">Ouvrir la caisse</a>
+      <button type="button" class="btn btn--secondary" onclick="if(window.history.length>1){window.history.back()}else{location.href='/'}">&larr; Pr&eacute;c&eacute;dent</button>
+      <button type="button" class="btn btn--secondary" onclick="location.reload()">R&eacute;essayer</button>
+    </div>
+    <div class="err-queue" id="offline-queue-info">
+      <strong>File d'attente :</strong> <span id="queue-count">0</span> op&eacute;ration(s) en attente d'envoi.
+    </div>
   </div>
 </div>
 <script>
@@ -95,11 +124,9 @@ body {
     var q = JSON.parse(localStorage.getItem('sc_offline_queue') || '[]');
     document.getElementById('queue-count').textContent = q.length;
   } catch {}
-
   window.addEventListener('online', function() {
-    document.querySelector('.offline-title').textContent = 'Connexion rétablie !';
-    document.querySelector('.offline-desc').textContent = 'Redirection en cours…';
-    setTimeout(function() { window.location.href = '/'; }, 1200);
+    document.querySelector('.err-title').textContent = 'Connexion r\u00e9tablie !';
+    setTimeout(function() { window.location.reload(); }, 800);
   });
 })();
 </script>

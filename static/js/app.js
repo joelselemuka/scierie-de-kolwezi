@@ -31,6 +31,7 @@ if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('/sw.js', { scope: '/' })
       .then(reg => {
+        if (reg.update) reg.update().catch(() => {});
         navigator.serviceWorker.addEventListener('message', handleSWMessage);
         if ('sync' in reg) {
           window.__swReg = reg;
