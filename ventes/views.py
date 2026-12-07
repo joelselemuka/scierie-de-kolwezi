@@ -385,7 +385,7 @@ def vente_valider(request):
             config = None
             try:
                 from accounts.models import ConfigurationEntreprise
-                config = ConfigurationEntreprise.objects.first()
+                config = ConfigurationEntreprise.get()
             except Exception:
                 pass
 
@@ -569,7 +569,7 @@ def ticket_vente(request, pk):
     # Config entreprise pour l'en-tête du ticket
     try:
         from accounts.models import ConfigurationEntreprise
-        config = ConfigurationEntreprise.objects.first()
+        config = ConfigurationEntreprise.get()
     except Exception:
         config = None
     return render(request, "ventes/ticket.html", {"vente": vente, "config": config})

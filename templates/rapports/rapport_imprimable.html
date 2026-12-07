@@ -5,6 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rapport d'activité &mdash; {% if config_entreprise %}{{ config_entreprise.nom }}{% else %}La Scierie{% endif %}</title>
+<link rel="icon" type="image/x-icon" href="/favicon.ico">
 <style>
   @page {
     size: A4 portrait;
@@ -83,14 +84,20 @@
     gap: 12px;
   }
   .doc-brand-logo {
-    width: 46px;
-    height: 46px;
+    width: 52px;
+    height: 52px;
     border-radius: 8px;
-    background: #1d4ed8;
+    background: transparent;
     display: flex;
     align-items: center;
     justify-content: center;
-    color: #ffffff;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+  .doc-brand-logo img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
   }
   .doc-brand-name {
     font-size: 16pt;
@@ -251,12 +258,14 @@
     <strong>Rapport d'activité &mdash; Mode Impression Officielle</strong>
     <span style="opacity:0.8;font-size:12px;margin-left:10px;">{{ periode_label }}</span>
   </div>
-  <div style="display:flex;gap:10px;">
+  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+    <button type="button" onclick="if(window.history.length>1){window.history.back()}else{window.location.href='/rapports/'}" class="print-actions-btn print-actions-btn--close">&larr; Pr&eacute;c&eacute;dent</button>
+    <button type="button" onclick="window.history.forward()" class="print-actions-btn print-actions-btn--close">Suivant &rarr;</button>
     <button onclick="window.print()" class="print-actions-btn">
       <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
       Imprimer le document (A4 / PDF)
     </button>
-    <a href="javascript:window.close()" class="print-actions-btn print-actions-btn--close">Fermer</a>
+    <a href="/rapports/" class="print-actions-btn print-actions-btn--close">Rapports</a>
   </div>
 </div>
 
@@ -266,10 +275,11 @@
   <div class="doc-header">
     <div class="doc-brand">
       <div class="doc-brand-logo">
-        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <polygon points="12 2 19 12 14 12 18 19 6 19 10 12 5 12 12 2" />
-          <line x1="12" y1="19" x2="12" y2="22" />
-        </svg>
+        {% if config_entreprise and config_entreprise.logo %}
+        <img src="{{ config_entreprise.logo.url }}" alt="{{ config_entreprise.nom }}" onerror="this.onerror=null;this.src='/app-icon/192.png'">
+        {% else %}
+        <img src="/app-icon/192.png" alt="{% if config_entreprise %}{{ config_entreprise.nom }}{% else %}La Scierie{% endif %}">
+        {% endif %}
       </div>
       <div>
         <div class="doc-brand-name">{% if config_entreprise %}{{ config_entreprise.nom|upper }}{% else %}LA SCIERIE DE KOLWEZI{% endif %}</div>

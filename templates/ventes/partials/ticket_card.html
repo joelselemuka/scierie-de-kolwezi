@@ -1,29 +1,33 @@
 {% load static %}
 <div class="ticket-card">
   <!-- En-tête Entreprise -->
+  {% with cfg=config|default:config_entreprise %}
   <div class="ticket-header">
-    {% if config and config.logo %}
-    <img src="{{ config.logo.url }}" alt="Logo" class="ticket-logo">
+    {% if cfg and cfg.logo %}
+    <img src="{{ cfg.logo.url }}" alt="{{ cfg.nom|default:'Logo' }}" class="ticket-logo" onerror="this.onerror=null;this.src='/app-icon/192.png'">
+    {% else %}
+    <img src="/app-icon/192.png" alt="{{ cfg.nom|default:'Logo' }}" class="ticket-logo">
     {% endif %}
-    <div class="ticket-company">{{ config.nom|default:"LA SCIERIE" }}</div>
-    {% if config.slogan %}
-    <div class="ticket-slogan">{{ config.slogan }}</div>
+    <div class="ticket-company">{{ cfg.nom|default:"LA SCIERIE" }}</div>
+    {% if cfg.slogan %}
+    <div class="ticket-slogan">{{ cfg.slogan }}</div>
     {% endif %}
     
     <div class="ticket-contact">
-      {% if config.adresse %}{{ config.adresse }}<br>{% endif %}
-      {% if config.telephone %}Tél : <strong>{{ config.telephone }}</strong>{% endif %}
-      {% if config.email %} &middot; {{ config.email }}{% endif %}
+      {% if cfg.adresse %}{{ cfg.adresse }}<br>{% endif %}
+      {% if cfg.telephone %}Tél : <strong>{{ cfg.telephone }}</strong>{% endif %}
+      {% if cfg.email %} &middot; {{ cfg.email }}{% endif %}
     </div>
 
-    {% if config.id_national or config.rccm or config.numero_impot %}
+    {% if cfg.id_national or cfg.rccm or cfg.numero_impot %}
     <div class="ticket-ids">
-      {% if config.id_national %}ID Nat : <strong>{{ config.id_national }}</strong><br>{% endif %}
-      {% if config.rccm %}RCCM : <strong>{{ config.rccm }}</strong><br>{% endif %}
-      {% if config.numero_impot %}NIF : <strong>{{ config.numero_impot }}</strong>{% endif %}
+      {% if cfg.id_national %}ID Nat : <strong>{{ cfg.id_national }}</strong><br>{% endif %}
+      {% if cfg.rccm %}RCCM : <strong>{{ cfg.rccm }}</strong><br>{% endif %}
+      {% if cfg.numero_impot %}NIF : <strong>{{ cfg.numero_impot }}</strong>{% endif %}
     </div>
     {% endif %}
   </div>
+  {% endwith %}
 
   <hr class="sep-solid">
 

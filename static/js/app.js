@@ -7,7 +7,26 @@
    - Toast notifications & Installation PWA
    ================================================================ */
 
-/* ── 1. Service Worker ── */
+/* ── 1. Service Worker & Pré-chargement hors ligne ── */
+function warmOfflinePages(reg) {
+  if (!navigator.onLine || !document.body) return;
+  const isVendeur = document.body.classList.contains('has-vendeur-topbar');
+  const isAdmin = document.body.classList.contains('has-admin-sidebar');
+  if (!isVendeur && !isAdmin) return;
+  try {
+    const lastWarm = Number(sessionStorage.getItem('sc_last_warm') || 0);
+    if (Date.now() - lastWarm < 120000) return;
+    sessionStorage.setItem('sc_last_warm', String(Date.now()));
+  } catch {}
+  const urls = isAdmin
+    ? ['/dashboard/', '/ventes/historique/', '/clients/', '/finances/depenses/', '/finances/entrees/', '/catalogue/', '/rapports/']
+    : ['/ventes/nouvelle/', '/ventes/historique/', '/ventes/cloture/', '/finances/depenses/', '/finances/entrees/'];
+  const target = (reg && reg.active) || navigator.serviceWorker.controller;
+  if (target) {
+    target.postMessage({ type: 'WARM_PAGES', urls: urls });
+  }
+}
+
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('/sw.js', { scope: '/' })
@@ -16,10 +35,35 @@ if ('serviceWorker' in navigator) {
         if ('sync' in reg) {
           window.__swReg = reg;
         }
+        warmOfflinePages(reg);
+        navigator.serviceWorker.ready.then(readyReg => warmOfflinePages(readyReg));
       })
       .catch(err => console.warn('[SW] echec enregistrement:', err));
   });
 }
+
+/* ── 1b. Navigation application (Précédent / Suivant + Raccourcis clavier) ── */
+window.scGoBack = function(fallbackUrl) {
+  if (window.history.length > 1) {
+    window.history.back();
+  } else {
+    window.location.href = fallbackUrl || '/';
+  }
+};
+
+window.scGoForward = function() {
+  window.history.forward();
+};
+
+document.addEventListener('keydown', (e) => {
+  if (e.altKey && e.key === 'ArrowLeft') {
+    e.preventDefault();
+    window.scGoBack('/');
+  } else if (e.altKey && e.key === 'ArrowRight') {
+    e.preventDefault();
+    window.scGoForward();
+  }
+});
 
 /* ── 2. Helper CSRF & Sérialisation propre ── */
 function getCookie(name) {
@@ -213,7 +257,7 @@ function ensureSyncBar() {
   bar.setAttribute('aria-live', 'polite');
   Object.assign(bar.style, {
     position: 'fixed',
-    bottom: '12px',
+    bottom: window.innerWidth <= 768 ? '66px' : '12px',
     left: '50%',
     transform: 'translateX(-50%)',
     zIndex: '99950',

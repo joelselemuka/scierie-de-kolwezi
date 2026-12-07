@@ -5,19 +5,19 @@
  * - File d'attente hors-ligne propre pour formulaires URL-encodés et requêtes AJAX
  */
 
-const APP_VERSION  = 'sciellerie-v16';
+const APP_VERSION  = 'sciellerie-v18';
 const STATIC_CACHE = `${APP_VERSION}-static`;
 const PAGES_CACHE  = `${APP_VERSION}-pages`;
 const SYNC_TAG     = 'bg-sync-queue';
 
 const STATIC_ASSETS = [
-  '/static/css/app.css?v=20261204l',
-  '/static/js/app.js?v=20261204l',
+  '/static/css/app.css?v=20261207a',
+  '/static/js/app.js?v=20261207a',
   '/static/js/htmx.min.js',
   '/static/js/alpine.min.js',
-  '/static/icons/icon-192.png',
-  '/static/icons/icon-512.png',
-  '/static/icons/favicon.ico',
+  '/app-icon/192.png',
+  '/app-icon/512.png',
+  '/favicon.ico',
   '/offline/',
 ];
 
@@ -26,7 +26,37 @@ const CDN_ASSETS = [
   'https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js',
 ];
 
-const SHELL_PAGES = ['/', '/connexion/', '/ventes/nouvelle/'];
+const SHELL_PAGES = [
+  '/',
+  '/connexion/',
+  '/ventes/nouvelle/',
+  '/ventes/historique/',
+  '/ventes/cloture/',
+  '/finances/depenses/',
+  '/finances/entrees/',
+];
+
+async function toCleanCachedResponse(res) {
+  if (!res || !res.redirected) return res;
+  const buf = await res.clone().arrayBuffer();
+  return new Response(buf, {
+    status: res.status,
+    statusText: res.statusText,
+    headers: new Headers(res.headers),
+  });
+}
+
+async function cachePageResponse(cache, cacheKey, res) {
+  if (!res || !res.ok) return;
+  const keyStr = typeof cacheKey === 'string' ? cacheKey : cacheKey.url;
+  const reqPath = new URL(keyStr, self.location.origin).pathname;
+  if (reqPath !== '/connexion/' && res.url && res.url.includes('/connexion/')) {
+    return;
+  }
+  const cleanRes = await toCleanCachedResponse(res.clone());
+  await cache.put(cacheKey, cleanRes.clone());
+  await cache.put(reqPath, cleanRes);
+}
 
 function fetchWithTimeout(request, ms) {
   const controller = new AbortController();
@@ -46,8 +76,8 @@ self.addEventListener('install', event => {
 
     const pc = await caches.open(PAGES_CACHE);
     await Promise.allSettled(SHELL_PAGES.map(url =>
-      fetch(url, { credentials: 'include' })
-        .then(r => { if (r.ok) pc.put(url, r); })
+      fetch(url, { credentials: 'include', redirect: 'follow' })
+        .then(r => cachePageResponse(pc, url, r))
         .catch(() => {})
     ));
   })().then(() => self.skipWaiting()));
@@ -86,12 +116,32 @@ async function cacheFirst(request) {
 }
 
 async function networkFirstPage(request) {
+  const url = new URL(request.url);
   try {
-    const r = await fetchWithTimeout(new Request(request, { credentials: 'include' }), 6500);
-    if (r.ok) (await caches.open(PAGES_CACHE)).put(request, r.clone());
+    const r = await fetchWithTimeout(new Request(request, { credentials: 'include', redirect: 'follow' }), 6000);
+    if (r.ok) {
+      const pc = await caches.open(PAGES_CACHE);
+      await cachePageResponse(pc, request, r.clone());
+    }
     return r;
   } catch {
-    return (await caches.match(request)) ||
+    const pc = await caches.open(PAGES_CACHE);
+    const exact = await pc.match(request);
+    if (exact) return exact;
+
+    const noQuery = await pc.match(request, { ignoreSearch: true });
+    if (noQuery) return noQuery;
+
+    const byPath = await pc.match(url.pathname, { ignoreSearch: true });
+    if (byPath) return byPath;
+
+    if (url.pathname === '/' || url.pathname === '/dashboard/') {
+      const posCached = (await pc.match('/ventes/nouvelle/', { ignoreSearch: true }))
+        || (await pc.match('/dashboard/', { ignoreSearch: true }));
+      if (posCached) return posCached;
+    }
+
+    return (await pc.match('/ventes/nouvelle/', { ignoreSearch: true })) ||
            (await caches.match('/offline/')) ||
            offlineFallback();
   }
@@ -194,7 +244,25 @@ self.addEventListener('fetch', event => {
   event.respondWith(networkFirst(request));
 });
 
-/* BACKGROUND SYNC */
+/* MESSAGES & BACKGROUND SYNC */
+self.addEventListener('message', event => {
+  const data = event.data || {};
+  if (data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+    return;
+  }
+  if (data.type === 'WARM_PAGES' && Array.isArray(data.urls)) {
+    event.waitUntil((async () => {
+      const pc = await caches.open(PAGES_CACHE);
+      await Promise.allSettled(data.urls.map(u =>
+        fetchWithTimeout(new Request(u, { credentials: 'include', redirect: 'follow' }), 7000)
+          .then(r => cachePageResponse(pc, u, r))
+          .catch(() => {})
+      ));
+    })());
+  }
+});
+
 self.addEventListener('sync', event => {
   if (event.tag === SYNC_TAG) {
     event.waitUntil(

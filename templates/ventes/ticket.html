@@ -5,6 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ticket #{{ vente.reference }} - {{ config.nom|default:"Scierie" }}</title>
+<link rel="icon" type="image/x-icon" href="/favicon.ico">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   
@@ -79,8 +80,8 @@
   }
 
   .ticket-logo {
-    max-height: 48px;
-    max-width: 160px;
+    max-height: 64px;
+    max-width: 180px;
     margin: 0 auto 10px;
     display: block;
     object-fit: contain;
@@ -343,8 +344,14 @@
 {% if not is_direct_print %}
 <!-- Barre d'actions (masquée à l'impression) -->
 <div class="ticket-toolbar no-print">
+  <button type="button" class="btn-action btn-back" onclick="if(window.history.length>1){window.history.back()}else{window.location.href='{% url 'nouvelle_vente' %}'}">
+    &larr; Pr&eacute;c&eacute;dent
+  </button>
+  <button type="button" class="btn-action btn-back" onclick="window.history.forward()">
+    Suivant &rarr;
+  </button>
   <a href="{% url 'nouvelle_vente' %}" class="btn-action btn-back">
-    &larr; Nouvelle vente
+    Nouvelle vente
   </a>
   <button class="btn-action btn-print" onclick="window.print()">
     <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 01-2-2V7a2 2 0 012-2h16a2 2 0 012 2v9a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>

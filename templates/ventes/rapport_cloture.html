@@ -5,6 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rapport journalier de cl&ocirc;ture &mdash; {{ cloture.date|date:"d/m/Y" }}</title>
+<link rel="icon" type="image/x-icon" href="/favicon.ico">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Outfit:wght@700;800&display=swap" rel="stylesheet">
 <style>
@@ -118,21 +119,20 @@
     gap: 12px;
   }
   .doc-brand-logo {
-    width: 46px;
-    height: 46px;
+    width: 52px;
+    height: 52px;
     border-radius: 10px;
-    background: #1d4ed8;
+    background: transparent;
     display: flex;
     align-items: center;
     justify-content: center;
-    color: #ffffff;
     overflow: hidden;
     flex-shrink: 0;
   }
   .doc-brand-logo img {
     width: 100%;
     height: 100%;
-    object-fit: cover;
+    object-fit: contain;
   }
   .doc-brand-name {
     font-family: 'Outfit', sans-serif;
@@ -338,7 +338,9 @@
 
 <div class="print-actions">
   <div class="print-actions-left">
-    <a href="{{ back_url }}" class="btn-doc btn-doc--secondary">&larr; Retour</a>
+    <button type="button" class="btn-doc btn-doc--secondary" onclick="if(window.history.length>1){window.history.back()}else{window.location.href='{{ back_url }}'}">&larr; Pr&eacute;c&eacute;dent</button>
+    <button type="button" class="btn-doc btn-doc--secondary" onclick="window.history.forward()">Suivant &rarr;</button>
+    <a href="{{ back_url }}" class="btn-doc btn-doc--secondary">Retour</a>
     <div>
       <div class="print-actions-title">
         Rapport journalier &mdash; {{ cloture.date|date:"d/m/Y" }}
@@ -362,12 +364,9 @@
     <div class="doc-brand">
       <div class="doc-brand-logo">
         {% if config and config.logo %}
-          <img src="{{ config.logo.url }}" alt="Logo">
+          <img src="{{ config.logo.url }}" alt="Logo" onerror="this.onerror=null;this.src='/app-icon/192.png'">
         {% else %}
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-            <polygon points="12 2 19 12 14 12 18 19 6 19 10 12 5 12 12 2" />
-            <line x1="12" y1="19" x2="12" y2="22" />
-          </svg>
+          <img src="/app-icon/192.png" alt="Logo">
         {% endif %}
       </div>
       <div>

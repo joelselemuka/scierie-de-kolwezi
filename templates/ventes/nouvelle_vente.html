@@ -1402,7 +1402,27 @@ function posApp() {
       if (html) {
         const doc = iframe.contentWindow.document;
         doc.open(); doc.write(html); doc.close();
-        setTimeout(() => triggerPrint(iframe.contentWindow), 200);
+        const imgs = Array.from(doc.images || []);
+        const pending = imgs.filter(img => !img.complete);
+        if (pending.length === 0) {
+          setTimeout(() => triggerPrint(iframe.contentWindow), 180);
+        } else {
+          let printed = false;
+          const runOnce = () => {
+            if (printed) return;
+            printed = true;
+            triggerPrint(iframe.contentWindow);
+          };
+          pending.forEach(img => {
+            img.addEventListener('load', () => {
+              if (imgs.every(i => i.complete)) setTimeout(runOnce, 80);
+            }, { once: true });
+            img.addEventListener('error', () => {
+              if (imgs.every(i => i.complete)) setTimeout(runOnce, 80);
+            }, { once: true });
+          });
+          setTimeout(runOnce, 1200);
+        }
       } else if (url) {
         iframe.onload = () => setTimeout(() => triggerPrint(iframe.contentWindow), 200);
         iframe.src = url;

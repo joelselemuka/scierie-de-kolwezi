@@ -1,10 +1,12 @@
-﻿{% load static %}
+{% load static %}
 <!DOCTYPE html>
 <html lang="fr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Hors ligne &mdash; La Scierie</title>
+<title>Hors ligne &mdash; {% if config_entreprise %}{{ config_entreprise.nom }}{% else %}La Scierie{% endif %}</title>
+<link rel="icon" type="image/x-icon" href="/favicon.ico">
+<link rel="apple-touch-icon" href="/app-icon/180.png">
 <link rel="stylesheet" href="{% static 'css/app.css' %}">
 <style>
 body {

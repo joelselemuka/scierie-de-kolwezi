@@ -6,8 +6,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}{% endblock %} &mdash; {% if config_entreprise %}{{ config_entreprise.nom }}{% else %}La Scierie{% endif %}</title>
 <meta name="description" content="{% block meta_description %}Gestion professionnelle de scierie{% endblock %}">
-<link rel="icon" type="image/x-icon" href="{% static 'icons/favicon.ico' %}">
-<link rel="apple-touch-icon" href="{% static 'icons/icon-192.png' %}">
+<link rel="icon" type="image/x-icon" href="/favicon.ico">
+<link rel="icon" type="image/png" href="/app-icon/192.png">
+<link rel="apple-touch-icon" href="/app-icon/180.png">
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#1d4ed8">
 <meta name="mobile-web-app-capable" content="yes">
@@ -16,7 +17,7 @@
 <meta name="apple-mobile-web-app-title" content="{% if config_entreprise %}{{ config_entreprise.nom }}{% else %}La Scierie{% endif %}">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{% static 'css/app.css' %}?v=20261204l">
+<link rel="stylesheet" href="{% static 'css/app.css' %}?v=20261207a">
 <script>
 (function(){
   var t = localStorage.getItem('sc-theme') || 'light';
@@ -34,12 +35,9 @@
     <a href="{% url 'dashboard_admin' %}" class="topbar-brand">
       <div class="topbar-brand-icon">
         {% if config_entreprise and config_entreprise.logo %}
-        <img src="{{ config_entreprise.logo.url }}" alt="{{ config_entreprise.nom }}">
+        <img src="{{ config_entreprise.logo.url }}" alt="{{ config_entreprise.nom }}" onerror="this.onerror=null;this.src='/app-icon/192.png'">
         {% else %}
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <polygon points="12 2 19 12 14 12 18 19 6 19 10 12 5 12 12 2" />
-          <line x1="12" y1="19" x2="12" y2="22" />
-        </svg>
+        <img src="/app-icon/192.png" alt="{% if config_entreprise %}{{ config_entreprise.nom }}{% else %}La Scierie{% endif %}">
         {% endif %}
       </div>
       <div class="topbar-brand-text">
@@ -129,6 +127,18 @@
     <span></span><span></span><span></span>
   </button>
 
+  <div class="app-history-nav" aria-label="Navigation historique">
+    <button type="button" class="app-nav-btn" onclick="scGoBack('{% url 'dashboard_admin' %}')" title="Pr&eacute;c&eacute;dent (Alt+&larr;)" aria-label="Page pr&eacute;c&eacute;dente">
+      <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+    </button>
+    <button type="button" class="app-nav-btn" onclick="scGoForward()" title="Suivant (Alt+&rarr;)" aria-label="Page suivante">
+      <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+    </button>
+    <button type="button" class="app-nav-btn" onclick="window.location.reload()" title="Actualiser" aria-label="Actualiser la page">
+      <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/></svg>
+    </button>
+  </div>
+
   <div class="topbar-context">
     <span class="topbar-context-pill">
       <span class="status-dot"></span>
@@ -177,15 +187,24 @@
     <span></span><span></span><span></span>
   </button>
 
+  <div class="app-history-nav" aria-label="Navigation historique">
+    <button type="button" class="app-nav-btn" onclick="scGoBack('{% url 'nouvelle_vente' %}')" title="Pr&eacute;c&eacute;dent (Alt+&larr;)" aria-label="Page pr&eacute;c&eacute;dente">
+      <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+    </button>
+    <button type="button" class="app-nav-btn" onclick="scGoForward()" title="Suivant (Alt+&rarr;)" aria-label="Page suivante">
+      <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+    </button>
+    <button type="button" class="app-nav-btn" onclick="window.location.reload()" title="Actualiser" aria-label="Actualiser la page">
+      <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/></svg>
+    </button>
+  </div>
+
   <a href="{% url 'nouvelle_vente' %}" class="topbar-brand">
     <div class="topbar-brand-icon">
       {% if config_entreprise and config_entreprise.logo %}
-      <img src="{{ config_entreprise.logo.url }}" alt="{{ config_entreprise.nom }}">
+      <img src="{{ config_entreprise.logo.url }}" alt="{{ config_entreprise.nom }}" onerror="this.onerror=null;this.src='/app-icon/192.png'">
       {% else %}
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <polygon points="12 2 19 12 14 12 18 19 6 19 10 12 5 12 12 2" />
-        <line x1="12" y1="19" x2="12" y2="22" />
-      </svg>
+      <img src="/app-icon/192.png" alt="{% if config_entreprise %}{{ config_entreprise.nom }}{% else %}La Scierie{% endif %}">
       {% endif %}
     </div>
     <div class="topbar-brand-text">
@@ -293,10 +312,54 @@
   </footer>
 </div>
 
+{% if user.is_authenticated %}
+<nav class="mobile-bottom-nav" aria-label="Navigation rapide mobile">
+  {% if user.est_admin %}
+  <a href="{% url 'dashboard_admin' %}" class="mobile-bottom-link {% if request.resolver_match.url_name == 'dashboard_admin' %}is-active{% endif %}">
+    <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+    <span>Tableau</span>
+  </a>
+  <a href="{% url 'historique_ventes' %}" class="mobile-bottom-link {% if 'ventes' in request.resolver_match.url_name %}is-active{% endif %}">
+    <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+    <span>Ventes</span>
+  </a>
+  <a href="{% url 'clients_liste' %}" class="mobile-bottom-link {% if 'clients' in request.resolver_match.url_name %}is-active{% endif %}">
+    <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+    <span>Clients</span>
+  </a>
+  <a href="{% url 'depenses_liste' %}" class="mobile-bottom-link {% if 'depenses' in request.resolver_match.url_name or 'entrees' in request.resolver_match.url_name %}is-active{% endif %}">
+    <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+    <span>Finances</span>
+  </a>
+  <button type="button" class="mobile-bottom-link" onclick="openAdminSidebar()">
+    <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+    <span>Menu</span>
+  </button>
+  {% else %}
+  <a href="{% url 'nouvelle_vente' %}" class="mobile-bottom-link {% if request.resolver_match.url_name == 'nouvelle_vente' %}is-active{% endif %}">
+    <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 002 1.61h9.72a2 2 0 002-1.61L23 6H6"/></svg>
+    <span>Caisse</span>
+  </a>
+  <a href="{% url 'historique_ventes' %}" class="mobile-bottom-link {% if request.resolver_match.url_name == 'historique_ventes' or request.resolver_match.url_name == 'detail_vente' %}is-active{% endif %}">
+    <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+    <span>Ventes</span>
+  </a>
+  <a href="{% url 'depenses_liste' %}" class="mobile-bottom-link {% if 'depenses' in request.resolver_match.url_name %}is-active{% endif %}">
+    <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+    <span>D&eacute;penses</span>
+  </a>
+  <a href="{% url 'cloture_journaliere' %}" class="mobile-bottom-link {% if request.resolver_match.url_name == 'cloture_journaliere' %}is-active{% endif %}">
+    <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+    <span>Cl&ocirc;ture</span>
+  </a>
+  {% endif %}
+</nav>
+{% endif %}
+
 <script src="{% static 'js/htmx.min.js' %}"></script>
 <script defer src="{% static 'js/alpine.min.js' %}"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-<script src="{% static 'js/app.js' %}?v=20261204l"></script>
+<script src="{% static 'js/app.js' %}?v=20261207a"></script>
 <script>
 window.alert = function(msg) {
   if (typeof showToast === 'function') {

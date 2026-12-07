@@ -41,12 +41,9 @@
       <div class="admin-report-brand">
         <div class="admin-report-logo" aria-hidden="true">
           {% if config_entreprise and config_entreprise.logo %}
-          <img src="{{ config_entreprise.logo.url }}" alt="{{ config_entreprise.nom }}">
+          <img src="{{ config_entreprise.logo.url }}" alt="{{ config_entreprise.nom }}" onerror="this.onerror=null;this.src='/app-icon/192.png'">
           {% else %}
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <polygon points="12 2 19 12 14 12 18 19 6 19 10 12 5 12 12 2"/>
-            <line x1="12" y1="19" x2="12" y2="22"/>
-          </svg>
+          <img src="/app-icon/192.png" alt="{% if config_entreprise %}{{ config_entreprise.nom }}{% else %}La Scierie{% endif %}">
           {% endif %}
         </div>
         <div>

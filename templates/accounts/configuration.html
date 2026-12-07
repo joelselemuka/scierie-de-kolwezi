@@ -45,17 +45,14 @@
           <div class="form-group mb-4 pb-4 border-b">
             <label class="form-label text-xs mb-2">Logo de l'entreprise</label>
             <div class="flex items-center gap-4">
-              <div class="logo-preview-box" id="logo-preview-container">
+              <div class="logo-preview-box" id="logo-preview-container" style="width:76px;height:76px;max-width:76px;max-height:76px;overflow:hidden;flex-shrink:0;">
                 {% if config.logo %}
-                <img src="{{ config.logo.url }}" alt="Logo" class="logo-preview-img" id="logo-preview-img">
+                <img src="{{ config.logo.url }}" alt="Logo" class="logo-preview-img" id="logo-preview-img" style="max-width:64px;max-height:64px;object-fit:contain;">
                 {% else %}
                 <div class="logo-preview-placeholder" id="logo-placeholder">
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <polygon points="12 2 19 12 14 12 18 19 6 19 10 12 5 12 12 2" />
-                    <line x1="12" y1="19" x2="12" y2="22" />
-                  </svg>
+                  <img src="/app-icon/192.png" alt="Logo par d&eacute;faut" style="max-width:56px;max-height:56px;object-fit:contain;opacity:0.65;">
                 </div>
-                <img src="" alt="Logo" class="logo-preview-img hidden" id="logo-preview-img">
+                <img src="" alt="Logo" class="logo-preview-img hidden" id="logo-preview-img" style="max-width:64px;max-height:64px;object-fit:contain;">
                 {% endif %}
               </div>
               <div class="flex-1">
