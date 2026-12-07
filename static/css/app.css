@@ -6498,9 +6498,9 @@ h1, h2, h3, .page-title, .dashboard-title, .kpi-value, .cart-total-amount, .sc-s
   color: var(--txt-3);
 }
 
-/* ─── NAVIGATION APP DESKTOP & MOBILE (PRÉCÉDENT / SUIVANT / ACTUALISER + TAB BAR) ─── */
+/* ─── NAVIGATION APP DESKTOP INSTALLÉE (PRÉCÉDENT / SUIVANT / ACTUALISER) & MOBILE TAB BAR ─── */
 .app-history-nav {
-  display: inline-flex;
+  display: none;
   align-items: center;
   gap: 3px;
   padding: 3px;
@@ -6509,6 +6509,19 @@ h1, h2, h3, .page-title, .dashboard-title, .kpi-value, .cart-total-amount, .sc-s
   border: 1px solid var(--border);
   flex-shrink: 0;
   margin-right: 10px;
+}
+
+@media (min-width: 769px) and (display-mode: standalone),
+       (min-width: 769px) and (display-mode: minimal-ui) {
+  .app-history-nav {
+    display: inline-flex;
+  }
+}
+
+@media (min-width: 769px) {
+  html.is-pwa-standalone .app-history-nav {
+    display: inline-flex;
+  }
 }
 
 .app-nav-btn {

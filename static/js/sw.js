@@ -5,14 +5,14 @@
  * - File d'attente hors-ligne propre pour formulaires URL-encodés et requêtes AJAX
  */
 
-const APP_VERSION  = 'sciellerie-v19';
+const APP_VERSION  = 'sciellerie-v20';
 const STATIC_CACHE = `${APP_VERSION}-static`;
 const PAGES_CACHE  = `${APP_VERSION}-pages`;
 const SYNC_TAG     = 'bg-sync-queue';
 
 const STATIC_ASSETS = [
-  '/static/css/app.css?v=20261207b',
-  '/static/js/app.js?v=20261207b',
+  '/static/css/app.css?v=20261207c',
+  '/static/js/app.js?v=20261207c',
   '/static/js/htmx.min.js',
   '/static/js/alpine.min.js',
   '/app-icon/192.png',

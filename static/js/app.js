@@ -439,7 +439,9 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   document.addEventListener('DOMContentLoaded', () => {
-    if (isStandalone()) {
+    const standalone = isStandalone();
+    document.documentElement.classList.toggle('is-pwa-standalone', standalone);
+    if (standalone) {
       toggleInstallButtons(false);
     } else if (isIosSafari()) {
       toggleInstallButtons(true);
