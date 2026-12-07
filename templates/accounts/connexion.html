@@ -108,9 +108,9 @@ body {
   min-height: 100dvh;
 }
 
-/* Panneau identitaire gauche avec logo flouté aux couleurs du logo */
+/* Panneau identitaire gauche avec logo flouté et overlay aux couleurs du logo */
 .auth-brand-pane {
-  background: #090f1f;
+  background: rgb(var(--overlay-deep-rgb, 9, 15, 31));
   color: #ffffff;
   padding: 40px 44px;
   display: flex;
@@ -127,7 +127,7 @@ body {
   z-index: 0;
   overflow: hidden;
   pointer-events: none;
-  background: #090f1f;
+  background: rgb(var(--overlay-deep-rgb, 9, 15, 31));
 }
 
 .auth-bg-blur img.auth-bg-img-a {
@@ -139,7 +139,7 @@ body {
   transform: translate(-50%, -50%);
   object-fit: contain;
   filter: blur(6px) saturate(1.3);
-  opacity: 0.34;
+  opacity: 0.38;
 }
 
 .auth-bg-blur img.auth-bg-img-b {
@@ -149,7 +149,7 @@ body {
   height: 130%;
   object-fit: cover;
   filter: blur(36px) saturate(2);
-  opacity: 0.36;
+  opacity: 0.34;
   transform: scale(1.15);
   mix-blend-mode: screen;
 }
@@ -158,7 +158,7 @@ body {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(160deg, rgba(9, 15, 31, 0.38) 0%, rgba(15, 23, 42, 0.56) 100%);
+  background: linear-gradient(160deg, rgba(var(--overlay-rgb, 23, 37, 84), 0.72) 0%, rgba(var(--overlay-deep-rgb, 9, 15, 31), 0.85) 100%);
 }
 
 /* Motif discret planches / lignes géométriques */
@@ -568,8 +568,8 @@ body {
 
 <main class="auth-layout">
 
-  <!-- Colonne gauche : identité de la scierie avec logo très flouté en arrière-plan -->
-  <section class="auth-brand-pane">
+  <!-- Colonne gauche : identité de la scierie avec logo flouté et overlay tiré du logo -->
+  <section class="auth-brand-pane" style="--overlay-rgb: {{ login_overlay_rgb|default:'23, 37, 84' }}; --overlay-deep-rgb: {{ login_overlay_deep_rgb|default:'9, 15, 31' }};">
     <div class="auth-bg-blur" aria-hidden="true">
       <img class="auth-bg-img-a" src="{% if config_entreprise and config_entreprise.logo %}{{ config_entreprise.logo.url }}{% else %}/app-icon/512.png{% endif %}" alt="" onerror="this.onerror=null;this.src='/app-icon/512.png'">
       <img class="auth-bg-img-b" src="{% if config_entreprise and config_entreprise.logo %}{{ config_entreprise.logo.url }}{% else %}/app-icon/512.png{% endif %}" alt="" onerror="this.style.display='none'">

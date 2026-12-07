@@ -17,6 +17,55 @@ def accueil(request):
     return redirect("nouvelle_vente")
 
 
+def _extract_logo_overlay_colors(cfg):
+    """Extrait une couleur dominante du logo pour l'overlay de la page de connexion."""
+    default_rgb = (23, 37, 84)
+    default_deep = (9, 15, 31)
+    if not cfg or not getattr(cfg, "logo", None):
+        return f"{default_rgb[0]}, {default_rgb[1]}, {default_rgb[2]}", f"{default_deep[0]}, {default_deep[1]}, {default_deep[2]}"
+    try:
+        from PIL import Image
+        with cfg.logo.open("rb") as f:
+            img = Image.open(f)
+            img.load()
+            img = img.convert("RGBA")
+            img.thumbnail((64, 64))
+            pixels = list(img.get_flattened_data() if hasattr(img, "get_flattened_data") else img.getdata())
+            cols = [
+                (r, g, b)
+                for (r, g, b, a) in pixels
+                if a > 128 and (max(r, g, b) - min(r, g, b)) >= 14 and 35 < (r + g + b) < 710
+            ]
+            if not cols:
+                cols = [(r, g, b) for (r, g, b, a) in pixels if a > 128 and (r + g + b) < 700]
+            if not cols:
+                return f"{default_rgb[0]}, {default_rgb[1]}, {default_rgb[2]}", f"{default_deep[0]}, {default_deep[1]}, {default_deep[2]}"
+            q = Image.new("RGB", (len(cols), 1))
+            q.putdata(cols)
+            q2 = q.quantize(colors=6)
+            counts = sorted(q2.getcolors() or [], reverse=True)
+            pal = q2.getpalette() or []
+            chosen = default_rgb
+            for _, idx in counts:
+                r, g, b = pal[idx * 3], pal[idx * 3 + 1], pal[idx * 3 + 2]
+                lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255.0
+                if lum <= 0.65:
+                    chosen = (r, g, b)
+                    break
+            else:
+                if counts:
+                    idx = counts[0][1]
+                    chosen = (pal[idx * 3], pal[idx * 3 + 1], pal[idx * 3 + 2])
+            lum = (0.299 * chosen[0] + 0.587 * chosen[1] + 0.114 * chosen[2]) / 255.0
+            if lum > 0.45:
+                scale = 0.45 / lum
+                chosen = tuple(max(12, int(c * scale)) for c in chosen)
+            deep = tuple(max(8, int(c * 0.58)) for c in chosen)
+            return f"{chosen[0]}, {chosen[1]}, {chosen[2]}", f"{deep[0]}, {deep[1]}, {deep[2]}"
+    except Exception:
+        return f"{default_rgb[0]}, {default_rgb[1]}, {default_rgb[2]}", f"{default_deep[0]}, {default_deep[1]}, {default_deep[2]}"
+
+
 def connexion(request):
     if request.user.is_authenticated:
         if request.user.est_admin:
@@ -37,7 +86,12 @@ def connexion(request):
         else:
             messages.error(request, "Connexion impossible. Verifiez votre identifiant et votre mot de passe, puis reessayez. Aucune session n'a ete ouverte.")
 
-    return render(request, "accounts/connexion.html")
+    from .models import ConfigurationEntreprise
+    overlay_rgb, overlay_deep_rgb = _extract_logo_overlay_colors(ConfigurationEntreprise.get())
+    return render(request, "accounts/connexion.html", {
+        "login_overlay_rgb": overlay_rgb,
+        "login_overlay_deep_rgb": overlay_deep_rgb,
+    })
 
 
 @admin_required
