@@ -5,18 +5,17 @@
  * - File d'attente hors-ligne propre pour formulaires URL-encodés et requêtes AJAX
  */
 
-const APP_VERSION  = 'sciellerie-v20';
+const APP_VERSION  = 'sciellerie-v21';
 const STATIC_CACHE = `${APP_VERSION}-static`;
 const PAGES_CACHE  = `${APP_VERSION}-pages`;
 const SYNC_TAG     = 'bg-sync-queue';
 
 const STATIC_ASSETS = [
-  '/static/css/app.css?v=20261207c',
-  '/static/js/app.js?v=20261207c',
+  '/static/css/app.css?v=20261207d',
+  '/static/js/app.js?v=20261207d',
   '/static/js/htmx.min.js',
   '/static/js/alpine.min.js',
   '/app-icon/192.png',
-  '/app-icon/512.png',
   '/favicon.ico',
   '/offline/',
 ];
@@ -72,26 +71,19 @@ function fetchWithTimeout(request, ms) {
   return fetch(request, { signal: controller.signal }).finally(() => clearTimeout(id));
 }
 
-/* INSTALL */
+/* INSTALL — rapide et résilient sur connexion mobile lente (ne bloque JAMAIS l'installation PWA) */
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const sc = await caches.open(STATIC_CACHE);
-    await sc.addAll(STATIC_ASSETS);
-
-    await Promise.allSettled(CDN_ASSETS.map(url =>
-      fetch(url).then(r => { if (r.ok) sc.put(url, r); }).catch(() => {})
-    ));
-
-    const pc = await caches.open(PAGES_CACHE);
-    await Promise.allSettled(SHELL_PAGES.map(url =>
-      fetch(url, { credentials: 'include', redirect: 'follow' })
-        .then(r => cachePageResponse(pc, url, r))
+    await Promise.allSettled(STATIC_ASSETS.map(url =>
+      fetchWithTimeout(url, 5500)
+        .then(r => { if (r.ok) return sc.put(url, r); })
         .catch(() => {})
     ));
   })().then(() => self.skipWaiting()));
 });
 
-/* ACTIVATE */
+/* ACTIVATE — nettoie les anciens caches et réchauffe pages & CDN en arrière-plan */
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
@@ -99,11 +91,27 @@ self.addEventListener('activate', event => {
       keys.filter(k => k !== STATIC_CACHE && k !== PAGES_CACHE).map(k => caches.delete(k))
     );
     await self.clients.claim();
+
+    // Pré-chargement non bloquant après activation
+    caches.open(STATIC_CACHE).then(sc => {
+      CDN_ASSETS.forEach(url => {
+        fetchWithTimeout(url, 7000).then(r => { if (r.ok) sc.put(url, r); }).catch(() => {});
+      });
+    }).catch(() => {});
+
+    caches.open(PAGES_CACHE).then(pc => {
+      SHELL_PAGES.forEach(url => {
+        fetchWithTimeout(new Request(url, { credentials: 'include', redirect: 'follow' }), 7000)
+          .then(r => cachePageResponse(pc, url, r))
+          .catch(() => {});
+      });
+    }).catch(() => {});
   })());
 });
 
 function isStaticAsset(url) {
   return url.pathname.startsWith('/static/') ||
+    url.pathname.startsWith('/app-icon/') ||
     ['fonts.googleapis.com','fonts.gstatic.com','unpkg.com','cdn.jsdelivr.net'].includes(url.hostname);
 }
 
@@ -260,6 +268,7 @@ self.addEventListener('fetch', event => {
   const { request } = event;
   const url = new URL(request.url);
   if (!url.protocol.startsWith('http')) return;
+  if (url.pathname === '/manifest.json') return;
   if (request.method === 'POST') { event.respondWith(handlePost(request)); return; }
   if (url.pathname.startsWith('/static/css/') || url.pathname.startsWith('/static/js/')) {
     event.respondWith(networkFirst(request));

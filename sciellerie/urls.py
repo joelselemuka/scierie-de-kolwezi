@@ -23,8 +23,16 @@ def _get_db_logo_version():
     return 'default'
 
 
-def _build_icon_from_db(size, fmt='PNG'):
-    """Génère une icône carrée depuis ConfigurationEntreprise.logo (ou repli static)."""
+_ICON_CACHE = {}
+
+
+def _build_icon_from_db(size, fmt='PNG', maskable=False):
+    """Génère et met en cache une icône carrée légère depuis ConfigurationEntreprise.logo."""
+    ver = _get_db_logo_version()
+    cache_key = (ver, int(size), fmt, bool(maskable))
+    if cache_key in _ICON_CACHE:
+        return _ICON_CACHE[cache_key]
+
     try:
         from accounts.models import ConfigurationEntreprise
         from PIL import Image, ImageOps
@@ -37,16 +45,23 @@ def _build_icon_from_db(size, fmt='PNG'):
                 if img.mode != 'RGBA':
                     img = img.convert('RGBA')
                 resampling = getattr(Image, 'Resampling', Image).LANCZOS
-                contained = ImageOps.contain(img, (size, size), resampling)
-                canvas = Image.new('RGBA', (size, size), (0, 0, 0, 0))
+                target_box = int(size * 0.78) if maskable else size
+                contained = ImageOps.contain(img, (target_box, target_box), resampling)
+                bg_color = (255, 255, 255, 255) if maskable else (0, 0, 0, 0)
+                canvas = Image.new('RGBA', (size, size), bg_color)
                 offset = ((size - contained.width) // 2, (size - contained.height) // 2)
                 canvas.paste(contained, offset, contained)
                 buf = io.BytesIO()
                 if fmt == 'ICO':
                     canvas.save(buf, format='ICO', sizes=[(16, 16), (32, 32), (48, 48)])
                 else:
-                    canvas.save(buf, format='PNG', optimize=True)
-                return buf.getvalue()
+                    quant = canvas.quantize(colors=256, method=getattr(Image, 'Quantize', Image).FASTOCTREE)
+                    quant.save(buf, format='PNG', optimize=True, compress_level=9)
+                data = buf.getvalue()
+                if data:
+                    _ICON_CACHE.clear() if len(_ICON_CACHE) > 24 else None
+                    _ICON_CACHE[cache_key] = data
+                    return data
     except Exception:
         pass
 
@@ -54,7 +69,9 @@ def _build_icon_from_db(size, fmt='PNG'):
     fallback_path = os.path.join(settings.BASE_DIR, 'static', 'icons', fallback_name)
     try:
         with open(fallback_path, 'rb') as f:
-            return f.read()
+            data = f.read()
+            _ICON_CACHE[cache_key] = data
+            return data
     except FileNotFoundError:
         return b''
 
@@ -65,19 +82,19 @@ def serve_favicon(request):
     return HttpResponse(
         data,
         content_type='image/x-icon',
-        headers={'Cache-Control': 'no-cache, must-revalidate'},
+        headers={'Cache-Control': 'public, max-age=86400'},
     )
 
 
-def serve_app_icon(request, size):
+def serve_app_icon(request, size, maskable=False):
     """Sert /app-icon/<size>.png généré dynamiquement depuis le logo en base."""
     if size not in (32, 180, 192, 512):
         raise Http404
-    data = _build_icon_from_db(size, fmt='PNG')
+    data = _build_icon_from_db(size, fmt='PNG', maskable=maskable)
     return HttpResponse(
         data,
         content_type='image/png',
-        headers={'Cache-Control': 'no-cache, must-revalidate'},
+        headers={'Cache-Control': 'public, max-age=604800'},
     )
 
 
@@ -112,6 +129,8 @@ def manifest_json(request):
     ver = quote(_get_db_logo_version())
     icon_192 = f'/app-icon/192.png?v={ver}'
     icon_512 = f'/app-icon/512.png?v={ver}'
+    mask_192 = f'/app-icon/maskable-192.png?v={ver}'
+    mask_512 = f'/app-icon/maskable-512.png?v={ver}'
 
     manifest = {
         'id': '/',
@@ -129,9 +148,9 @@ def manifest_json(request):
         'categories': ['business', 'productivity'],
         'icons': [
             {'src': icon_192, 'sizes': '192x192', 'type': 'image/png', 'purpose': 'any'},
-            {'src': icon_192, 'sizes': '192x192', 'type': 'image/png', 'purpose': 'maskable'},
+            {'src': mask_192, 'sizes': '192x192', 'type': 'image/png', 'purpose': 'maskable'},
             {'src': icon_512, 'sizes': '512x512', 'type': 'image/png', 'purpose': 'any'},
-            {'src': icon_512, 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'},
+            {'src': mask_512, 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'},
         ],
         'shortcuts': [
             {
@@ -143,13 +162,18 @@ def manifest_json(request):
             },
         ],
     }
-    return JsonResponse(manifest)
+    return JsonResponse(
+        manifest,
+        content_type='application/manifest+json; charset=utf-8',
+        headers={'Cache-Control': 'public, max-age=300'},
+    )
 
 
 urlpatterns = [
-    path('favicon.ico',             serve_favicon,  name='favicon_ico'),
-    path('app-icon/<int:size>.png', serve_app_icon, name='app_icon'),
-    path('sw.js',                   serve_sw,       name='service_worker'),
+    path('favicon.ico',                       serve_favicon,  name='favicon_ico'),
+    path('app-icon/<int:size>.png',           serve_app_icon, name='app_icon'),
+    path('app-icon/maskable-<int:size>.png',  serve_app_icon, {'maskable': True}, name='app_icon_maskable'),
+    path('sw.js',                             serve_sw,       name='service_worker'),
     path('manifest.json', manifest_json,  name='manifest_json'),
     path('offline/',      TemplateView.as_view(template_name='offline.html'), name='offline'),
     path('admin/',        admin.site.urls),
